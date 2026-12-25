@@ -1,6 +1,6 @@
 # Phase verification
 
-Use `.\.venv\Scripts\python.exe scripts/verify.py` in the prepared workspace. It checks runtime imports, generated client drift, template restrictions, offline production assets, Angular components, backend and process tests, branch coverage and Playwright. Browser tests run with one worker and independent contexts on a disposable instance. Use the test directory only for synthetic records. Do not publish credentials, raw traces or unredacted logs.
+Use `.\.venv\Scripts\python.exe scripts/verify.py` in the prepared workspace. It checks runtime imports, generated client drift, template restrictions, offline production assets, Angular components, backend and process tests, branch coverage and Playwright. Browser tests run with one worker and independent contexts on a disposable instance. The runner enables `AIMI_TEST_RESET=yes` only for its new UUID directory. The reset test signs everyone out and replaces that database after archiving it once per browser project. Never enable this flag on a shared home. Run `python scripts/verify_feed.py` separately to measure one minute of real feed cadence and exercise interruption, restart and pause in a temporary home. Use the test directory only for synthetic records. Do not publish credentials, raw traces or unredacted logs.
 
 ## Keep the register current
 

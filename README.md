@@ -1,6 +1,6 @@
 # AIMI · Predictive maintenance
 
-Wave 1 provides a Windows x64, loopback-only platform for the V3.2 synthetic demonstration. It includes the SQLite schema, local identity, administration, audit, a supervised background worker and an Angular client. The application starts with a paused June clock. Equipment records, operational controls and model inference arrive in subsequent waves. No site data or external services are required.
+This Windows x64 application runs the V3.2 synthetic demonstration on loopback. Wave 2 adds a versioned equipment catalogue, scoped condition and history views, reading imports, a deterministic feed and archived fixture switching to the SQLite, FastAPI and Angular platform. It starts paused on 1 June 2026 with 60 days of readings. No site data or external services are required. Anomaly detection, forecasts, trained inference and maintenance workflows belong to later waves.
 
 ## Run on the prepared laptop
 
@@ -15,6 +15,8 @@ Wait for the address and open it in the browser. It defaults to `http://127.0.0.
 ```powershell
 .\.venv\Scripts\aimi.exe demo stop
 ```
+
+Sign in as a planner, open **Equipment**, search for LV-05 and open its L01 signal history to inspect the missing temperature channel. Use **Start**, watch the synthetic clock advance, then **Pause**. Read the [catalogue and starting evidence](docs/fixtures.md), [equipment and import guide](docs/equipment.md) and [simulation and reset guide](docs/simulation.md) before switching fixtures.
 
 Use `--home <local-directory>` on each command to isolate a demonstration and `--port <number>` on start to select another loopback port. Reopening an active home is refused. Stopping preserves the run, history and checkpoint. See the [screen guide](docs/ui.md), [accounts and permissions](docs/identity.md) and [backup, recovery and migration instructions](docs/database.md).
 
@@ -31,7 +33,7 @@ The runtime smoke check tests the loaded SQLite version, installed packages, a s
 
 ## Development and verification
 
-See the [Wave 1 QA report](docs/wave-1-qa.md) for the latest automated results, recovery drills and outstanding manual checks.
+See the [Wave 2 verification record](docs/wave-2.md) and [Wave 1 QA report](docs/wave-1-qa.md) for automated results, recovery drills and outstanding manual checks.
 
 - Read the [wave guide](Documentation/WAVE_EXECUTION_GUIDE.md) and [Wave 1 verification record](docs/wave-1.md). The [source plan](Documentation/IMPLEMENTATION_PLAN_Predictive_Maintenance_V3.2_FINAL.md) and [equipment catalogue](Documentation/PIMS_V3.2_Equipment_Catalogue.json) retain the original requirements.
 - `backend/aimi/core` owns the platform. The product may import it. The reverse import fails architecture tests. `feed` is a separate HTTP client. Keep model, CLI and worker changes in `ml`, `cli` and `worker` respectively. Use the single Alembic revision chain in `backend/migrations`.

@@ -9,7 +9,7 @@ The service binds IPv4 loopback only, ignores proxy forwarding headers and valid
 | Contract | How to use it |
 |---|---|
 | Session | Send the HttpOnly same-site cookie and the in-memory X-CSRF-Token on authenticated mutations. Credentials and cookies stay out of log messages. |
-| Body | Use strict JSON. The current limit is 1 MiB, including streamed input. Archive uploads and unsupported content types are rejected. Separate import formats need explicit handlers in later phases. |
+| Body | Use strict JSON up to 1 MiB including streamed input. The [reading import](equipment.md) alone also accepts UTF-8 CSV and permits up to 5 MiB and 5,000 rows. Archives and unsupported formats are rejected. |
 | Time | Supply an offset or Z. `2026-06-01T06:00:00+05:30` returns `2026-06-01T00:30:00.000Z`. Store integer UTC milliseconds. Keep local dates in YYYY-MM-DD form. Retain observations separately from receipts. Sessions, leases and ordinary retention use the real clock. |
 | Values | Use integer minutes and minor currency units. Retain units, source basis and origin. An absent cost remains null. A measured zero remains zero. |
 | Lists | Request 1–200 items, default 50. Keep filters and send the returned cursor for the next page. Users sort by unique case-insensitive username. Audit and scoped history sort by descending sequence. Scope applies before totals. |
@@ -37,4 +37,4 @@ The launcher discards leftover heartbeat files before starting services. A V3 da
 
 A single maintenance lock serializes launch, stop, restore and migration. A previously occupied port aborts before seeding. The supervisor records child identity and a per-launch stop signal, verifies database version, worker, paused feed and the actual shell, then prints the loopback URL. A partial launch drains or terminates only the owned processes. A second start cannot overwrite a live instance.
 
-The initial provider creates random local accounts, two access groups, a June origin and paused run. This is a platform checkpoint. The 60-day history, asset catalogue, operational buttons and generation of hourly batches are assigned to #14–#26. The model status is statistical fallback until qualification is available. Never start a fit as part of the launcher.
+A fresh home receives random local credentials, the [June fixture and warm-up history](fixtures.md), and a paused run. The launcher backs up a recognized platform-only checkpoint before populating the fixture. Existing operational runs resume from their own checkpoints. The [HTTP feed](simulation.md) waits for authorization and a running clock. Keep model training out of startup.

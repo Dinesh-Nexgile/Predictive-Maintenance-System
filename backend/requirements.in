@@ -12,7 +12,7 @@ scipy
 joblib
 reportlab
 pypdf
-httpx
+httpx2>=2
 psutil
 filelock
 pytest

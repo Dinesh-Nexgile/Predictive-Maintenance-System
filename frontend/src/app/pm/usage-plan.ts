@@ -1,4 +1,13 @@
-import { Component, DestroyRef, ElementRef, Signal, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Signal,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -199,7 +208,10 @@ export class UsagePlanDialogComponent {
       return;
     this.form.markAllAsTouched();
     const { from_date, to_date, daily_usage, reliability } = this.form.getRawValue();
-    if (this.form.invalid || this.overlap() || daily_usage === null) return;
+    if (this.form.invalid || this.overlap() || daily_usage === null) {
+      if (this.overlap() || this.form.hasError('range')) this.startDate()?.nativeElement.focus();
+      return;
+    }
     const input: Types['UsagePlan'] = { from_date, to_date, daily_usage, is_reliable: reliability === 'yes' };
     const body = JSON.stringify(input);
     if (this.retry?.body !== body) this.retry = { body, key: crypto.randomUUID() };

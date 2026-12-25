@@ -1,4 +1,13 @@
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -33,6 +42,7 @@ import { SignalHistoryChartComponent } from './history';
 import { EquipmentEvidenceComponent } from './equipment-evidence';
 import { EvidencePeriod } from './forecast-service';
 import { PmUpdateService } from './updates';
+import { hasSubsystem, SubsystemComponent } from './subsystem';
 
 const offset = 330 * 60000;
 function localTime(ms: number) {
@@ -65,6 +75,7 @@ function validDate(value: string) {
     FeedControlComponent,
     SignalHistoryChartComponent,
     EquipmentEvidenceComponent,
+    SubsystemComponent,
     BasisLabelComponent,
     MethodLabelComponent,
   ],
@@ -160,7 +171,11 @@ function validDate(value: string) {
             </div>
             <p>Assessed · {{ part.assessed_at | siteDate }}</p>
             <app-coverage-notice [item]="part" />
-            <ng-content select="[subsystemStatus]" />
+            @for (active of [part]; track active.id) {
+              @if (hasSubsystem(active.profile)) {
+                <app-subsystem [componentId]="active.id" [group]="asset.group.id" />
+              }
+            }
             <app-data-table label="Current evidence">
               <table class="pm-table">
                 <caption>
@@ -246,8 +261,11 @@ function validDate(value: string) {
               </div>
             </form>
             <app-load-state [state]="history" />
-            @if (history.data(); as series) {
-              <app-signal-history [data]="series" (inspect)="inspect($event)" />
+            @if (series(); as observationsSeries) {
+              @if (channel()) {
+                <button type="button" (click)="channel.set('')">Show all signals</button>
+              }
+              <app-signal-history [data]="observationsSeries" (inspect)="inspect($event)" />
             }
           </section>
         }
@@ -269,6 +287,13 @@ export class AssetDetailPageComponent {
   private id = '';
   private period: Record<string, string> = {};
   readonly selected = signal('');
+  private readonly injector = inject(Injector);
+  readonly channel = signal('');
+  readonly series = computed(() => {
+    const data = this.history.data();
+    const series = data?.series.filter((item) => item.id === this.channel());
+    return data && series?.length ? { ...data, series } : data;
+  });
   readonly component = computed(() => this.result.data()?.components.find((c) => c.id === this.selected()));
   readonly range = inject(FormBuilder).nonNullable.group(
     { from: '', to: '' },
@@ -281,21 +306,34 @@ export class AssetDetailPageComponent {
     },
   );
   readonly context = context;
+  readonly hasSubsystem = hasSubsystem;
   readonly words = words;
   readonly available = available;
   readonly driver = driver;
   constructor() {
-    inject(ActivatedRoute)
-      .paramMap.pipe(takeUntilDestroyed())
-      .subscribe((params) => {
-        const id = params.get('aid');
-        if (!id || this.id === id) return;
-        this.clear();
-        this.id = id;
-        this.period = {};
-        this.range.reset();
-        void this.refresh();
+    const route = inject(ActivatedRoute);
+    route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const id = params.get('aid');
+      if (!id || this.id === id) return;
+      this.clear();
+      this.id = id;
+      this.period = {};
+      this.range.reset();
+      const paramsQuery = route.snapshot.queryParamMap;
+      const from = paramsQuery.get('from'),
+        to = paramsQuery.get('to');
+      this.selected.set(paramsQuery.get('component') ?? '');
+      if (from && to && Number.isFinite(Date.parse(from)) && Date.parse(from) < Date.parse(to)) {
+        this.period = { from: new Date(from).toISOString(), to: new Date(to).toISOString() };
+        this.range.setValue({ from: localTime(Date.parse(from)), to: localTime(Date.parse(to)) });
+        this.channel.set(paramsQuery.get('signal') ?? '');
+      }
+      void this.refresh().then((ok) => {
+        if (ok && this.period['from']) {
+          afterNextRender(() => this.observations()?.nativeElement.focus(), { injector: this.injector });
+        }
       });
+    });
     this.updates.subscribe({
       topics: assetTopics,
       visible: (change) =>
@@ -308,6 +346,7 @@ export class AssetDetailPageComponent {
     this.result.clear();
     this.history.clear();
     this.selected.set('');
+    this.channel.set('');
   }
   async refresh(background = false) {
     const ok = await this.result.read((signal) => this.assets.detail(this.id, signal, background));
@@ -331,6 +370,7 @@ export class AssetDetailPageComponent {
   select(id: string) {
     if (id === this.selected()) return;
     this.selected.set(id);
+    this.channel.set('');
     this.history.clear();
     void this.loadHistory();
   }
@@ -346,6 +386,7 @@ export class AssetDetailPageComponent {
     }
     const { from, to } = this.range.getRawValue();
     this.period = compact({ from: instant(from), to: instant(to) });
+    this.channel.set('');
     this.history.clear();
     void this.loadHistory();
   }

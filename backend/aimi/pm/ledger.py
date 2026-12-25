@@ -82,7 +82,10 @@ def work_events(c, end):
     # Actual job events only. A booking never implies recorded downtime or a repair.
     events = []
     for row in c.exec_driver_sql(
-        """SELECT j.component_id,j.started_at,k.downtime_end_at,d.snapshot_json
+        """SELECT j.component_id,j.started_at,k.downtime_end_at,d.snapshot_json,
+            (SELECT json_extract(o.basis_json,'$.action_kind') FROM pm_outcome o
+             WHERE o.job_id=j.id AND json_extract(o.basis_json,'$.completion_id')=k.id
+             ORDER BY o.rowid LIMIT 1) AS actual
         FROM pm_job j JOIN pm_action_decision d ON d.id=j.action_decision_id
         LEFT JOIN pm_job_completion k ON k.job_id=j.id AND NOT EXISTS
             (SELECT 1 FROM pm_job_completion newer WHERE newer.supersedes_id=k.id)
@@ -93,7 +96,9 @@ def work_events(c, end):
             {"component_id": row.component_id, "kind": "start", "effective_at": row.started_at}
         )
         if row.downtime_end_at is not None and row.downtime_end_at < end:
-            action = json.loads(row.snapshot_json).get("action_kind", "inspection")
+            # Existing, pre-completion-contract fixtures only have the decision.
+            # All technician commands record the actual intervention explicitly.
+            action = row.actual or json.loads(row.snapshot_json).get("action_kind", "inspection")
             events.append(
                 {
                     "component_id": row.component_id,
@@ -102,6 +107,30 @@ def work_events(c, end):
                 }
             )
     return sorted(events, key=lambda item: item["effective_at"])
+
+
+def _pending_feedback(c, manifest, events, start, end):
+    """Include backdated transitions once, even after a delayed recording."""
+    if not events:
+        return
+    _, _, all_changes = service_timeline(
+        manifest, events, min(e["effective_at"] for e in events), end
+    )
+    parents = {m["component_id"]: m["asset_id"] for m in manifest["components"]}
+    pending = set()
+    for change in all_changes:
+        at = change["observed_at"]
+        if at >= start:
+            continue
+        if not c.exec_driver_sql(
+            """SELECT 1 FROM pm_availability_record
+            WHERE asset_id=? AND observed_at=? AND status=? AND note=?""",
+            (change["asset_id"], at, change["status"], change["note"]),
+        ).first():
+            pending.add((change["asset_id"], at))
+    for event in events:
+        if (parents[event["component_id"]], event["effective_at"]) in pending:
+            event["unreported"] = True
 
 
 def _boundaries(c, start, stop, cp):
@@ -184,6 +213,7 @@ def reserve(c, uid, ctx):
             "events": work_events(c, end),
             "statuses": [],
         }
+        _pending_feedback(c, manifest, data["events"], start, end)
         _, _, transitions = service_timeline(manifest, data["events"], start, end)
         data["required_statuses"] = wire_rows(transitions)
         expected = len(_expected(c, manifest, start, end))
@@ -316,7 +346,9 @@ def stage_availability(c, uid, body):
     if row.state != "staged":
         raise Problem(409, "INVALID_TRANSITION")
     item = {key: body.get(key) for key in ("asset_id", "status", "observed_at", "note")}
-    normalize_status(c, uid, item, now=row.end_at, interval=(row.start_at, row.end_at))
+    if item not in data["required_statuses"]:
+        raise Problem(422, "VALIDATION_FAILED", "Status must match recorded work at this boundary.")
+    normalize_status(c, uid, item, now=row.end_at)
     for existing in data["statuses"]:
         if existing == item:
             return data["result"]
@@ -325,8 +357,6 @@ def stage_availability(c, uid, body):
             and existing["observed_at"] == item["observed_at"]
         ):
             raise Problem(409, "IDEMPOTENCY_MISMATCH")
-    if item not in data["required_statuses"]:
-        raise Problem(422, "VALIDATION_FAILED", "Status must match recorded work at this boundary.")
     data["statuses"].append(item)
     data["statuses"].sort(key=data["required_statuses"].index)
     c.exec_driver_sql(
@@ -376,12 +406,15 @@ def acknowledge(c, uid, ctx, seq, body, fingerprint):
         != row.digest
     ):
         raise Problem(409, "IDEMPOTENCY_MISMATCH")
+    delayed = [s for s in data["statuses"] if parse_instant(s["observed_at"]) < row.start_at]
+    if delayed:
+        import_rows(c, uid, [], now=row.start_at, statuses=delayed, queue=False, actor=ctx)
     published = import_rows(
         c,
         uid,
         data["readings"],
         now=row.end_at,
-        statuses=data["statuses"],
+        statuses=[s for s in data["statuses"] if s not in delayed],
         queue=False,
         interval=(row.start_at, row.end_at),
         import_id=row.import_id,

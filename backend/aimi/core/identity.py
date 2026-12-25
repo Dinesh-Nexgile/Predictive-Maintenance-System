@@ -300,23 +300,4 @@ def audit(
     )
 
 
-@secured.get("/pm/history")
-@requires("pm.history.read")
-def scoped_history(
-    request: Request,
-    actor: Filter = None,
-    action: Filter = None,
-    asset: Filter = None,
-    job: Filter = None,
-    limit: Limit = 50,
-    cursor: Cursor = None,
-) -> AuditPage:
-    return _read(
-        request,
-        lambda c, _, scope: history.search(
-            c, scope, actor=actor, action=action, limit=limit, cursor=cursor, asset=asset, job=job
-        ),
-    )
-
-
 router.include_router(secured)

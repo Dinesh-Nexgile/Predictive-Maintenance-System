@@ -1,6 +1,6 @@
 # AIMI · Predictive maintenance
 
-This Windows x64 application runs the V3.2 synthetic demonstration on loopback. Wave 3 adds statistical anomaly detection, remaining-life forecasts, usage plans, offline model qualification and scoped prediction evidence to the SQLite, FastAPI and Angular platform. It starts paused on 1 June 2026 with 60 days of readings. No site data or external services are required. The statistical path works immediately. The [forecasting guide](docs/forecasting.md) explains how to inspect estimates and [offline qualification](docs/training.md) explains how to prepare and review a local candidate. An administrator must explicitly activate qualifying revisions. Maintenance approval and scheduling workflows belong to later waves.
+This Windows x64 application runs the V3.2 synthetic demonstration on loopback. Waves 4 and 5 connect statistical and trained evidence to alert review, maintenance decisions, constrained scheduling, field work, verification, readiness and cost comparisons. It starts paused on 1 June 2026 with 60 days of readings. No site data or external services are required. The statistical path works immediately. The [forecasting guide](docs/forecasting.md) explains how to inspect estimates and [offline qualification](docs/training.md) explains how to prepare and review a local candidate. An administrator must explicitly activate qualifying revisions. Follow the [maintenance workflow](docs/maintenance-ui.md) to review an alert, book work and check the outcome. The [operations guide](docs/operations.md) covers readiness, cost impact and decision history.
 
 ## Run on the prepared laptop
 
@@ -33,7 +33,7 @@ The runtime smoke check tests the loaded SQLite version, installed packages, a s
 
 ## Development and verification
 
-See the [Wave 3 verification record](docs/wave-3.md), [Wave 2 follow-up QA report](docs/wave-2-qa.md), [Wave 2 verification record](docs/wave-2.md) and [Wave 1 QA report](docs/wave-1-qa.md) for automated results, recovery drills and outstanding manual checks.
+See the [Wave 4 and 5 verification record](docs/wave-4-5.md), [June presenter guide](docs/june-rehearsal.md), [domain rehearsals](docs/domain-rehearsal.md), [Wave 3 verification record](docs/wave-3.md), [Wave 2 follow-up QA report](docs/wave-2-qa.md), [Wave 2 verification record](docs/wave-2.md) and [Wave 1 QA report](docs/wave-1-qa.md) for automated results, recovery drills and outstanding manual checks.
 
 - Read the [wave guide](Documentation/WAVE_EXECUTION_GUIDE.md) and [Wave 1 verification record](docs/wave-1.md). The [source plan](Documentation/IMPLEMENTATION_PLAN_Predictive_Maintenance_V3.2_FINAL.md) and [equipment catalogue](Documentation/PIMS_V3.2_Equipment_Catalogue.json) retain the original requirements.
 - `backend/aimi/core` owns the platform. The product may import it. The reverse import fails architecture tests. `feed` is a separate HTTP client. Keep model, CLI and worker changes in `ml`, `cli` and `worker` respectively. Use the single Alembic revision chain in `backend/migrations`.

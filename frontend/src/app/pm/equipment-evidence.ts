@@ -64,6 +64,7 @@ function merge<T extends { id: string }, P extends { items: T[]; total: number; 
           <app-anomaly-timeline
             [issue]="issue"
             [channels]="part().signals"
+            [revisions]="revisions()"
             (inspect)="inspect.emit($event)"
           />
         } @empty {
@@ -153,6 +154,8 @@ export class EquipmentEvidenceComponent implements OnInit {
   readonly assetId = input.required<string>();
   readonly groupId = input.required<string>();
   readonly label = input.required<string>();
+  readonly anomalyId = input<string | null>(null);
+  readonly revisions = input<{ id: string; version_no: number; created_at: string }[]>([]);
   readonly inspect = output<EvidencePeriod>();
   readonly session = inject(SessionStore);
   readonly mayPlan = computed(() => canPlan(this.session, this.groupId()));
@@ -232,7 +235,11 @@ export class EquipmentEvidenceComponent implements OnInit {
     if (!page) this.timeline.clear();
     if (!ok || !page || this.owner.destroyed) return false;
     return this.timeline.read((signal) =>
-      Promise.all([...new Set(page.anomaly_ids)].map((key) => this.service.anomaly(key, signal, background))),
+      Promise.all(
+        (this.anomalyId() ? [this.anomalyId()!] : [...new Set(page.anomaly_ids)]).map((key) =>
+          this.service.anomaly(key, signal, background),
+        ),
+      ),
     );
   }
   async olderVersions() {

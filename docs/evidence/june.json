@@ -1,0 +1,1052 @@
+{
+  "version": "3.2.0",
+  "base_commit": "607571bffae059707a42a6ebe456d3de152fe33b",
+  "method": "formula",
+  "reviewer": null,
+  "independent_retest": "not run",
+  "fixture": "june",
+  "parent": "LV-07",
+  "profile": "L01",
+  "revision": 1,
+  "seed": 20260601,
+  "runs": [
+    {
+      "result": "passed",
+      "events": {
+        "delayed": {
+          "evidence_sha256": "aeed965ad060cab9078ca22455a5e48ee5a25fb49d08c6289bb0cd8759ac8e81",
+          "checkpoints": [
+            {
+              "step": "recorded",
+              "clock": "2026-06-11T06:30:00.000Z",
+              "processed_seq": 34,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "completion_id": "13ea1dd2-2ec0-4824-9e32-5bea013ede49",
+              "completion_job_id": "14fc860f-2c5d-46e3-98f6-11d79c709de5"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T08:30:00.000Z",
+              "processed_seq": 35,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T10:30:00.000Z",
+              "processed_seq": 36,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T12:30:00.000Z",
+              "processed_seq": 37,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T14:30:00.000Z",
+              "processed_seq": 38,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T16:30:00.000Z",
+              "processed_seq": 39,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T18:30:00.000Z",
+              "processed_seq": 40,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T20:30:00.000Z",
+              "processed_seq": 41,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T22:30:00.000Z",
+              "processed_seq": 42,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-12T00:30:00.000Z",
+              "processed_seq": 43,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-12T02:30:00.000Z",
+              "processed_seq": 44,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "status": "resolved"
+            },
+            {
+              "step": "closed",
+              "clock": "2026-06-12T02:30:00.000Z",
+              "processed_seq": 44,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "alert_id": "27d38a42-3652-4610-9e0a-1022d317469d"
+            },
+            {
+              "step": "comparison",
+              "clock": "2026-06-12T02:30:00.000Z",
+              "processed_seq": 44,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197"
+            }
+          ]
+        },
+        "base": {
+          "evidence_sha256": "256c43518b888e99abafa91f236d9187e9130fafc26a1e025fdaa0d4df1fa16c",
+          "checkpoints": [
+            {
+              "step": "opening",
+              "clock": "2026-06-01T00:30:00.000Z",
+              "processed_seq": 0,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "available": 9,
+              "total": 10,
+              "digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb"
+            },
+            {
+              "step": "first batch",
+              "clock": "2026-06-01T02:30:00.000Z",
+              "processed_seq": 1,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197"
+            },
+            {
+              "step": "first warning",
+              "clock": "2026-06-04T10:30:00.000Z",
+              "processed_seq": 11,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "alert_id": "27d38a42-3652-4610-9e0a-1022d317469d"
+            },
+            {
+              "step": "decision point",
+              "clock": "2026-06-10T02:30:00.000Z",
+              "processed_seq": 28,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "alert_id": "27d38a42-3652-4610-9e0a-1022d317469d"
+            }
+          ]
+        },
+        "inspection": {
+          "evidence_sha256": "65827da440bd89ddf894d0c4c31812f52c71c77a4c843ea4f49ae9079cb1ebf5",
+          "checkpoints": [
+            {
+              "step": "window evaluation",
+              "clock": "2026-06-10T02:30:00.000Z",
+              "processed_seq": 28,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "decision_job_id": "d4ae8330-d884-4b5e-b9d2-c82dff734ba6"
+            },
+            {
+              "step": "confirmed",
+              "clock": "2026-06-10T02:30:00.000Z",
+              "processed_seq": 28,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "booking_id": "1a42d105-c756-4d4b-8567-67abefc2d051",
+              "booking_job_id": "d4ae8330-d884-4b5e-b9d2-c82dff734ba6"
+            },
+            {
+              "step": "work in progress",
+              "clock": "2026-06-11T03:30:00.000Z",
+              "processed_seq": 32,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "available": 8
+            },
+            {
+              "step": "recorded",
+              "clock": "2026-06-11T03:30:00.000Z",
+              "processed_seq": 32,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "completion_id": "1e02819d-a800-451a-9677-bdcec1358be2",
+              "completion_job_id": "d4ae8330-d884-4b5e-b9d2-c82dff734ba6"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T04:30:00.000Z",
+              "processed_seq": 33,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "status": "follow_up_required"
+            }
+          ]
+        },
+        "replacement": {
+          "evidence_sha256": "be70895f9b6e9f5c97809ca4aa3a94e5823648d97f5607901181cc06bbd2d22e",
+          "checkpoints": [
+            {
+              "step": "window evaluation",
+              "clock": "2026-06-10T02:30:00.000Z",
+              "processed_seq": 28,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "decision_job_id": "14fc860f-2c5d-46e3-98f6-11d79c709de5"
+            },
+            {
+              "step": "confirmed",
+              "clock": "2026-06-10T02:30:00.000Z",
+              "processed_seq": 28,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "booking_id": "43ce34cb-458b-4726-855e-fe049e323d9e",
+              "booking_job_id": "14fc860f-2c5d-46e3-98f6-11d79c709de5"
+            },
+            {
+              "step": "work in progress",
+              "clock": "2026-06-11T05:30:00.000Z",
+              "processed_seq": 33,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "available": 8
+            },
+            {
+              "step": "recorded",
+              "clock": "2026-06-11T05:30:00.000Z",
+              "processed_seq": 33,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "completion_id": "10aae1be-5751-4f07-b626-9002dc54bde6",
+              "completion_job_id": "14fc860f-2c5d-46e3-98f6-11d79c709de5"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T06:30:00.000Z",
+              "processed_seq": 34,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T08:30:00.000Z",
+              "processed_seq": 35,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T10:30:00.000Z",
+              "processed_seq": 36,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "status": "resolved"
+            },
+            {
+              "step": "closed",
+              "clock": "2026-06-11T10:30:00.000Z",
+              "processed_seq": 36,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "alert_id": "27d38a42-3652-4610-9e0a-1022d317469d"
+            },
+            {
+              "step": "comparison",
+              "clock": "2026-06-11T10:30:00.000Z",
+              "processed_seq": 36,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197"
+            },
+            {
+              "step": "reset",
+              "clock": "2026-06-01T00:30:00.000Z",
+              "processed_seq": 0,
+              "run_id": "9571ce90-0055-4df8-93a0-5498f819ce1c",
+              "digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+              "archive": "aimi-01798221977245601500-60c7da3c7f6746f7bb535565324a84a0.db"
+            }
+          ]
+        },
+        "unattended": {
+          "evidence_sha256": "b7fd1247a6c48b8ea22498c0e37517aee8dbf5b20b2e7ac4d24cdbfcada7300c",
+          "checkpoints": [
+            {
+              "step": "unattended threshold",
+              "clock": "2026-06-17T02:30:00.000Z",
+              "processed_seq": 49,
+              "run_id": "c499b22c-49b7-489d-a55a-094adeaf0197",
+              "alert_id": "27d38a42-3652-4610-9e0a-1022d317469d"
+            }
+          ]
+        }
+      },
+      "run": "c499b22c-49b7-489d-a55a-094adeaf0197"
+    },
+    {
+      "result": "passed",
+      "events": {
+        "delayed": {
+          "evidence_sha256": "6a13173e056463baa6d159250c83cff6466c55384f7a5e4c6344dc3e3883fe91",
+          "checkpoints": [
+            {
+              "step": "recorded",
+              "clock": "2026-06-11T06:30:00.000Z",
+              "processed_seq": 34,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "completion_id": "66602862-1a83-4103-99af-4518d0e86450",
+              "completion_job_id": "df32a470-6905-403c-aac4-0e8a11f582cd"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T08:30:00.000Z",
+              "processed_seq": 35,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T10:30:00.000Z",
+              "processed_seq": 36,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T12:30:00.000Z",
+              "processed_seq": 37,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T14:30:00.000Z",
+              "processed_seq": 38,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T16:30:00.000Z",
+              "processed_seq": 39,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T18:30:00.000Z",
+              "processed_seq": 40,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T20:30:00.000Z",
+              "processed_seq": 41,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T22:30:00.000Z",
+              "processed_seq": 42,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-12T00:30:00.000Z",
+              "processed_seq": 43,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-12T02:30:00.000Z",
+              "processed_seq": 44,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "status": "resolved"
+            },
+            {
+              "step": "closed",
+              "clock": "2026-06-12T02:30:00.000Z",
+              "processed_seq": 44,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "alert_id": "aa34afd4-9839-40d4-9da8-83ae741825bb"
+            },
+            {
+              "step": "comparison",
+              "clock": "2026-06-12T02:30:00.000Z",
+              "processed_seq": 44,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3"
+            }
+          ]
+        },
+        "base": {
+          "evidence_sha256": "a59274c29ff4c2f5524c7dbcc6b67b7dd8c610bc43fda81a88b9d5c19a127ddb",
+          "checkpoints": [
+            {
+              "step": "opening",
+              "clock": "2026-06-01T00:30:00.000Z",
+              "processed_seq": 0,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "available": 9,
+              "total": 10,
+              "digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb"
+            },
+            {
+              "step": "first batch",
+              "clock": "2026-06-01T02:30:00.000Z",
+              "processed_seq": 1,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3"
+            },
+            {
+              "step": "first warning",
+              "clock": "2026-06-04T10:30:00.000Z",
+              "processed_seq": 11,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "alert_id": "aa34afd4-9839-40d4-9da8-83ae741825bb"
+            },
+            {
+              "step": "decision point",
+              "clock": "2026-06-10T02:30:00.000Z",
+              "processed_seq": 28,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "alert_id": "aa34afd4-9839-40d4-9da8-83ae741825bb"
+            }
+          ]
+        },
+        "inspection": {
+          "evidence_sha256": "6c423c76783a594166f78b76c2bdc77da5e8a0647e0d3db36a4d8f0b1e76a3e5",
+          "checkpoints": [
+            {
+              "step": "window evaluation",
+              "clock": "2026-06-10T02:30:00.000Z",
+              "processed_seq": 28,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "decision_job_id": "fec1bb8e-88c4-4841-82e0-85f3445979be"
+            },
+            {
+              "step": "confirmed",
+              "clock": "2026-06-10T02:30:00.000Z",
+              "processed_seq": 28,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "booking_id": "23fdda18-f909-4536-b419-9bc50c4f55dc",
+              "booking_job_id": "fec1bb8e-88c4-4841-82e0-85f3445979be"
+            },
+            {
+              "step": "work in progress",
+              "clock": "2026-06-11T03:30:00.000Z",
+              "processed_seq": 32,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "available": 8
+            },
+            {
+              "step": "recorded",
+              "clock": "2026-06-11T03:30:00.000Z",
+              "processed_seq": 32,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "completion_id": "f7fe96f8-19e0-40a1-8ca3-dc7d2a9a2aea",
+              "completion_job_id": "fec1bb8e-88c4-4841-82e0-85f3445979be"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T04:30:00.000Z",
+              "processed_seq": 33,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "status": "follow_up_required"
+            }
+          ]
+        },
+        "replacement": {
+          "evidence_sha256": "465f25625cc14e2e0a1acdd50b7240c2b68165bd45669fd262bcb44f17f9b003",
+          "checkpoints": [
+            {
+              "step": "window evaluation",
+              "clock": "2026-06-10T02:30:00.000Z",
+              "processed_seq": 28,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "decision_job_id": "df32a470-6905-403c-aac4-0e8a11f582cd"
+            },
+            {
+              "step": "confirmed",
+              "clock": "2026-06-10T02:30:00.000Z",
+              "processed_seq": 28,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "booking_id": "b4d00ca5-8f3c-4963-b2c0-d8d17fee53d2",
+              "booking_job_id": "df32a470-6905-403c-aac4-0e8a11f582cd"
+            },
+            {
+              "step": "work in progress",
+              "clock": "2026-06-11T05:30:00.000Z",
+              "processed_seq": 33,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "available": 8
+            },
+            {
+              "step": "recorded",
+              "clock": "2026-06-11T05:30:00.000Z",
+              "processed_seq": 33,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "completion_id": "473f2e36-1a12-4668-ae17-acdb4d1880ff",
+              "completion_job_id": "df32a470-6905-403c-aac4-0e8a11f582cd"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T06:30:00.000Z",
+              "processed_seq": 34,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T08:30:00.000Z",
+              "processed_seq": 35,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "status": "awaiting_evidence"
+            },
+            {
+              "step": "verification",
+              "clock": "2026-06-11T10:30:00.000Z",
+              "processed_seq": 36,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "status": "resolved"
+            },
+            {
+              "step": "closed",
+              "clock": "2026-06-11T10:30:00.000Z",
+              "processed_seq": 36,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "alert_id": "aa34afd4-9839-40d4-9da8-83ae741825bb"
+            },
+            {
+              "step": "comparison",
+              "clock": "2026-06-11T10:30:00.000Z",
+              "processed_seq": 36,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3"
+            },
+            {
+              "step": "reset",
+              "clock": "2026-06-01T00:30:00.000Z",
+              "processed_seq": 0,
+              "run_id": "10394e2b-0393-4cba-bb40-9c71fdfb2161",
+              "digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+              "archive": "aimi-01798222543402301800-705c60da4195400780357e180b220dea.db"
+            }
+          ]
+        },
+        "unattended": {
+          "evidence_sha256": "944ff8e7419b328c856353fccda4d552f496150e642c7f10379f84bf7d56126c",
+          "checkpoints": [
+            {
+              "step": "unattended threshold",
+              "clock": "2026-06-17T02:30:00.000Z",
+              "processed_seq": 49,
+              "run_id": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3",
+              "alert_id": "aa34afd4-9839-40d4-9da8-83ae741825bb"
+            }
+          ]
+        }
+      },
+      "run": "3ce9ea04-fa29-40a3-a7e1-510b87a66bc3"
+    }
+  ],
+  "expected": "Same warning, evidence, supported decision, outcomes, estimate and reset in two isolated trials.",
+  "observations": {
+    "fixture": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+    "script": "8a4826c6239bc3466bc881311b40cb001ddc480354c1248f47f365d12bb812f8",
+    "active_models": 0,
+    "initial": [
+      9,
+      10
+    ],
+    "first_batch": [
+      [
+        120,
+        118,
+        2
+      ],
+      {
+        "LV-01": "healthy",
+        "LV-02": "healthy",
+        "LV-03": "healthy",
+        "LV-04": "healthy",
+        "LV-05": "unassessed",
+        "LV-06": "healthy",
+        "LV-07": "healthy",
+        "LV-08": "healthy",
+        "LV-09": "healthy",
+        "LV-10": "healthy"
+      }
+    ],
+    "onset": "2026-06-04T06:30:00.000Z",
+    "first": [
+      11,
+      "2026-06-04T10:30:00.000Z",
+      "2026-06-04T10:30:00.000Z",
+      "formula",
+      "watch"
+    ],
+    "readings": [
+      [
+        "V",
+        "2026-06-04T09:30:00.000Z",
+        3.1074137491159792,
+        2.0,
+        3.0,
+        "mm/s"
+      ],
+      [
+        "P",
+        "2026-06-04T09:30:00.000Z",
+        209.29041623681428,
+        200.0,
+        220.0,
+        "kPa"
+      ],
+      [
+        "T",
+        "2026-06-04T09:30:00.000Z",
+        64.76954597562263,
+        60.0,
+        70.0,
+        "°C"
+      ]
+    ],
+    "decision": [
+      "2026-06-10T02:30:00.000Z",
+      "2026-06-14",
+      "formula",
+      [
+        51.479419959363106,
+        55.16299880519128,
+        57.44473384051498
+      ]
+    ],
+    "trajectory": [
+      [
+        11,
+        "2026-06-04T10:30:00.000Z",
+        null,
+        "Bearing wear",
+        "Replace pump",
+        [
+          1170.4174577213087,
+          1770.0957173443524,
+          2707.2146240493616
+        ]
+      ],
+      [
+        12,
+        "2026-06-04T18:30:00.000Z",
+        null,
+        "No suspected condition: evidence does not match a known pattern",
+        "Inspection",
+        null
+      ],
+      [
+        13,
+        "2026-06-05T02:30:00.000Z",
+        "2026-09-28",
+        "Bearing wear",
+        "Replace pump",
+        [
+          1166.5260879430252,
+          1852.180214563053,
+          2853.3060021577503
+        ]
+      ],
+      [
+        14,
+        "2026-06-05T10:30:00.000Z",
+        "2026-07-16",
+        "Bearing wear",
+        "Replace pump",
+        [
+          419.10074116803014,
+          516.909633753189,
+          649.652595509523
+        ]
+      ],
+      [
+        15,
+        "2026-06-05T18:30:00.000Z",
+        null,
+        "No suspected condition: evidence does not match a known pattern",
+        "Inspection",
+        null
+      ],
+      [
+        16,
+        "2026-06-06T02:30:00.000Z",
+        "2026-07-04",
+        "Bearing wear",
+        "Replace pump",
+        [
+          295.9305524462414,
+          370.82714594118374,
+          458.0474280086803
+        ]
+      ],
+      [
+        17,
+        "2026-06-06T10:30:00.000Z",
+        "2026-06-24",
+        "Bearing wear",
+        "Replace pump",
+        [
+          180.38363909231308,
+          196.9089131444505,
+          213.91716009632592
+        ]
+      ],
+      [
+        18,
+        "2026-06-06T18:30:00.000Z",
+        null,
+        "No suspected condition: evidence does not match a known pattern",
+        "Inspection",
+        null
+      ],
+      [
+        19,
+        "2026-06-07T02:30:00.000Z",
+        "2026-06-28",
+        "Bearing wear",
+        "Replace pump",
+        [
+          222.53124405228655,
+          244.97683233890706,
+          265.53162263125756
+        ]
+      ],
+      [
+        20,
+        "2026-06-07T10:30:00.000Z",
+        "2026-06-20",
+        "Bearing wear",
+        "Replace pump",
+        [
+          133.24607707735072,
+          144.3769745514913,
+          154.69696570353048
+        ]
+      ],
+      [
+        21,
+        "2026-06-07T18:30:00.000Z",
+        null,
+        "No suspected condition: evidence does not match a known pattern",
+        "Inspection",
+        null
+      ],
+      [
+        22,
+        "2026-06-08T02:30:00.000Z",
+        "2026-06-16",
+        "Bearing wear",
+        "Replace pump",
+        [
+          94.88962946269436,
+          102.72166890292624,
+          109.64843778369905
+        ]
+      ],
+      [
+        23,
+        "2026-06-08T10:30:00.000Z",
+        "2026-06-16",
+        "Bearing wear",
+        "Replace pump",
+        [
+          86.3590594059061,
+          89.2113708917525,
+          93.66141275493045
+        ]
+      ],
+      [
+        24,
+        "2026-06-08T18:30:00.000Z",
+        null,
+        "No suspected condition: evidence does not match a known pattern",
+        "Inspection",
+        null
+      ],
+      [
+        25,
+        "2026-06-09T02:30:00.000Z",
+        "2026-06-19",
+        "Bearing wear",
+        "Replace pump",
+        [
+          116.51910107827429,
+          119.67428155192763,
+          124.63510002898359
+        ]
+      ],
+      [
+        26,
+        "2026-06-09T10:30:00.000Z",
+        "2026-06-16",
+        "Bearing wear",
+        "Replace pump",
+        [
+          79.04787027632169,
+          84.53709363531176,
+          87.92698339663593
+        ]
+      ],
+      [
+        27,
+        "2026-06-09T18:30:00.000Z",
+        null,
+        "No suspected condition: evidence does not match a known pattern",
+        "Inspection",
+        null
+      ],
+      [
+        28,
+        "2026-06-10T02:30:00.000Z",
+        "2026-06-14",
+        "Bearing wear",
+        "Replace pump",
+        [
+          51.479419959363106,
+          55.16299880519128,
+          57.44473384051498
+        ]
+      ]
+    ],
+    "replacement": {
+      "completion": [
+        "corrective",
+        "suspected_confirmed",
+        "2026-06-11T02:30:00.000Z",
+        "2026-06-11T05:30:00.000Z",
+        "2026-06-11T05:30:00.000Z"
+      ],
+      "verification": [
+        [
+          34,
+          "2026-06-11T06:30:00.000Z",
+          "awaiting_evidence",
+          1
+        ],
+        [
+          35,
+          "2026-06-11T08:30:00.000Z",
+          "awaiting_evidence",
+          3
+        ],
+        [
+          36,
+          "2026-06-11T10:30:00.000Z",
+          "resolved",
+          5
+        ]
+      ],
+      "windows": [
+        [
+          "2026-06-09T02:30:00.000Z",
+          "2026-06-09T05:30:00.000Z",
+          "conflict",
+          -1,
+          [
+            "Preparation incomplete.",
+            "Projected availability below minimum on 2026-06-09.",
+            "Window has already started."
+          ]
+        ],
+        [
+          "2026-06-11T02:30:00.000Z",
+          "2026-06-11T05:30:00.000Z",
+          "pass",
+          0,
+          []
+        ],
+        [
+          "2026-06-16T02:30:00.000Z",
+          "2026-06-16T05:30:00.000Z",
+          "conflict",
+          0,
+          [
+            "Start after act-by.",
+            "Finish after conservative crossing."
+          ]
+        ]
+      ],
+      "kits": 1,
+      "availability": [
+        8,
+        8
+      ],
+      "actions": [
+        "action.approve",
+        "allocation.reserve",
+        "booking.confirm",
+        "booking.review",
+        "job.assigned",
+        "job.completed",
+        "job.started",
+        "outcome.assessed",
+        "schedule.evaluate",
+        "work.completed",
+        "work.started"
+      ],
+      "costs": [
+        180,
+        600,
+        420,
+        125000,
+        [
+          "downtime",
+          "labour",
+          "other"
+        ]
+      ]
+    },
+    "inspection": {
+      "completion": [
+        "inspection",
+        "suspected_confirmed",
+        "2026-06-11T02:30:00.000Z",
+        "2026-06-11T03:30:00.000Z",
+        "2026-06-11T03:30:00.000Z"
+      ],
+      "verification": [
+        [
+          33,
+          "2026-06-11T04:30:00.000Z",
+          "follow_up_required",
+          0
+        ]
+      ],
+      "windows": [
+        [
+          "2026-06-09T02:30:00.000Z",
+          "2026-06-09T03:30:00.000Z",
+          "conflict",
+          -1,
+          [
+            "Preparation incomplete.",
+            "Projected availability below minimum on 2026-06-09.",
+            "Window has already started."
+          ]
+        ],
+        [
+          "2026-06-11T02:30:00.000Z",
+          "2026-06-11T03:30:00.000Z",
+          "pass",
+          0,
+          []
+        ],
+        [
+          "2026-06-16T02:30:00.000Z",
+          "2026-06-16T03:30:00.000Z",
+          "conflict",
+          0,
+          [
+            "Start after act-by.",
+            "Finish after conservative crossing."
+          ]
+        ]
+      ],
+      "kits": 0,
+      "availability": [
+        8,
+        8
+      ]
+    },
+    "delayed": {
+      "completion": [
+        "corrective",
+        "suspected_confirmed",
+        "2026-06-11T02:30:00.000Z",
+        "2026-06-11T05:30:00.000Z",
+        "2026-06-11T06:30:00.000Z"
+      ],
+      "verification": [
+        [
+          35,
+          "2026-06-11T08:30:00.000Z",
+          "awaiting_evidence",
+          2
+        ],
+        [
+          36,
+          "2026-06-11T10:30:00.000Z",
+          "awaiting_evidence",
+          4
+        ],
+        [
+          37,
+          "2026-06-11T12:30:00.000Z",
+          "awaiting_evidence",
+          4
+        ],
+        [
+          38,
+          "2026-06-11T14:30:00.000Z",
+          "awaiting_evidence",
+          4
+        ],
+        [
+          39,
+          "2026-06-11T16:30:00.000Z",
+          "awaiting_evidence",
+          4
+        ],
+        [
+          40,
+          "2026-06-11T18:30:00.000Z",
+          "awaiting_evidence",
+          4
+        ],
+        [
+          41,
+          "2026-06-11T20:30:00.000Z",
+          "awaiting_evidence",
+          4
+        ],
+        [
+          42,
+          "2026-06-11T22:30:00.000Z",
+          "awaiting_evidence",
+          4
+        ],
+        [
+          43,
+          "2026-06-12T00:30:00.000Z",
+          "awaiting_evidence",
+          4
+        ],
+        [
+          44,
+          "2026-06-12T02:30:00.000Z",
+          "resolved",
+          5
+        ]
+      ],
+      "actions": [
+        "action.approve",
+        "allocation.reserve",
+        "booking.confirm",
+        "booking.review",
+        "job.assigned",
+        "job.completed",
+        "job.started",
+        "outcome.assessed",
+        "schedule.evaluate",
+        "work.completed",
+        "work.started"
+      ],
+      "costs": [
+        180,
+        600,
+        420,
+        125000,
+        [
+          "downtime",
+          "labour",
+          "other"
+        ]
+      ]
+    },
+    "threshold": "2026-06-17T02:30:00.000Z",
+    "reset": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb"
+  }
+}

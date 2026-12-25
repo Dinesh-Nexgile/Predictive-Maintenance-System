@@ -199,15 +199,26 @@ def create_app(path, static_dir=None):
     from aimi.core.auth import COOKIE, MissingAccounts
     from aimi.core.identity import router
     from aimi.pm import (
+        alerts,
         assets,
+        bookings,
+        capacity,
         catalogue,
+        decisions,
+        finance,
         forecasts,
         ingest,
+        jobs,
         ledger,
         master,
         models,
+        planning,
+        recommendations,
         reset,
+        resources,
         runs,
+        scheduling,
+        subsystems,
         updates,
     )
 
@@ -262,6 +273,17 @@ def create_app(path, static_dir=None):
     }
     app.include_router(router, prefix="/api/v1", responses=problems)
     for module in (
+        decisions,
+        finance,
+        jobs,
+        alerts,
+        recommendations,
+        subsystems,
+        capacity,
+        resources,
+        planning,
+        scheduling,
+        bookings,
         master,
         assets,
         catalogue,
@@ -275,7 +297,26 @@ def create_app(path, static_dir=None):
     ):
         dependencies = (
             []
-            if module in (master, assets, catalogue, ingest, forecasts, models)
+            if module
+            in (
+                decisions,
+                finance,
+                jobs,
+                alerts,
+                recommendations,
+                subsystems,
+                capacity,
+                resources,
+                planning,
+                scheduling,
+                bookings,
+                master,
+                assets,
+                catalogue,
+                ingest,
+                forecasts,
+                models,
+            )
             else [Depends(APIKeyCookie(name=COOKIE, auto_error=False))]
         )
         app.include_router(

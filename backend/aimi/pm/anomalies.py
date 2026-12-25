@@ -83,13 +83,13 @@ def _transition(c, packet, key, action, severity, deviation, data, make_id):
     )
 
 
-def _write(c, packet, decision, group, sources, existing, make_id):
+def _write(c, packet, decision, group, sources, existing, make_id, corroboration=()):
     old = _details(existing.signals_json) if existing else {}
     old_methods = set(old.get("methods", [])) if old.get("epoch") == packet["epoch"] else set()
     # A classifier score is not a normalized distance. At equal severity use
     # the measured statistical deviation, keeping model scores on their result.
     strongest = max(sources, key=lambda w: (RANK[w["severity"]], w["method"] == "formula"))
-    methods = {s["method"] for s in sources}
+    methods = {s["method"] for s in sources} | set(corroboration)
     method = next(iter(sorted(methods - old_methods)), strongest["method"])
     severity = strongest["severity"]
     deviation = strongest["deviation"] if strongest["method"] == "formula" else 0.0
@@ -104,6 +104,15 @@ def _write(c, packet, decision, group, sources, existing, make_id):
         "operating_condition_id": oid,
     }
     if not existing:
+        # A sweep or usage revision can reuse exactly the boundary the planner
+        # has already closed. Only later evidence can start a recurrence.
+        if c.exec_driver_sql(
+            """SELECT 1 FROM pm_anomaly n JOIN pm_alert l ON l.anomaly_id=n.id
+             WHERE n.component_id=? AND n.issue_group=? AND n.status='resolved'
+             AND json_extract(l.urgency_reasons_json,'$.assessment_id')=?""",
+            (packet["component_id"], group, decision["model_result_id"]),
+        ).first():
+            return
         key = str(make_id())
         origin = min(
             sources, key=lambda s: (s.get("confirmed_at") or packet["cutoff"], s["method"])
@@ -191,6 +200,7 @@ def publish(c, packet, decision, clear, *, make_id=uuid4):
                 break
     # A later supported interpretation of the same channel refines the first episode.
     unknown = existing.get("unclassified")
+    corroboration = {}
     if unknown and _details(unknown.signals_json).get("epoch") == packet["epoch"]:
         drivers = set(_details(unknown.signals_json)["signal_ids"])
         for group, items in list(grouped.items()):
@@ -199,11 +209,31 @@ def publish(c, packet, decision, clear, *, make_id=uuid4):
             ):
                 continue
             items.extend(grouped.pop("unclassified", []))
-            if group not in existing:
+            target = existing.get(group)
+            if not target:
                 existing[group] = existing.pop("unclassified")
+            elif _details(target.signals_json).get("epoch", 1) == packet["epoch"]:
+                # Two previously independent drivers now have one supported
+                # interpretation. Resolve the duplicate before renaming either
+                # episode so the partial unique indexes hold throughout.
+                from .alerts import merge
+
+                existing[group] = merge(c, packet, unknown, target)
+                other = target if existing[group].id == unknown.id else unknown
+                corroboration[group] = _details(other.signals_json).get("methods", [other.method])
+                existing.pop("unclassified")
             break
     for group, sources in grouped.items():
-        _write(c, packet, decision, group, sources, existing.get(group), make_id)
+        _write(
+            c,
+            packet,
+            decision,
+            group,
+            sources,
+            existing.get(group),
+            make_id,
+            corroboration.get(group, ()),
+        )
     for group, row in existing.items():
         if group in grouped or row.status == "inactive":
             continue

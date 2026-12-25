@@ -2,6 +2,8 @@
 
 The demo uses synthetic records. The amber strip identifies every page, including sign-in and error screens. Open the loopback address printed by `aimi demo start`. The API serves the Angular production build, its fonts, artwork and local chart library. No separate web development server is needed.
 
+For the steps from alert review through scheduling, technician assignment, checks and closure, see [From a warning to verified work](maintenance-ui.md).
+
 ## Sign in and change a password
 
 Find the generated credentials in the demo home's private `demo-accounts.txt` file. Use **Tab** to move from username to password, then **Enter** to sign in. The eye control toggles password visibility. A failed sign-in uses one message for unknown accounts and incorrect passwords. Five failures trigger a one-minute lock. Wait for the indicated interval before retrying.

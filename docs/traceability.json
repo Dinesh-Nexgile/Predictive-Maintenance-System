@@ -1056,6 +1056,7 @@
     "/pm/assets/:aid": "pm/routes.ts",
     "/pm/continuity": "pm/routes.ts",
     "/pm/costs": "pm/routes.ts",
+    "/pm/decisions": "pm/routes.ts",
     "/pm/forecast-review": "pm/routes.ts",
     "/pm/history": "pm/routes.ts",
     "/pm/jobs": "pm/routes.ts",

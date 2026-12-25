@@ -260,7 +260,10 @@ describe('Local shell', () => {
     expect(store.phase()).toBe('active');
   });
   it('guards every feature route, including metadata-only model access', () => {
-    expect(pmRoutes.length).toBe(18);
+    expect(pmRoutes.length).toBe(19);
+    for (const path of ['decisions', 'history']) {
+      expect(pmRoutes.find((r) => r.path === path)?.data?.['permission']).toBe('pm.history.read');
+    }
     for (const route of [...pmRoutes, ...adminRoutes]) {
       expect(route.data?.['permission']).toBeTruthy();
       expect(route.canActivate?.length).toBe(1);

@@ -336,8 +336,8 @@ aside {
   width: var(--panel-width);
   display: flex;
   flex-direction: column;
-  gap: 2rem;
-  padding: 2rem 1rem;
+  gap: 1rem;
+  padding: 1rem;
   background: var(--navy);
   color: white;
   overflow: auto;
@@ -348,7 +348,9 @@ aside .brand {
 nav {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.15rem;
+  overflow-y: auto;
+  min-height: 6rem;
 }
 nav a {
   display: flex;
@@ -356,8 +358,8 @@ nav a {
   gap: 0.75rem;
   color: #d8e7ef;
   font-weight: 510;
-  min-height: 46px;
-  padding: 0.72rem 0.85rem;
+  min-height: 40px;
+  padding: 0.48rem 0.75rem;
   text-decoration: none;
   border-radius: 8px;
   font-size: 0.9rem;
@@ -510,6 +512,48 @@ main:focus {
   min-width: 0;
   max-width: 100%;
 }
+.work-item {
+  display: block;
+  margin: 0.8rem 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  overflow-wrap: anywhere;
+}
+.work-item.selected {
+  border-color: var(--teal);
+  box-shadow: inset 3px 0 var(--teal);
+}
+.work-item h3 {
+  margin: 0.25rem 0;
+}
+.work-item small,
+app-time-pair span {
+  display: block;
+}
+.mat-mdc-dialog-container input,
+.mat-mdc-dialog-container select,
+.mat-mdc-dialog-container button,
+.mat-mdc-dialog-container textarea {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mat-mdc-dialog-container mat-dialog-content,
+.mat-mdc-dialog-container h2 {
+  overflow-wrap: anywhere;
+}
+.mat-mdc-dialog-container mat-dialog-content p {
+  margin-block: 0.65rem;
+}
+.mat-mdc-dialog-container mat-dialog-actions {
+  gap: 0.4rem;
+}
+.mat-mdc-dialog-container form {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+}
 .pm-table {
   min-width: 48rem;
 }
@@ -613,11 +657,15 @@ pre {
   nav {
     order: 3;
     flex-direction: row;
-    flex-wrap: wrap;
+    overflow-x: auto;
+    flex-wrap: nowrap;
     gap: 0.2rem;
     width: 100%;
+    min-height: 0;
+    padding: 0.4rem;
   }
   nav a {
+    white-space: nowrap;
     padding: 0.4rem 0.65rem;
   }
   .workspace,

@@ -14,7 +14,7 @@ from .equipment_api import now
 
 @dataclass(frozen=True)
 class Stages:
-    """Later phases attach transactional consumers in dependency order."""
+    """Tests may substitute the ordered transactional consumers as a unit."""
 
     recommendation: Callable | None = None
     urgency: Callable | None = None
@@ -235,7 +235,17 @@ def publish(c, work, *, stages=Stages(), decide=None, manual=False):
             key, changed = forecast_history.publish(
                 c, packet, decision, work.plans[aid], work.zones[aid]
             )
-            effects.append((packet, decision, key, changed))
+            if stages == Stages():
+                # A second delayed observation can refine the same episode in this
+                # transaction. Capture the first visible warning before advancing.
+                from . import alerts, bookings, verification
+
+                alerts.publish(c, packet, decision, key, changed)
+                if changed:
+                    bookings.review(c, history.system(), "forecast", component_id=cid)
+                verification.publish(c, packet, decision, key, changed)
+            else:
+                effects.append((packet, decision, key, changed))
         condition.rebuild(
             c,
             at,

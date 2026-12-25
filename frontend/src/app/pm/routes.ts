@@ -1,6 +1,20 @@
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
 import { signedIn } from '../routes';
-// Feature owners replace only the loader for their page when the service is available.
+const pages: Record<string, Route['loadComponent']> = {
+  assets: () => import('./asset-list').then((m) => m.AssetListPageComponent),
+  'assets/:aid': () => import('./asset-detail').then((m) => m.AssetDetailPageComponent),
+  alerts: () => import('./alerts').then((m) => m.AlertWorklistPageComponent),
+  'alerts/:id': () => import('./alerts').then((m) => m.AlertDetailPageComponent),
+  schedule: () => import('./schedule').then((m) => m.SchedulePageComponent),
+  'planning-inputs': () => import('./planning-inputs').then((m) => m.PlanningInputsPageComponent),
+  jobs: () => import('./jobs').then((m) => m.MyJobsPageComponent),
+  'jobs/:jid': () => import('./jobs').then((m) => m.JobDetailPageComponent),
+  readiness: () => import('./readiness').then((m) => m.ReadinessPageComponent),
+  costs: () => import('./costs').then((m) => m.CostsPageComponent),
+  decisions: () => import('./decisions').then((m) => m.DecisionsPageComponent),
+  history: () => import('./decisions').then((m) => m.DecisionsPageComponent),
+  models: () => import('./models').then((m) => m.ModelPageComponent),
+};
 export const pmRoutes: Routes = [
   ['assets', 'Equipment'],
   ['assets/:aid', 'Equipment details'],
@@ -12,6 +26,7 @@ export const pmRoutes: Routes = [
   ['jobs/:jid', 'Job details'],
   ['readiness', 'Readiness'],
   ['costs', 'Cost impact'],
+  ['decisions', 'Decision history', 'pm.history.read'],
   ['what-if', 'What-if planning', 'pm.plan.edit'],
   ['recurring', 'Recurring issues'],
   ['recurring/:id', 'Shared finding'],
@@ -24,12 +39,5 @@ export const pmRoutes: Routes = [
   path,
   data: { title, permission },
   canActivate: [signedIn],
-  loadComponent:
-    path === 'assets'
-      ? () => import('./asset-list').then((m) => m.AssetListPageComponent)
-      : path === 'assets/:aid'
-        ? () => import('./asset-detail').then((m) => m.AssetDetailPageComponent)
-        : path === 'models'
-          ? () => import('./models').then((m) => m.ModelPageComponent)
-          : () => import('../shared/slot').then((m) => m.SlotComponent),
+  loadComponent: pages[path] ?? (() => import('../shared/slot').then((m) => m.SlotComponent)),
 }));

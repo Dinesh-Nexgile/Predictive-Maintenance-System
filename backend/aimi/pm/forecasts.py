@@ -108,6 +108,9 @@ def usage_plan(aid: str, body: UsagePlan, request: Request) -> UsageView:
         history.record(
             c, actor, "usage.create", "asset", aid, group=asset.asset_group_id, after=result
         )
+        from .bookings import review
+
+        review(c, actor, "usage", asset_id=aid)
         enqueue_asset(c, aid)
         return result
 

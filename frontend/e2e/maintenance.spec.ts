@@ -1,0 +1,375 @@
+import { randomUUID } from 'node:crypto';
+import { Browser, Page } from '@playwright/test';
+import { test, expect, signIn, signInApi, layout, accessibility } from './fixture';
+
+const link = (page: Page, name: string) =>
+  page.getByRole('navigation').getByRole('link', { name, exact: true }).press('Enter');
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: typeof name === 'string' });
+
+test('reviewer reads alert, scheduling and job queues through first-load and refresh failures', async ({
+  page,
+}) => {
+  await signIn(page, 'pm_reviewer');
+  await expect(page.getByRole('link', { name: 'Planning inputs' })).toHaveCount(0);
+  for (const [name, path, heading] of [
+    ['Alerts', 'alerts', /\d+ alerts/],
+    ['Schedule', 'bookings', /Calendar by equipment/],
+    ['My jobs', 'jobs', /\d+ jobs/],
+  ] as const) {
+    const pattern = '**/api/v1/pm/' + path + '{,?*}';
+    await page.route(pattern, (route) => route.abort('failed'));
+    await link(page, name);
+    await expect(page.getByText(/Cannot reach the local service/).first()).toBeVisible();
+    const section = page.getByRole('heading', { name: heading });
+    await expect(section).toHaveCount(0);
+    await page.unroute(pattern);
+    await button(page, 'Refresh').press('Enter');
+    await expect(section).toBeVisible();
+    const refresh = button(page, 'Refresh');
+    await expect(refresh).toBeEnabled();
+    await page.route(pattern, (route) => route.abort('failed'));
+    const outage = page.waitForEvent('requestfailed', {
+      predicate: (request) => new URL(request.url()).pathname === '/api/v1/pm/' + path,
+    });
+    await Promise.all([outage, refresh.click()]);
+    await expect(page.getByText(/Showing previous data/)).toBeVisible();
+    await expect(section).toBeVisible();
+    await page.unroute(pattern);
+    await layout(page);
+    await accessibility(page);
+    await expect(button(page, /Manage alert|Compare windows|Assign technician|Start job/)).toHaveCount(0);
+  }
+});
+
+test('planner can validate and cancel input changes and navigate by keyboard', async ({ page }) => {
+  await signIn(page, 'pm_planner');
+  await link(page, 'Planning inputs');
+  await expect(page.getByRole('heading', { name: /Constraints/ })).toBeVisible();
+  await layout(page);
+  await accessibility(page);
+  for (const label of ['Downtime', 'Minimums', 'Commitments', 'Windows']) {
+    await button(page, new RegExp('^' + label + ' ·')).press('Enter');
+    await button(page, 'Add planning input').press('Enter');
+    const editor = page.getByRole('dialog');
+    await editor.getByRole('button', { name: 'Save planning input' }).press('Enter');
+    await expect(editor.getByText('Required.').first()).toBeVisible();
+    if (label === 'Windows') {
+      await editor.getByLabel('Start time').fill('2026-06-13T10:00');
+      await editor.getByLabel('End time').fill('2026-06-13T09:00');
+      await editor.getByLabel('Note').fill('Retain across failed validation');
+      await editor.getByRole('button', { name: 'Save planning input' }).press('Enter');
+      await expect(editor.getByText('End must be after start.')).toBeVisible();
+      await expect(editor.getByLabel('Note')).toHaveValue('Retain across failed validation');
+    }
+    await editor.getByRole('button', { name: 'Cancel' }).press('Enter');
+    await expect(editor).toHaveCount(0);
+  }
+  await page.getByRole('combobox', { name: 'Equipment', exact: true }).selectOption({ index: 1 });
+  await button(page, 'New usage plan').press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await link(page, 'Schedule');
+  // The keyboard event is dispatched before Angular finishes the lazy navigation.
+  await expect(page.getByRole('heading', { name: /Calendar by equipment/ })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: /Constraints/ })).toBeVisible();
+});
+
+const independentSession = async (
+  { browser, baseURL }: { browser: Browser; baseURL: string | undefined },
+  use: (page: Page) => Promise<void>,
+) => {
+  const context = await browser.newContext({ baseURL, reducedMotion: 'reduce' });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(30000);
+    const issues: string[] = [];
+    page.on('pageerror', (error) => issues.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error' && !/Failed to load resource/.test(message.text()))
+        issues.push(message.text().slice(0, 120));
+    });
+    page.on('request', (request) => {
+      if (new URL(request.url()).origin !== baseURL) issues.push('external request');
+    });
+    page.on('response', (response) => {
+      if (response.status() >= 400 && ![401, 409].includes(response.status()))
+        issues.push(response.status() + ' ' + new URL(response.url()).pathname);
+    });
+    await use(page);
+    if (!page.isClosed() && page.url() !== 'about:blank')
+      expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
+    expect(issues).toEqual([]);
+  } finally {
+    await context.close();
+  }
+};
+
+const june = test.extend<{ technician: Page; leader: Page }>({
+  technician: independentSession,
+  leader: independentSession,
+});
+
+// This scenario changes the run. Only register it for a dedicated disposable
+// June snapshot initialized by the rehearsal procedure in maintenance-ui.md.
+const withParts = process.env['AIMI_JUNE_BROWSER'] === 'parts';
+if (withParts || process.env['AIMI_JUNE_BROWSER'] === 'yes') {
+  const variant = withParts ? 'parts, leader review and savings' : 'unknown costs';
+  june('June rehearsal through service, corrections and closure with ' + variant, async ({
+    page,
+    request,
+    technician,
+    leader,
+  }) => {
+    test.setTimeout(660000);
+    page.setDefaultTimeout(30000);
+    const csrf = await signInApi(request, 'pm_planner');
+    const feed = async () => await (await request.get('/api/v1/pm/feed')).json();
+    const initial = await feed();
+    expect(initial.state).toBe('paused');
+    expect(initial.clock).toBe('2026-06-10T02:30:00.000Z');
+    const change = async (action: string, speed?: number) => {
+      const current = await feed();
+      const response = await request.fetch('/api/v1/pm/feed/' + action, {
+        method: speed ? 'PUT' : 'POST',
+        headers: {
+          'X-CSRF-Token': csrf,
+          'Idempotency-Key': randomUUID(),
+          'If-Match': '"' + current.version + '"',
+        },
+        data: { run_id: current.run_id, expected_version: current.version, ...(speed ? { speed } : {}) },
+      });
+      if (action === 'pause' && response.status() === 409) return;
+      expect(response.ok()).toBeTruthy();
+    };
+    const advance = async (clock: string, stopManually = false) => {
+      await change('start');
+      await expect
+        .poll(
+          async () => {
+            const state = await feed();
+            if (state.state === 'paused' && state.processed_seq === state.committed_seq) {
+              if (state.clock >= clock) return stopManually || state.clock === clock;
+              await change('start');
+            } else if (stopManually && state.state === 'running' && state.clock >= clock) {
+              // Only the start is a scheduled pause. Completion is recorded by
+              // the technician, so stop the feed before entering that record.
+              await change('pause');
+            }
+            return false;
+          },
+          { timeout: 180000, intervals: [250, 500] },
+        )
+        .toBe(true);
+    };
+    await signIn(page, 'pm_planner');
+    await link(page, 'Alerts');
+    await page.getByLabel('Group code').fill('FLEET-NORTH');
+    await button(page, 'Apply filters').press('Enter');
+    await page.getByRole('link', { name: /LV-07/ }).first().press('Enter');
+    await expect(page.getByRole('heading', { name: /LV-07 · Alert details/ })).toBeVisible();
+    const detail = page.url();
+    await expect(page.getByText(/First detection/).first()).toBeVisible();
+    await layout(page);
+    await accessibility(page);
+    await page
+      .getByRole('link', { name: /Open .* readings/ })
+      .first()
+      .press('Enter');
+    await expect(page.getByRole('heading', { name: 'Observations' })).toBeVisible();
+    await expect(button(page, 'Show all signals')).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(detail);
+    await button(page, 'Close alert').press('Enter');
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Closure reason').selectOption('other');
+    await dialog.getByLabel('Note').fill('    ');
+    await button(page, 'Confirm closure').press('Enter');
+    await expect(dialog.getByText('Add an explanation.')).toBeVisible();
+    await button(page, 'Cancel').press('Enter');
+    await button(page, 'Manage alert').press('Enter');
+    await dialog.getByLabel('Alert owner').selectOption({ index: 1 });
+    await dialog.getByLabel('Review date').fill('2026-06-11');
+    await dialog.getByLabel('Acknowledge alert').check();
+    await button(page, 'Save alert').press('Enter');
+    await expect(page.getByText('Acknowledged', { exact: true })).toBeVisible();
+    await button(page, 'Review action').press('Enter');
+    await expect(dialog.getByLabel('Job owner')).not.toHaveValue('');
+    await dialog.getByRole('button', { name: /^Approve / }).press('Enter');
+    const jobLink = page.getByRole('link', { name: /^JOB-/ });
+    await expect(jobLink).toBeVisible({ timeout: 30000 });
+    const code = (await jobLink.innerText()).trim();
+    await jobLink.press('Enter');
+    await page.getByRole('link', { name: 'View schedule' }).press('Enter');
+    await expect(page.getByRole('heading', { name: 'Compatible shared stops' })).toBeVisible();
+    await button(page, 'Assign technician').press('Enter');
+    await dialog.getByRole('combobox', { name: 'Technician', exact: true }).selectOption({ index: 1 });
+    await button(page, 'Save assignment').press('Enter');
+    await expect(page.getByText('Assignment updated.')).toBeVisible();
+    await expect(page.getByText(/Technician · Pm Technician/).first()).toBeVisible();
+    await expect(button(page, 'Compare windows')).toBeEnabled();
+    await button(page, 'Compare windows').press('Enter');
+    await expect(page.getByRole('heading', { name: 'Window comparison' })).toBeVisible();
+    await expect(page.getByText(/Pass\s*· Selected/)).toHaveCount(1);
+    await expect(page.getByText('Conflict', { exact: true }).first()).toBeVisible();
+    const windows = page.locator('app-window-comparison').getByRole('article');
+    const earlier = windows.filter({ has: page.getByRole('heading', { name: /9 Jun 2026/ }) });
+    const selected = windows.filter({ has: page.getByRole('heading', { name: /11 Jun 2026/ }) });
+    const later = windows.filter({ has: page.getByRole('heading', { name: /16 Jun 2026/ }) });
+    await expect(earlier).toContainText('Window has already started.');
+    await expect(earlier).toContainText('Minimum margin · -1');
+    await expect(selected).toContainText(/Pass\s*· Selected/);
+    await expect(selected.getByRole('row').filter({ hasText: /Preparation/ })).toContainText('Pass');
+    const minimum = selected.getByRole('row').filter({ has: page.getByRole('rowheader', { name: /Minimum/ }) });
+    await expect(minimum.getByRole('cell', { name: '8', exact: true })).toHaveCount(2);
+    await expect(later).toContainText('Start after act-by.');
+    await expect(later).toContainText('2026-06-14');
+    await layout(page);
+    await accessibility(page);
+    await button(page, 'Reserve parts and crew').first().press('Enter');
+    await button(page, 'Confirm reservation').press('Enter');
+    await expect(page.getByText('Parts and crew reserved.')).toBeVisible();
+    await button(page, 'Book window').press('Enter');
+    await expect(dialog).toContainText('11 Jun 2026');
+    await button(page, /Confirm booking/).press('Enter');
+    await expect(page.getByRole('heading', { name: 'Approved booking' })).toBeVisible();
+    await page.getByRole('link', { name: 'Review alert' }).press('Enter');
+    await expect(page.getByText('Planned', { exact: true })).toBeVisible();
+    await signIn(leader, 'pm_leader');
+    await link(leader, 'Readiness');
+    const group = leader.locator('app-availability-summary').filter({ hasText: 'LV-07' });
+    const available = group.getByRole('heading');
+    await expect(available).toContainText('9/10 available');
+    const projected = leader
+      .locator('app-capacity-projection-chart')
+      .getByRole('row')
+      .filter({ hasText: '2026-06-11' })
+      .filter({ hasText: 'LV-07' });
+    await expect(projected).toContainText('8 / 8');
+    await expect(projected).toContainText('Margin 0');
+    await advance('2026-06-11T02:30:00.000Z');
+    await change('speed', 1);
+    const work = technician.getByRole('dialog');
+    await signIn(technician, 'pm_technician');
+    await link(technician, 'My jobs');
+    await technician.getByRole('link', { name: code }).press('Enter');
+    await button(technician, 'Start job').press('Enter');
+    await button(technician, 'Confirm start job').press('Enter');
+    await expect(technician.getByText('In progress', { exact: true })).toBeVisible();
+    // Current availability follows the feed's stop observation. A job start
+    // alone does not constitute an observed change in equipment status.
+    await advance('2026-06-11T05:30:00.000Z', true);
+    await button(leader, 'Refresh').press('Enter');
+    await expect(available).toContainText('8/10 available');
+    await button(technician, 'Refresh').press('Enter');
+    await expect(technician.getByText(/Synthetic time · 11 Jun 2026, 1[1-9]:/)).toBeVisible({ timeout: 30000 });
+    await button(technician, 'Complete job').press('Enter');
+    await work.getByLabel(/Effective end/).fill('2026-06-11T11:00');
+    await work.getByRole('combobox', { name: 'Finding', exact: true }).selectOption('suspected_confirmed');
+    await work.getByLabel('Work performed').fill('Bearing replaced');
+    if (withParts) await work.getByLabel('parts (INR)').fill('1250');
+    await button(technician, 'Review work').press('Enter');
+    await button(technician, 'Confirm completion').press('Enter');
+    await expect(technician.getByText('Awaiting evidence', { exact: true })).toBeVisible();
+    if (withParts) await expect(technician.getByText(/INR\s*1,250\.00/).first()).toBeVisible();
+    else await expect(technician.getByText('Not recorded', { exact: true }).first()).toBeVisible();
+    await button(technician, 'Correct finding').press('Enter');
+    await work.getByLabel('Correction reason').fill('Bench check now available');
+    await work.getByLabel('Include check evidence').check();
+    await work.getByLabel('Check reference').fill('Bench check');
+    await work.getByLabel('Check result').selectOption('passed');
+    await button(technician, 'Review work').press('Enter');
+    const confirm = button(technician, 'Confirm correction');
+    const review = button(technician, 'I reviewed the changes');
+    // A worker assessment can publish between the completion and correction.
+    // Exercise the retained draft if that version fence wins the race.
+    for (let attempt = 0; attempt < 3 && await work.isVisible(); attempt++) {
+      if (await review.isVisible()) {
+        await expect(work.getByLabel('Correction reason')).toHaveValue('Bench check now available');
+        await expect(work.getByLabel('Check reference')).toHaveValue('Bench check');
+        await review.press('Enter');
+      }
+      await expect(confirm).toBeEnabled();
+      await confirm.press('Enter');
+      await expect.poll(async () => !(await work.isVisible()) || await review.isVisible()).toBe(true);
+    }
+    await expect(work).toHaveCount(0);
+    await expect(technician.getByText(/Bench check now available/)).toBeVisible();
+    await expect(technician.getByText(/Original$/).first()).toBeVisible();
+    await layout(technician);
+    await accessibility(technician);
+    await change('start');
+    await expect
+      .poll(
+        async () => {
+          const state = await feed();
+          const paused = state.state === 'paused' && state.processed_seq === state.committed_seq;
+          if (await technician.getByText('Resolved', { exact: true }).isVisible()) {
+            if (paused) return true;
+            if (state.state === 'running') await change('pause');
+          } else if (paused) {
+            await change('start');
+          }
+          return false;
+        },
+        { timeout: 180000, intervals: [1000, 2000] },
+      )
+      .toBe(true);
+    await button(leader, 'Refresh').press('Enter');
+    await expect(available).toContainText('9/10 available');
+    await group.getByText('Parent records and subsystem checks').press('Enter');
+    const asset = group.getByRole('row').filter({ hasText: 'LV-07' });
+    await expect(asset).toContainText('healthy');
+    await expect(asset).toContainText('180 min recorded');
+
+    await page.goto(detail);
+    await button(page, 'Close alert').press('Enter');
+    await dialog.getByLabel('Closure reason').selectOption('confirmed_resolution');
+    await button(page, 'Confirm closure').press('Enter');
+    await expect(page.getByText('Closed', { exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'Back to alerts' }).press('Enter');
+    await expect(page.getByLabel('Group code')).toHaveValue('FLEET-NORTH');
+    await expect(page.getByRole('link', { name: /LV-07/ })).toHaveCount(0);
+    if (!withParts) return;
+
+    const title = 'June breakdown comparison';
+    await link(page, 'Cost impact');
+    await button(page, 'New assumptions').press('Enter');
+    const form = page.locator('app-assumption-form');
+    await form.getByLabel('Name', { exact: true }).fill(title);
+    await form.getByLabel('Equipment type').selectOption({ label: 'Fleet North · Logistics vehicle' });
+    await form.getByRole('combobox', { name: /^Alternative/ }).selectOption('breakdown');
+    await form.getByLabel('Alternative downtime (min)').fill('600');
+    await form.getByLabel('Reason for version').fill('Compare observed and assumed outages.');
+    await button(page, 'Save assumption version').press('Enter');
+    await expect(form).toHaveCount(0);
+    await page.getByRole('checkbox', { name: 'LV-07', exact: true }).check();
+    await page.getByLabel('From', { exact: true }).fill('2026-06-01');
+    await page.getByLabel('Through', { exact: true }).fill('2026-06-30');
+    await button(page, 'Save comparison').press('Enter');
+    await expect(page.locator('app-cost-breakdown')).toContainText('Saved comparison · ' + title + ' v1');
+
+    await link(leader, 'Cost impact');
+    await expect(button(leader, 'New assumptions')).toHaveCount(0);
+    await leader.getByRole('button', { name: 'Open ' + title + ' v1' }).press('Enter');
+    const report = leader.locator('app-cost-breakdown');
+    await expect(report).toContainText('2026-06-01 through 2026-06-30 · LV-07');
+    await expect(report).toContainText(/Observed\s*180 min/);
+    await expect(report).toContainText(/Assumption\s*600 min/);
+    await expect(report).toContainText(/Estimate\s*420 min\s*·\s*Not available/);
+    await expect(report).toContainText('Partial');
+    await expect(report.getByRole('row').filter({ hasText: /parts.*1,250\.00/ })).toHaveCount(1);
+    await layout(leader);
+    await accessibility(leader);
+    await link(leader, 'Decision history');
+    await leader.getByLabel('Asset tag or ID').fill('LV-07');
+    await leader.getByLabel('Job code or ID').fill(code);
+    await leader.getByLabel('Action contains').fill('job.corrected');
+    await button(leader, 'Apply filters').press('Enter');
+    await expect(leader.getByText(/^1 authorized record/)).toBeVisible();
+    await expect(leader.getByRole('heading', { name: /job\.corrected/ })).toBeVisible();
+    await expect(leader.getByText(/Bench check now available/).first()).toBeVisible();
+    await expect(leader.getByRole('link', { name: /Superseded completion/ })).toBeVisible();
+  });
+}

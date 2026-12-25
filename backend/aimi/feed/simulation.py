@@ -207,6 +207,7 @@ def service_timeline(manifest, events, start, end):
     epochs = {}
     statuses = []
     changes = {}
+    pending = set()
     for event in events:
         kind = event["kind"]
         at = event["effective_at"]
@@ -215,6 +216,8 @@ def service_timeline(manifest, events, start, end):
         cid = event["component_id"]
         asset = _component(manifest, cid)["asset_id"]
         key = (at, asset)
+        if event.get("unreported"):
+            pending.add(key)
         changes[key] = changes.get(key, 0) + (1 if kind == "start" else -1)
         if kind in ("corrective", "replacement"):
             epochs.setdefault(cid, []).append(at)
@@ -233,7 +236,7 @@ def service_timeline(manifest, events, start, end):
             outages.setdefault(asset, []).append([at, math.inf])
         else:
             outages[asset][-1][1] = at
-        if at >= start:
+        if at >= start or (at, asset) in pending:
             statuses.append(
                 {
                     "asset_id": asset,

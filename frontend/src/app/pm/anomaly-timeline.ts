@@ -151,7 +151,22 @@ export function markers(issue: Anomaly) {
 export class AnomalyTimelineComponent {
   readonly issue = input.required<Anomaly>();
   readonly channels = input.required<Types['SignalView'][]>();
-  readonly entries = computed(() => markers(this.issue()));
+  readonly revisions = input<{ id: string; version_no: number; created_at: string }[]>([]);
+  readonly entries = computed(() => {
+    const events = markers(this.issue());
+    for (const item of this.revisions())
+      events.push({
+        id: item.id,
+        at: item.created_at,
+        label: 'Recommendation v' + item.version_no,
+        signals: [],
+        method: null,
+        severity: null,
+        deviation: null,
+        epoch: null,
+      });
+    return events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  });
   readonly inspect = output<EvidencePeriod>();
   readonly around = around;
   readonly display = display;

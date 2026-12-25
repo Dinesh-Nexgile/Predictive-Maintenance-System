@@ -24,7 +24,7 @@ import { AuthService, HealthStore } from './api';
                   [routerLink]="link.path"
                   routerLinkActive="current"
                   ariaCurrentWhenActive="page"
-                  [routerLinkActiveOptions]="{ exact: link.path !== '/pm/assets' }"
+                  [routerLinkActiveOptions]="{ exact: !link.path.startsWith('/pm/') }"
                 >
                   <svg
                     aria-hidden="true"
@@ -82,6 +82,48 @@ export class ShellComponent {
       label: 'Equipment',
       permission: 'pm.asset.read',
       icon: 'M4 3h16v18H4zM7 8h3l2-3 2 6 1-3h2M7 15h10m-10 3h6',
+    },
+    {
+      path: '/pm/alerts',
+      label: 'Alerts',
+      permission: 'pm.asset.read',
+      icon: 'M5 16h14l-1-3V9a6 6 0 0 0-12 0v4zM10 20q2 2 4 0M12 7v3m0 3v.1',
+    },
+    {
+      path: '/pm/schedule',
+      label: 'Schedule',
+      permission: 'pm.asset.read',
+      icon: 'M3 5h18v16H3zM3 10h18M7 3v4m10-4v4M7 14h3m3 3h3',
+    },
+    {
+      path: '/pm/planning-inputs',
+      label: 'Planning inputs',
+      permission: 'pm.planning.manage',
+      icon: 'M3 5h18v16H3zM3 10h18M7 3v4m10-4v4M12 13v5m-2.5-2.5h5',
+    },
+    {
+      path: '/pm/jobs',
+      label: 'My jobs',
+      permission: 'pm.asset.read',
+      icon: 'M8 4H4v17h16V4h-4M8 2h8v5H8zM8 14l3 3 5-6',
+    },
+    {
+      path: '/pm/readiness',
+      label: 'Readiness',
+      permission: 'pm.asset.read',
+      icon: 'M3 18a10 10 0 1 1 18 0zM12 15l4-6M6 12h1m5-6v1m6 5h1',
+    },
+    {
+      path: '/pm/costs',
+      label: 'Cost impact',
+      permission: 'pm.asset.read',
+      icon: 'M6 4h12M6 8h12M8 4h2a4 4 0 0 1 0 8H7l8 8',
+    },
+    {
+      path: '/pm/decisions',
+      label: 'Decision history',
+      permission: 'pm.history.read',
+      icon: 'M3 10a9 9 0 1 1 1 7M3 5v5h5M12 7v5l3 2',
     },
     {
       path: '/pm/models',

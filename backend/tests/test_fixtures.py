@@ -216,6 +216,27 @@ def test_isolated_alternate_bindings(accounts, tmp_path, name, count, hourly):
         assert fixtures.load_manifest(c) == m
         assert c.exec_driver_sql("SELECT count(*) FROM pm_asset").scalar() == count
         assert c.exec_driver_sql("SELECT count(*) FROM demo_profile").scalar() == 20
+        assert m["planning_recipe"] == "odd-even-v1"
+        assert c.exec_driver_sql(
+            """SELECT count(*),count(DISTINCT asset_id),min(start_at),max(start_at)
+            FROM pm_service_window WHERE end_at-start_at=?""",
+            (8 * HOUR,),
+        ).one() == (121 * count, count, START + 2 * HOUR, START + 120 * DAY + 2 * HOUR)
+        for table, fixture, tag in (
+            ("pm_commitment", "factory", "M-01"),
+            ("pm_downtime", "marine", "N-01"),
+        ):
+            assert c.exec_driver_sql(f"""SELECT a.tag,w.start_at,w.end_at FROM {table} w
+               JOIN pm_asset a ON a.id=w.asset_id ORDER BY w.start_at""").all() == [
+                (tag, START + n * DAY + 2 * HOUR, START + n * DAY + 6 * HOUR)
+                for n in range(0, 121, 2)
+                if name == fixture
+            ]
+        if name == "air":
+            electrician = c.exec_driver_sql("""SELECT c.capacity_min FROM pm_crew_capacity c
+                JOIN pm_skill s ON s.id=c.skill_id JOIN pm_asset a ON a.site_id=c.site_id
+                WHERE s.code='Electrician' AND a.tag='A-04' ORDER BY c.capacity_date""").scalars()
+            assert list(electrician) == [480 if n % 2 else 0 for n in range(121)]
         if name == "factory":
             assert c.exec_driver_sql("""SELECT a.tag,s.code FROM pm_asset a JOIN pm_site s
                 ON s.id=a.site_id ORDER BY a.tag""").all() == [

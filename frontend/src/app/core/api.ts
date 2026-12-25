@@ -88,6 +88,7 @@ export const clientHeaders: HttpInterceptorFn = (request, next) => {
         if (error.status === 401) session.end('expired', 'Your session ended. Sign in to continue.');
         else if (
           error.status === 403 &&
+          error.error?.code !== 'NOT_ASSIGNED' &&
           !(request.url === '/api/v1/auth/password' && error.error?.code === 'PERMISSION_DENIED')
         )
           session.end(
@@ -128,7 +129,7 @@ export class ApiClient {
     if (params.version !== undefined) context.set(VERSION, params.version);
     if (params.key) context.set(COMMAND, params.key);
     if (params.background) context.set(BACKGROUND, true);
-    const path = route.replace(/\{(?:id|key|aid|cid|resource)\}/g, () => encodeURIComponent(params.id ?? ''));
+    const path = route.replace(/\{\w+\}/g, () => encodeURIComponent(params.id ?? ''));
     params.signal?.throwIfAborted();
     const call = this.http.request<T>(method, path, { params: params.query, context, body });
     return firstValueFrom(params.signal ? call.pipe(takeUntil(fromEvent(params.signal, 'abort'))) : call);

@@ -425,9 +425,18 @@ def new_scenario(id: str, request: Request, body: ScenarioInput) -> ScenarioView
         if not component:
             raise Problem(404, "NOT_FOUND")
         start = body.start_at
-        clock = feed_row(c)["batch_to_at"]
+        feed = feed_row(c)
+        clock = feed["batch_to_at"]
+        # Historical seeding ends immediately before the first 06:00 sample.
+        # Domain rehearsals may install their first writer at this untouched edge.
+        initial = (
+            feed["batch_no"] == 0
+            and feed["state"] == "paused"
+            and current(c)["fixture"] in ("factory", "air", "marine", "land-extra")
+        )
         if (
-            start <= clock
+            start < clock
+            or (start == clock and not initial)
             or (start - clock) % HOUR
             or len(set(body.channels)) != len(body.channels)
         ):

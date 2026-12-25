@@ -151,6 +151,7 @@ def search(
     cursor: str | None,
     asset: str | None = None,
     job: str | None = None,
+    related_objects: dict | None = None,
 ) -> AuditPage:
     if scope.permission == "pm.history.read":
         clauses = ["e.asset_group_id IN (SELECT value FROM json_each(?))"]
@@ -169,8 +170,12 @@ def search(
         if value:
             clauses.append(f"""((e.object_type=? AND e.object_id=?)
                 OR json_extract(e.new_json,'$.{name}_id')=?
-                OR json_extract(e.previous_json,'$.{name}_id')=?)""")
-            values.extend([name, value, value, value])
+                OR json_extract(e.previous_json,'$.{name}_id')=?
+                OR EXISTS (SELECT 1 FROM json_each(?) related
+                    WHERE json_extract(related.value, '$[0]') = e.object_type
+                      AND json_extract(related.value, '$[1]') = e.object_id))""")
+            objects = (related_objects or {}).get(name, [])
+            values.extend([name, value, value, value, json.dumps(objects)])
     source = " FROM core_audit_event e LEFT JOIN core_user u ON e.actor_user_id=u.id WHERE "
     source += " AND ".join(clauses)
     total = c.exec_driver_sql("SELECT count(*)" + source, tuple(values)).scalar_one()

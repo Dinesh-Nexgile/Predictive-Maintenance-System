@@ -272,6 +272,49 @@ def _june_planning(c, recipe):
         )
 
 
+def _domain_planning(c, fixture):
+    """Each day starts at local 06:00. Odd/even numbering continues across months."""
+    special = {"factory": "M-01", "air": "A-04", "marine": "N-01"}
+    for row in c.exec_driver_sql("SELECT id,tag,site_id,asset_group_id FROM pm_asset").all():
+        periods = []
+        for offset in range(121):
+            start = START + offset * DAY + 2 * HOUR
+            periods.append((stable("window", row.tag, offset + 1), row.id, start, start + 8 * HOUR))
+            if offset % 2 or row.tag != special.get(fixture):
+                continue
+            if fixture == "factory":
+                c.exec_driver_sql(
+                    """INSERT INTO pm_commitment(id,name,asset_group_id,asset_id,required_assets,start_at,end_at)
+                  VALUES(?,'Production',?,?,1,?,?)""",
+                    (
+                        stable("production", row.tag, offset),
+                        row.asset_group_id,
+                        row.id,
+                        start,
+                        start + 4 * HOUR,
+                    ),
+                )
+            elif fixture == "air":
+                result = c.exec_driver_sql(
+                    """UPDATE pm_crew_capacity SET capacity_min=0 WHERE site_id=?
+                  AND skill_id=(SELECT id FROM pm_skill WHERE code='Electrician') AND capacity_date=?""",
+                    (row.site_id, (DAY_ONE + timedelta(days=offset)).isoformat()),
+                )
+                if result.rowcount != 1:
+                    raise ValueError("Missing own-site avionics skill")
+            elif fixture == "marine":
+                c.exec_driver_sql(
+                    """INSERT INTO pm_downtime(id,asset_id,start_at,end_at,reason)
+                   VALUES(?,?,?,?,'Existing propulsion stop')""",
+                    (stable("stop", row.tag, offset), row.id, start, start + 4 * HOUR),
+                )
+        c.exec_driver_sql(
+            """INSERT INTO pm_service_window(id,asset_id,start_at,end_at,note)
+                   VALUES(?,?,?,?,'Local service window')""",
+            periods,
+        )
+
+
 def warmup(c: Connection, manifest: dict, uid: str) -> dict:
     """Use the same permission, unit, duplicate and limit checks as POST /readings."""
     from .ingest import import_rows
@@ -352,6 +395,8 @@ def seed(conn: Connection, fixture: str, run_id: str, seed: int = DEFAULT_SEED) 
     components, statuses = _bind(conn, fixture, groups, profiles, recipe)
     if fixture == "june":
         _june_planning(conn, recipe)
+    else:
+        _domain_planning(conn, fixture)
     checkpoint = {}
     if story := recipe.get("story_component"):
         checkpoint["selected_component"] = next(
@@ -367,6 +412,7 @@ def seed(conn: Connection, fixture: str, run_id: str, seed: int = DEFAULT_SEED) 
         "profiles": profiles,
         "conditions": condition_ids,
         "catalogue_digest": digest(data),
+        "planning_recipe": "june-v1" if fixture == "june" else "odd-even-v1",
         "script_digest": script_digest(fixture),
     }
     conn.exec_driver_sql(

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-365 -365 730 730" fill="none">
+ <defs>
+  <linearGradient id="facet" x1="0" x2="1" y1="0" y2=".6"><stop stop-color="#267E8C"/><stop offset="1" stop-color="#123647"/></linearGradient>
+  <linearGradient id="edge" x1=".3" y1=".05" x2=".85" y2=".9"><stop stop-color="#84F5D8"/><stop offset="1" stop-color="#287687"/></linearGradient>
+  <radialGradient id="hub"><stop stop-color="#095361"/><stop offset="1" stop-color="#0F2637"/></radialGradient>
+  <g id="blade">
+   <path fill="url(#facet)" stroke="#52C4BA" stroke-width=".8" d="M-14-76 Q-132-157-79-228 Q-51-239-26-238 Q-85-152 6-76Z"/>
+   <path stroke="#58BEBA" stroke-width=".7" d="M-4-76 Q-107-148-57-226 M-8-76 Q-117-153-65-225"/>
+   <path stroke="url(#edge)" stroke-width="3" d="M-79-228 Q-51-239-26-238 Q-85-152 6-76"/>
+  </g>
+  <g id="bolt"><circle r="6" cy="-264" stroke="#6DE3CD" stroke-width="1.4"/><circle r="2" cy="-264" fill="#6DE3CD"/></g>
+  <g id="guide"><path stroke="#458591" d="M0-348v45M-8-328H8M0-289v7"/></g>
+ </defs>
+ <g stroke="#38838A">
+  <circle r="342" stroke-dasharray="1 7"/><circle r="328"/><circle r="295" stroke-dasharray="4 7"/><circle r="284"/>
+  <circle r="277" fill="#103344" stroke="#57C3BD"/><circle r="250"/><circle r="242" stroke="#75D4C6" fill="#091F30" stroke-width="2"/>
+ </g>
+    <use href="#guide" transform="rotate(0)"/>
+    <use href="#guide" transform="rotate(45)"/>
+    <use href="#guide" transform="rotate(90)"/>
+    <use href="#guide" transform="rotate(135)"/>
+    <use href="#guide" transform="rotate(180)"/>
+    <use href="#guide" transform="rotate(225)"/>
+    <use href="#guide" transform="rotate(270)"/>
+    <use href="#guide" transform="rotate(315)"/>
+    <use href="#bolt" transform="rotate(0)"/>
+    <use href="#bolt" transform="rotate(15)"/>
+    <use href="#bolt" transform="rotate(30)"/>
+    <use href="#bolt" transform="rotate(45)"/>
+    <use href="#bolt" transform="rotate(60)"/>
+    <use href="#bolt" transform="rotate(75)"/>
+    <use href="#bolt" transform="rotate(90)"/>
+    <use href="#bolt" transform="rotate(105)"/>
+    <use href="#bolt" transform="rotate(120)"/>
+    <use href="#bolt" transform="rotate(135)"/>
+    <use href="#bolt" transform="rotate(150)"/>
+    <use href="#bolt" transform="rotate(165)"/>
+    <use href="#bolt" transform="rotate(180)"/>
+    <use href="#bolt" transform="rotate(195)"/>
+    <use href="#bolt" transform="rotate(210)"/>
+    <use href="#bolt" transform="rotate(225)"/>
+    <use href="#bolt" transform="rotate(240)"/>
+    <use href="#bolt" transform="rotate(255)"/>
+    <use href="#bolt" transform="rotate(270)"/>
+    <use href="#bolt" transform="rotate(285)"/>
+    <use href="#bolt" transform="rotate(300)"/>
+    <use href="#bolt" transform="rotate(315)"/>
+    <use href="#bolt" transform="rotate(330)"/>
+    <use href="#bolt" transform="rotate(345)"/>
+    <use href="#blade" transform="rotate(0)"/>
+    <use href="#blade" transform="rotate(15)"/>
+    <use href="#blade" transform="rotate(30)"/>
+    <use href="#blade" transform="rotate(45)"/>
+    <use href="#blade" transform="rotate(60)"/>
+    <use href="#blade" transform="rotate(75)"/>
+    <use href="#blade" transform="rotate(90)"/>
+    <use href="#blade" transform="rotate(105)"/>
+    <use href="#blade" transform="rotate(120)"/>
+    <use href="#blade" transform="rotate(135)"/>
+    <use href="#blade" transform="rotate(150)"/>
+    <use href="#blade" transform="rotate(165)"/>
+    <use href="#blade" transform="rotate(180)"/>
+    <use href="#blade" transform="rotate(195)"/>
+    <use href="#blade" transform="rotate(210)"/>
+    <use href="#blade" transform="rotate(225)"/>
+    <use href="#blade" transform="rotate(240)"/>
+    <use href="#blade" transform="rotate(255)"/>
+    <use href="#blade" transform="rotate(270)"/>
+    <use href="#blade" transform="rotate(285)"/>
+    <use href="#blade" transform="rotate(300)"/>
+    <use href="#blade" transform="rotate(315)"/>
+    <use href="#blade" transform="rotate(330)"/>
+    <use href="#blade" transform="rotate(345)"/>
+ <g stroke="#60D8C5" fill="url(#hub)">
+  <circle r="81" stroke-width="2"/><circle r="73" stroke-dasharray="2 5"/><circle r="61"/>
+  <circle r="50" stroke-width="2"/><circle r="32"/><circle r="23" fill="#091F30"/>
+ </g>
+ <path d="M-156-269 A311 311 0 0 1 176-256 M269 156 A311 311 0 0 1 76 302" stroke-width="4" stroke="#50E8CA"/>
+</svg>

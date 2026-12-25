@@ -1,0 +1,121 @@
+import { Component, effect, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { SyntheticBannerComponent, FeedControlComponent } from '../shared/display';
+import { SessionStore } from './session';
+import { AuthService, HealthStore } from './api';
+@Component({
+  selector: 'app-root',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, SyntheticBannerComponent, FeedControlComponent],
+  template: `
+    <a href="#content" class="skip">Skip to content</a>
+    <app-synthetic-banner />
+    @if (session.user(); as me) {
+      <div class="workspace">
+        <aside>
+          <a class="brand" routerLink="/account"><img src="aimi.svg" alt="" width="40" height="40" />AIMI</a>
+          <nav aria-label="Workspace">
+            @for (link of links; track link.path) {
+              @if (
+                (!link.permission || session.can(link.permission)) &&
+                (!me.must_change_password || link.path === '/account/password')
+              ) {
+                <a
+                  [routerLink]="link.path"
+                  routerLinkActive="current"
+                  ariaCurrentWhenActive="page"
+                  [routerLinkActiveOptions]="{ exact: true }"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path [attr.d]="link.icon" />
+                  </svg>
+                  {{ link.label }}</a
+                >
+              }
+            }
+          </nav>
+          <section class="profile">
+            <strong>{{ me.display_name }}</strong
+            ><span>{{ me.username }}</span>
+            <button type="button" class="outline" (click)="logout()">Sign out</button>
+          </section>
+        </aside>
+        <div class="body">
+          <header class="topline">
+            <span>Predictive maintenance</span
+            ><app-feed-control [clock]="health.status()?.synthetic_at ?? null" />
+          </header>
+          @if (session.phase() === 'expiring') {
+            <div role="alert" class="warning">
+              Session expires in {{ session.remaining() }} seconds.
+              <button class="quiet" (click)="auth.refresh()">Stay signed in</button>
+            </div>
+          }
+          @if (session.message()) {
+            <p role="alert" class="problem">{{ session.message() }}</p>
+          }
+        </div>
+      </div>
+    }
+    <main id="content" tabindex="-1" [class.signed-in]="session.user()"><router-outlet /></main>
+  `,
+})
+export class ShellComponent {
+  readonly session = inject(SessionStore);
+  readonly auth = inject(AuthService);
+  readonly health = inject(HealthStore);
+  private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
+  readonly links = [
+    { path: '/account', label: 'My account', icon: 'M12 13a5 5 0 1 0 0-10a5 5 0 1 0 0 10M3 21q1-6 9-6t9 6' },
+    {
+      path: '/admin/users',
+      label: 'Users & roles',
+      permission: 'core.user.manage',
+      icon: 'M8 13a4 4 0 1 0 0-8a4 4 0 1 0 0 8M1 21q1-6 7-6t7 6m0-16a4 4 0 0 1 0 8m2 2q5 1 6 6',
+    },
+    {
+      path: '/admin/settings',
+      label: 'Settings',
+      permission: 'core.config.manage',
+      icon: 'M3 6h7m4 0h7M3 12h12m4 0h2M3 18h3m4 0h11M10 4v4M15 10v4M6 16v4',
+    },
+    {
+      path: '/admin/audit',
+      label: 'Audit trail',
+      permission: 'core.audit.read',
+      icon: 'M5 2h14v20H5ZM8 7h8M8 12h8M8 17h5',
+    },
+    {
+      path: '/account/password',
+      label: 'Change password',
+      icon: 'M5 10h14v11H5ZM8 10V6a4 4 0 1 1 8 0v4M12 14v3',
+    },
+  ];
+  constructor() {
+    effect(() => {
+      if (this.session.user()?.id && !this.health.status()) void this.health.read().catch(() => {});
+    });
+    effect(() => {
+      if (this.session.phase() === 'expired') {
+        this.dialog.closeAll();
+        void this.router.navigateByUrl('/login', { replaceUrl: true });
+      }
+    });
+  }
+  async logout() {
+    await this.auth.signOut();
+    if (!this.session.current()) {
+      this.dialog.closeAll();
+      await this.router.navigateByUrl('/login', { replaceUrl: true });
+    }
+  }
+}

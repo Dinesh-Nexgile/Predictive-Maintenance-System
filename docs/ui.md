@@ -8,7 +8,9 @@ Find the generated credentials in the demo home's private `demo-accounts.txt` fi
 
 **My account** lists only the current user's roles and local service status. The header shows synthetic time in Asia/Kolkata when a checkpoint exists. Sessions use real time. **Change password** requires the current password and a new password of at least ten characters. A required change blocks access to other screens. Changing a password ends all sessions for that account. Sign in again.
 
-Sessions expire after 60 idle minutes or 12 hours from sign-in, whichever comes first. A warning appears two minutes before expiry. **Stay signed in** checks the session again and can extend idle time, subject to the absolute limit. A revoked session or failed security-token check sends the user back to sign-in. Sign back in as the same authorized account and reopen the previous editor to recover unsaved account text or settings. Passwords are never restored. A full reload loses drafts. **Sign out** clears the session and drafts. Use separate browser profiles for different accounts.
+Sessions expire after 60 idle minutes or 12 hours from sign-in, whichever comes first. A warning appears two minutes before expiry. **Stay signed in** checks the session again and can extend idle time, subject to the absolute limit. A revoked session or failed security-token check sends the user back to sign-in. Sign back in as the same account with unchanged access and reopen the previous editor to recover unsaved account text or settings. Each editor keeps its draft separately. Passwords are never restored. A full reload loses drafts.
+
+**Sign out** clears the session and drafts across open tabs. If the service cannot confirm sign-out, the workspace clears local access and displays a warning. Server revocation remains unconfirmed and the browser may still hold a valid cookie. Close the browser profile before leaving the device. Use separate browser profiles for different accounts.
 
 ## Administer users
 
@@ -79,3 +81,29 @@ Administrators created, renamed, granted, revoked and disabled a temporary accou
 The layout checks used 1366 × 768, 683 × 384 and 320 × 768 CSS pixels, with reduced motion. The middle size approximates the space available at 200% zoom. The workspace scenarios reported no unexpected script or HTTP failures, external origins or persisted application data in local or session storage. Automated accessibility scans passed on sign-in and Settings. The independent checklist, actual browser zoom, Firefox ESR, and the full suite on later operational pages remain separate checks.
 
 The first browser round found an inline validation message that did not refresh and a confirmation dialog issuing a native form submission. The field component now checks the bound control on updates. Dialog submits cancel native navigation. Both workflows passed the rerun, including the regression check for changing the same control from valid to invalid.
+
+### Additional security and keyboard checks
+
+The follow-up round added six component regressions to `src/app/core/shell.spec.ts`. Five failed before the fixes. A refreshed session with changed identity or privileges now detaches protected content. An unconfirmed logout clears local authority. Drafts cannot follow a different account or reduced group scope, and one editor cannot clear another editor’s draft. Only transient transport or availability failures can retain the last successful view. Nested server validation errors appear beside the corresponding controls. All 16 component tests and both build guard checks then passed.
+
+`e2e/defensive.spec.ts` exercises keyboard skip navigation, explicit sign-out from another tab, interrupted sign-out followed by browser Back, invalid names and passwords, concurrent account editing and dialog focus restoration. Run it against the disposable instance with `npm.cmd run e2e -- defensive.spec.ts`. The keyboard test at 320 × 640 CSS pixels uses Enter for actions and Escape to dismiss a disablement confirmation. It checks that a changed account blocks saving until review and that unsaved text survives the conflict.
+
+The focused Chrome run passed all four scenarios on the live API after two further fixes. The skip link had reloaded the page instead of focusing the current editor. Another tab’s explicit sign-out had left the original draft recoverable. The skip link now focuses the existing main region, and signing out clears drafts across tabs. The final browser run also waits for controls to become enabled before pressing Enter.
+
+## Repeat the zoom drill
+
+Run this separate check against an isolated test home. It creates fresh browser profiles, uses synthetic role accounts and tests keyboard access, editor retention, horizontal overflow and the audit view. Browser profiles and generated account details stay private under the test home. Do not share them.
+
+```powershell
+$env:AIMI_TEST_HOME = Join-Path (Get-Location) (".artifacts/zoom-" + [guid]::NewGuid())
+$env:AIMI_TEST_PORT = "18771"
+.\.venv\Scripts\aimi.exe demo start --home $env:AIMI_TEST_HOME --port $env:AIMI_TEST_PORT
+if ($LASTEXITCODE -ne 0) { throw "Could not start the isolated test instance" }
+try {
+    node frontend/scripts/verify-zoom.mjs
+    if ($LASTEXITCODE -ne 0) { throw "Zoom check failed" }
+} finally {
+    .\.venv\Scripts\aimi.exe demo stop --home $env:AIMI_TEST_HOME
+    Remove-Item Env:AIMI_TEST_HOME, Env:AIMI_TEST_PORT
+}
+```

@@ -31,6 +31,8 @@ The runtime smoke check tests the loaded SQLite version, installed packages, a s
 
 ## Development and verification
 
+See the [Wave 1 QA report](docs/wave-1-qa.md) for the latest automated results, recovery drills and outstanding manual checks.
+
 - Read the [wave guide](Documentation/WAVE_EXECUTION_GUIDE.md) and [Wave 1 verification record](docs/wave-1.md). The [source plan](Documentation/IMPLEMENTATION_PLAN_Predictive_Maintenance_V3.2_FINAL.md) and [equipment catalogue](Documentation/PIMS_V3.2_Equipment_Catalogue.json) retain the original requirements.
 - `backend/aimi/core` owns the platform. The product may import it. The reverse import fails architecture tests. `feed` is a separate HTTP client. Keep model, CLI and worker changes in `ml`, `cli` and `worker` respectively. Use the single Alembic revision chain in `backend/migrations`.
 - The [API and worker contract](docs/platform.md) describes concurrency, replay and failure handling. To change a reviewed wire contract, regenerate it using `.\.venv\Scripts\python.exe scripts/openapi.py`, inspect the diff, then run `npm.cmd run generate` from `frontend`. Commit the contract and generated client together. The Python tests and Angular build check both directions.

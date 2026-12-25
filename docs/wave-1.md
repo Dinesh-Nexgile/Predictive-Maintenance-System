@@ -1,5 +1,7 @@
 # Wave 1 verification · V3.2.0
 
+See the [follow-up QA report](wave-1-qa.md) for the latest fixes, rerun and remaining checks. The measurements below document the original implementation run.
+
 **Disposition — automated platform checks passed. Independent acceptance remains open.** This record covers [issues #1–#13](https://github.com/Dinesh-Nexgile/Predictive-Maintenance-System/labels/Wave%201). #87 is the coordination tracker. The run used the working tree containing application commits `e11ca6e`, `04a5f25` and `7187b47` and the accompanying QA harness. Date of local verification was 25 December 2026. Each C1–C5 below corresponds to the same numbered checkbox in its issue. A later integration or manual decision stays open even when the underlying automated checks passed.
 
 ## Evidence and reproduction

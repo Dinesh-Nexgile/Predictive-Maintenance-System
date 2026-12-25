@@ -10,6 +10,10 @@ Each calculation module is checked independently when present. `pytest --cov=aim
 
 ## Run each review
 
+The verification runner regenerates `.artifacts/angular.xml`, `.artifacts/tests.xml` and `.artifacts/browser.xml` for every execution. To check a report individually use `python scripts/quality.py --suite <report.xml>`. An empty report, skip, failure or error blocks this automated pass. Coverage checks require a matching entry for every source file in each installed calculation module.
+
+Round review accepts descriptive test suffixes such as `test_pm_f12_a1_last_spare`. Every matching variant must pass. Duplicate required IDs, blank evidence, failed related tests and self-retests block approval. Mark an unavailable later integration outside the current required list as blocked or not run and supply both `blocked_reason` and `deferred_until`. Fixed findings need a passing regression, a distinct named retester and the JSON boolean `true` in `retested`.
+
 1. Copy [the round template](round-template.json) for the build. Use the applicable screen and feature entries, the phase exit in the register and the required checks from §§10.3–10.5. Set a unique case ID for each scenario. Record the fixture digest, run, method, reviewer, timestamped evidence and actual outcome. Keep skipped, blocked and not-run items out of the pass count.
 2. Exercise every visible screen as every authorized and denied role. Check loading, empty, partial, error, refresh and denial states, offline operation, tab order, visible focus, reduced motion, narrow layout, zoom, form correction, navigation, dialogs, units, timestamps and data labels. Inspect console, network and corresponding database evidence. Verify that scope changes clear protected data.
 3. For feature review, test each requirement through its UI, every named criterion by hand and automation, wrong, absent, late, duplicate and boundary inputs, concurrent edits, history, notifications and dependent workflows from §12.1. Check operational controls, model paths and journeys when the providing phase arrives. Preserve the original expected behavior and assign a target phase for each deferred check.

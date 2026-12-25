@@ -25,6 +25,8 @@ Run `aimi backup --home runtime`. This uses SQLite's online backup API to includ
 
 Only use archives produced by this installation. Checksums help detect damage. They cannot establish that a file came from an authorized operator. Archived reports must be requested by their original requester with current read permission for every requested group. History also requires current history permission. A hidden or unavailable report returns the same denial.
 
+The verifier requires the complete schema signature, the four manifest fields and a closed copy without WAL, shared-memory or rollback-journal sidecars. A missing run identifier field is invalid even if the database has no active run. When no playback checkpoint has been recorded, the manifest reports the last confirmed feed batch and time. An inconsistent batch or confirmation timestamp stops publication. An unrelated or incomplete database cannot displace a retained copy. A zero-version database with no objects can be initialized directly. For an unmarked V2 file the original marker remains zero in the report and archive.
+
 ## Restore a V3 archive
 
 1. Stop the demonstration and all other readers and writers. Select the verified pair by filename and checkpoint. Check disk space for both the replacement and the pre-restore backup.
@@ -34,8 +36,10 @@ Only use archives produced by this installation. Checksums help detect damage. T
 
 Manual restore accepts revision 3 only. To inspect an archived V2 file, work on a copy of the sealed archive in a separate local home under the name `aimi.db` and run the upgrade there. Never copy a running database file.
 
+The restore checks the staged run and checkpoint against the selected archive, then verifies the fresh run identity and preserved checkpoint after preparation. An unacknowledged feed interval is rolled back to the previous confirmation boundary. The original interval stays in the archive. A failed replacement leaves the selected archive and prior retention set intact. Each successful repeat gets a different run identity and a higher run counter.
+
 ## Developer checks
 
 Use `with db.connect(path) as connection` for reads. Use `db.write(path, callback)` for a short SQL-only write. Bind application values as parameters. The callback can be retried up to three times on a busy writer, so keep external effects and slow work outside it. Never commit inside the callback. WAL connections use foreign keys, full synchronization, trusted schema off, recursive triggers and a five-second busy timeout.
 
-Run `python -m pytest -q backend/tests/test_db.py backend/tests/test_db_maintenance.py`. The tests use isolated local files and synthetic rows. Fixtures construct the documented V2 and V3.1 states. No historical customer database is needed. The tests check all table definitions, foreign-key violations, strict typing, conditional and immutable transitions, writer contention, transaction rollback, archive and restore failures, concurrent copies, revoked archive access and compatibility on reopening.
+Run `python -m pytest -q backend/tests/test_db.py backend/tests/test_db_maintenance.py backend/tests/test_db_recovery.py`. The tests use isolated local files and synthetic rows. Fixtures construct the documented V2 and V3.1 states. No historical customer database is needed. The tests check all table definitions, foreign-key violations, strict typing, conditional and immutable transitions, writer contention, transaction rollback, archive and restore failures, concurrent copies, revoked archive access and compatibility on reopening.

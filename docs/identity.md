@@ -4,6 +4,8 @@
 
 Use the loopback URL printed by `aimi demo start`. Open `demo-accounts.txt` in the selected local demo directory. Each line contains a lowercase account name and its random initial password, separated by a tab. Keep that file in a private Windows user directory and out of source control, logs, screenshots and shared folders. A password change leaves the original file unchanged. Creating a fresh account or changing its role never restores a revoked session.
 
+If first startup stops while saving credentials, leave `demo-accounts.pending.txt` in the same private directory. Resolve the file access problem and start again. The account seed verifies staged values against the committed password hashes before publishing the file. A mismatch leaves both files untouched for local review. An interrupted transaction with no committed accounts generates fresh credentials when retried.
+
 | Initial account | Authority |
 |---|---|
 | platform_admin | Accounts, roles, configuration, master data, aggregate model metadata, model activation and administrative reset |
@@ -25,6 +27,8 @@ An administrator or auditor assignment is global. Each other role needs an asset
 
 The urgency setting implements the starting weights and boundaries in §5.5. Time, availability and importance weights start at 3, 2 and 1. Medium, High and Urgent start at 8, 12 and 16. P1 accepts positive integer weights up to 10 and strictly increasing integer thresholds up to 100. Supply a nonblank reason. Refresh and review a concurrent change before submitting again. The alert calculation connects in P6.
 
+When upgrading an older file, the P1 migration supplies the default urgency setting only if it is missing. The setting and its audit record commit together. Rerunning the migration preserves any existing value and version.
+
 ## Service integration
 
 Use the local OpenAPI contract at `/api/v1/openapi.json`. All paths below are relative to `/api/v1`.
@@ -41,6 +45,8 @@ Use the local OpenAPI contract at `/api/v1/openapi.json`. All paths below are re
 | GET and PUT /admin/settings/urgency | Read the versioned setting or submit the complete value and a reason. |
 | GET /admin/audit | As a security auditor, filter by actor ID or username and an action substring. Inspect previous and new values, reason, times and correlation ID. |
 | GET /pm/history | PM roles can query current in-scope rows by actor, action, asset and job. Counts and pagination include only authorized records. Administrative events stay outside this view. |
+
+Send exactly one CSRF header on authenticated writes. The server rejects conflicting headers before dispatch. Account cursors refer to an existing username. For both user lists and decision history, keep the filters unchanged and submit the last returned cursor. New records can change the total while paging.
 
 Authenticated writes require the HttpOnly session cookie and the current X-CSRF-Token. For an existing user, including a grant or revocation, send the user's quoted version as If-Match. For settings send the quoted setting version. A 409 VERSION_CONFLICT returns current_version. Administrative commands accept an Idempotency-Key for a safe retry of the same input and version. Use a fresh key after changing the input. Login, logout and password changes do not replay credentials. For list endpoints use the returned next_cursor and the same filters, with a limit of 1–200 and default 50.
 

@@ -77,6 +77,7 @@ def execute(
             if old.request_hash != fingerprint:
                 raise Problem(409, "IDEMPOTENCY_MISMATCH")
             request.state.replay_status = old.response_status
+            request.state.command_status = old.response_status
             return json.loads(old.response_json)
         if old:
             conn.exec_driver_sql(
@@ -89,6 +90,7 @@ def execute(
     if current and current.version != expected_version:
         raise Problem(409, "VERSION_CONFLICT", current_version=current.version)
     result = action()
+    request.state.command_status = status
     if key:
         conn.exec_driver_sql(
             "INSERT INTO core_idempotency(user_id,key,request_hash,response_status,response_json,created_at) "

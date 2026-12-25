@@ -177,6 +177,8 @@ SCOPED_ASSETS = """SELECT id,asset_group_id FROM pm_asset
 
 
 def asset_ids(c: Connection, scope: AccessScope) -> list[str]:
+    if scope.permission != "pm.asset.read":
+        raise Problem(403, "PERMISSION_DENIED")
     return list(c.exec_driver_sql(SCOPED_ASSETS + " ORDER BY id", (scope.group_json,)).scalars())
 
 
@@ -220,7 +222,10 @@ def _role_change(c: Connection, ctx: history.Actor, uid: str, *, initial: bool =
 def grant(
     c: Connection, ctx: history.Actor, uid: str, role: str, group: str | None, *, initial=False
 ) -> str:
-    if role not in MATRIX or (role in GLOBAL) != (group is None):
+    stored_kind = c.exec_driver_sql(
+        "SELECT scope_kind FROM core_role WHERE code=?", (role,)
+    ).scalar()
+    if role not in MATRIX or stored_kind != kind(role) or (role in GLOBAL) != (group is None):
         raise Problem(
             422,
             "VALIDATION_FAILED",

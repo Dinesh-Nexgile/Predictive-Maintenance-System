@@ -188,11 +188,19 @@ export class AuthService {
     }
   }
   async signOut() {
+    const session = this.session.current();
     try {
       await this.api.post('/api/v1/auth/logout', undefined);
       this.session.end('anonymous', 'Signed out.', true);
-    } catch (error) {
-      this.session.message.set(this.errors.parse(error).title);
+    } catch {
+      // A lost response cannot prove server-side revocation. Erase local authority
+      // without claiming success or clearing a newer account that won the race.
+      if (this.session.current() && session?.csrf_token !== this.session.current()?.csrf_token) return;
+      this.session.end(
+        'anonymous',
+        'Local access cleared. The service could not confirm sign-out. Close this browser profile before leaving the device.',
+        true,
+      );
     }
   }
 }

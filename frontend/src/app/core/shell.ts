@@ -8,7 +8,7 @@ import { AuthService, HealthStore } from './api';
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, SyntheticBannerComponent, FeedControlComponent],
   template: `
-    <a href="#content" class="skip">Skip to content</a>
+    <a href="#content" class="skip" (click)="$event.preventDefault(); content.focus()">Skip to content</a>
     <app-synthetic-banner />
     @if (session.user(); as me) {
       <div class="workspace">
@@ -65,7 +65,7 @@ import { AuthService, HealthStore } from './api';
         </div>
       </div>
     }
-    <main id="content" tabindex="-1" [class.signed-in]="session.user()"><router-outlet /></main>
+    <main #content id="content" tabindex="-1" [class.signed-in]="session.user()"><router-outlet /></main>
   `,
 })
 export class ShellComponent {

@@ -3,6 +3,13 @@ import type { components } from './contract.generated';
 export type Types = components['schemas'];
 export type Session = Types['SessionView'];
 
+// Order is not authority. Normalize permission and group order before comparing
+// independently fetched views of the same session.
+function accessKey(view: Session) {
+  const scope = [...view.permissions].sort().map((p) => [p, [...(view.scopes[p] ?? [])].sort()]);
+  return JSON.stringify([view.user.id, view.user.must_change_password, scope]);
+}
+
 export type Phase =
   'checking' | 'anonymous' | 'authenticating' | 'change-required' | 'active' | 'expiring' | 'expired';
 
@@ -14,15 +21,16 @@ export class SessionStore {
   readonly user = computed(() => this.current()?.user);
   readonly epoch = signal(0);
   readonly remaining = signal(0);
-  // In-memory text only. Never retain passwords or protected response objects here.
-  private draft?: { id: string; permission: string; data: Record<string, string> };
+  // Keep editors separate. Never retain a password or session token in a draft.
+  private readonly drafts = new Map<string, { access: string; data: Record<string, string> }>();
   private readonly channel =
     typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('aimi-session') : null;
 
   constructor() {
     const timer = setInterval(() => this.tick(), 1000);
     if (this.channel)
-      this.channel.onmessage = () => {
+      this.channel.onmessage = ({ data }) => {
+        if (data === 'signed-out') this.drafts.clear();
         if (this.current()) this.end('expired', 'Session changed in another tab. Sign in again.');
       };
     inject(DestroyRef).onDestroy(() => {
@@ -45,12 +53,22 @@ export class SessionStore {
       );
   }
   accept(view: Session, broadcast = false) {
-    this.epoch.update((x) => x + 1);
+    const previous = this.current();
+    const access = accessKey(view);
+    if (previous && (previous.csrf_token !== view.csrf_token || accessKey(previous) !== access)) {
+      // Route guards ran for the previous identity. Detach the old page before
+      // accepting credentials for a different identity or permission set.
+      this.drafts.clear();
+      this.end('expired', 'Access changed. Sign in to check your permissions.');
+      return;
+    }
+    if (!previous) this.epoch.update((x) => x + 1);
     this.current.set(view);
     this.message.set('');
     this.tick();
-    if (this.draft && (this.draft.id !== view.user.id || !this.can(this.draft.permission)))
-      this.draft = undefined;
+    for (const [key, draft] of this.drafts) {
+      if (draft.access !== access || !this.can(key)) this.drafts.delete(key);
+    }
     if (broadcast) this.channel?.postMessage('changed');
   }
   end(phase: 'expired' | 'anonymous', message = '', broadcast = false) {
@@ -58,8 +76,8 @@ export class SessionStore {
     this.current.set(null);
     this.phase.set(phase);
     this.message.set(message);
-    if (phase === 'anonymous') this.draft = undefined;
-    if (broadcast) this.channel?.postMessage('changed');
+    if (phase === 'anonymous') this.drafts.clear();
+    if (broadcast) this.channel?.postMessage(phase === 'anonymous' ? 'signed-out' : 'changed');
   }
   touch() {
     this.current.update((s) => s && { ...s, idle_expires_at: new Date(Date.now() + 3600000).toISOString() });
@@ -69,17 +87,16 @@ export class SessionStore {
     return !!this.current()?.permissions.includes(permission);
   }
   remember(permission: string, data: Record<string, string>) {
-    const id = this.user()?.id;
-    if (id && this.can(permission)) this.draft = { id, permission, data };
+    const current = this.current();
+    if (current && this.can(permission)) this.drafts.set(permission, { access: accessKey(current), data });
   }
   recover(permission: string) {
-    if (this.draft?.id !== this.user()?.id || this.draft?.permission !== permission || !this.can(permission))
-      return;
-    const data = this.draft.data;
-    this.draft = undefined;
-    return data;
+    const current = this.current();
+    const draft = this.drafts.get(permission);
+    if (!current || draft?.access !== accessKey(current) || !this.can(permission)) return;
+    return draft.data;
   }
-  forget() {
-    this.draft = undefined;
+  forget(permission: string) {
+    this.drafts.delete(permission);
   }
 }

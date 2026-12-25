@@ -37,7 +37,7 @@ class Output(Input):
 
 
 class RunCommand(Input):
-    run_id: str = Field(min_length=1)
+    run_id: str = Field(pattern=r"^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$")
     expected_version: Positive
 
 

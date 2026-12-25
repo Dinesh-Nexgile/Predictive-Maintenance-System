@@ -4,7 +4,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { ApiClient, clientHeaders } from './api';
+import { ApiClient, clientHeaders, AuthService, ProblemHandler } from './api';
 import { SessionStore, Session } from './session';
 import { LoginPageComponent } from './account';
 import { SettingsPageComponent } from '../admin/settings';
@@ -266,5 +266,112 @@ describe('Local shell', () => {
       expect(route.canActivate?.length).toBe(1);
     }
     expect(pmRoutes.find((r) => r.path === 'models')?.data?.['permission']).toBe('pm.model.read');
+  });
+  it('does not keep admin data mounted when a refresh discovers changed access', async () => {
+    const auth = TestBed.inject(AuthService);
+    for (const replacement of [
+      session([]),
+      { ...session(), csrf_token: 'new-session' },
+      { ...session(), user: { ...session().user, id: 'someone-else' } },
+    ]) {
+      store.accept(session());
+      const pending = auth.refresh();
+      requests.expectOne('/api/v1/auth/me').flush(replacement);
+      await pending;
+      expect(store.current()).toBeNull();
+      expect(store.phase()).toBe('expired');
+    }
+  });
+  it('clears privileged controls and draft on logout even during an outage', async () => {
+    store.accept(session());
+    store.remember('core.config.manage', { name: 'private' });
+    const pending = TestBed.inject(AuthService).signOut();
+    requests.expectOne('/api/v1/auth/logout').error(new ProgressEvent('error'));
+    await pending;
+    expect(store.current()).toBeNull();
+    expect(store.message()).toContain('could not confirm');
+    store.accept(session());
+    expect(store.recover('core.config.manage')).toBeUndefined();
+  });
+  it('restores neither a different user nor the same user with reduced scope', () => {
+    const permission = 'pm.asset.read';
+    const original = { ...session([permission]), scopes: { [permission]: ['north', 'south'] } };
+    for (const replacement of [
+      { ...original, user: { ...original.user, id: 'other' } },
+      { ...original, scopes: { [permission]: ['north'] } },
+    ]) {
+      store.accept(original);
+      store.remember(permission, { name: 'south-only' });
+      store.end('expired');
+      store.accept(replacement);
+      expect(store.recover(permission)).toBeUndefined();
+    }
+  });
+  it('keeps unrelated account and settings drafts independent during reauthentication', () => {
+    const view = session(['core.config.manage', 'core.user.manage']);
+    store.accept(view);
+    store.remember('core.config.manage', { reason: 'planning' });
+    store.remember('core.user.manage', { name: 'a new user' });
+    store.end('expired');
+    store.accept(view);
+    expect(store.recover('core.config.manage')?.['reason']).toBe('planning');
+    expect(store.recover('core.user.manage')?.['name']).toBe('a new user');
+  });
+  it('drops previous data for non-transient server failures and stale responses', async () => {
+    const state = new LoadState<string>();
+    const parse = () => ({ status: 500, code: 'INTERNAL_ERROR', title: 'Internal error' });
+    await state.load(
+      async () => 'private',
+      parse,
+      () => true,
+    );
+    await state.load(
+      async () => {
+        throw Error();
+      },
+      parse,
+      () => true,
+    );
+    expect(state.data()).toBeNull();
+    let complete!: (v: string) => void;
+    const late = state.load(
+      () => new Promise<string>((r) => (complete = r)),
+      parse,
+      () => true,
+    );
+    await state.load(
+      async () => 'new',
+      parse,
+      () => true,
+    );
+    complete('old');
+    await late;
+    expect(state.data()).toBe('new');
+  });
+  it('retains server validation messages beside nested invalid fields', async () => {
+    store.accept(session());
+    const fixture = TestBed.createComponent(SettingsPageComponent);
+    requests.expectOne('/api/v1/admin/settings/urgency').flush(settings);
+    await fixture.whenStable();
+    const page = fixture.componentInstance;
+    page.form.controls.reason.setValue('user input');
+    const save = api.put(
+      '/api/v1/admin/settings/{key}',
+      { value: settings.value, reason: 'user input' },
+      { id: 'urgency', version: 1 },
+    );
+    requests.expectOne('/api/v1/admin/settings/urgency').flush(
+      {
+        title: 'Check values',
+        code: 'VALIDATION_FAILED',
+        data_origin: 'synthetic',
+        errors: [{ field: 'value.medium', message: 'Recheck medium' }],
+      },
+      { status: 422, statusText: 'Invalid' },
+    );
+    await save.catch((error) => TestBed.inject(ProblemHandler).show(error, page.form));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Recheck medium');
+    expect(page.form.value.reason).toBe('user input');
   });
 });

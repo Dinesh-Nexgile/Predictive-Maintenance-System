@@ -654,3 +654,201 @@ def test_technician_write_scope_requires_both_group_and_current_assignment(env):
 
     db.write(path, exercise)
     problem(session.get(ME), 401, "SESSION_EXPIRED")
+
+
+def test_qa_recover_seed_after_failed_publication(tmp_path, monkeypatch):
+    """An interrupted credential publication must not strand seven active accounts."""
+    import os
+
+    from aimi.core import identity_accounts
+
+    path = tmp_path / "instance.db"
+    destination = tmp_path / "demo-accounts.txt"
+    db.initialize(path)
+    replace = os.replace
+
+    def interrupted(source, target):
+        if target == destination:
+            raise PermissionError("Credential destination unavailable")
+        replace(source, target)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(identity_accounts.os, "replace", interrupted)
+        with pytest.raises(PermissionError):
+            seed_accounts(path, destination)
+    assert not destination.exists()
+    seed_accounts(path, destination)
+    assert destination.is_file()
+    entries = dict(line.split("\t") for line in destination.read_text().splitlines())
+    assert len(entries) == 7
+    with db.connect(path) as c:
+        rows = c.exec_driver_sql("SELECT username,password_hash FROM core_user").all()
+        assert len(rows) == len(entries)
+        assert all(auth.verify(encoded, entries[username]) for username, encoded in rows)
+        assert (
+            c.exec_driver_sql(
+                "SELECT count(*) FROM core_audit_event WHERE action='user.create'"
+            ).scalar()
+            == 7
+        )
+
+
+def test_qa_duplicate_csrf_header_is_ambiguous(env):
+    client = signed(env)
+    csrf = client.headers.pop("X-CSRF-Token")
+    result = client.post(LOGOUT, headers=[("X-CSRF-Token", csrf), ("X-CSRF-Token", "stale")])
+    problem(result, 403, "CSRF_FAILED")
+    assert client.get(ME).status_code == 200
+
+
+def test_qa_grant_checks_stored_role_kind(env):
+    _, path, _ = env
+    admin = signed(env)
+    user = account(admin, REVIEWER)
+    db.write(
+        path,
+        lambda c: c.exec_driver_sql(
+            "UPDATE core_role SET scope_kind='global' WHERE code='PM_PLANNER'"
+        ),
+    )
+    result = issue(
+        admin,
+        "POST",
+        f"{USERS}/{user['id']}/role-assignments",
+        {"role_code": "PM_PLANNER", "asset_group_id": user["assignments"][0]["asset_group_id"]},
+        1,
+    )
+    problem(result, 422, "VALIDATION_FAILED")
+    assert account(admin, REVIEWER) == user
+
+
+def test_qa_wrong_permission_cannot_list_assets(env):
+    _, path, _ = env
+    with db.connect(path) as c:
+        uid = c.exec_driver_sql(
+            "SELECT id FROM core_user WHERE username='ingest_service'"
+        ).scalar_one()
+        scope = permissions.require(c, uid, "pm.feed.run")
+        with pytest.raises(Problem, match="PERMISSION_DENIED"):
+            permissions.asset_ids(c, scope)
+
+
+def test_qa_keyset_pages_and_filters(env):
+    _, path, _ = env
+    admin = signed(env)
+    bad = admin.get(USERS, params={"cursor": "not a username"})
+    problem(bad, 422, "VALIDATION_FAILED")
+    cursor = None
+    visible = []
+    while True:
+        params = {"limit": 2}
+        if cursor is not None:
+            params.update(cursor=cursor)
+        response = admin.get(USERS, params=params).json()
+        visible.extend(record["username"] for record in response["items"])
+        assert response["total"] == 7
+        cursor = response["next_cursor"]
+        if cursor is None:
+            break
+        assert len(visible) <= 7
+    assert visible == sorted(env[2])
+    reader = signed(env, REVIEWER)
+    group = admin.get(USERS).json()["groups"][0]["id"]
+    actor = history.system()
+
+    def add(c, name):
+        history.record(
+            c,
+            actor,
+            "schedule.changed",
+            "booking",
+            name,
+            group=group,
+            before={"asset_id": "old", "job_id": "prior"},
+            after={"asset_id": "new", "job_id": "current"},
+        )
+
+    db.write(path, lambda c: [add(c, str(i)) for i in range(4)])
+    filters = {"limit": 2, "action": "schedule", "asset": "new", "job": "current"}
+    first = reader.get(HISTORY, params=filters).json()
+    db.write(path, lambda c: add(c, "later"))
+    second = reader.get(HISTORY, params={**filters, "cursor": first["next_cursor"]}).json()
+    assert first["total"] == 4 and second["total"] == 5
+    assert [item["object_id"] for item in first["items"] + second["items"]] == ["3", "2", "1", "0"]
+    assert second["next_cursor"] is None
+
+
+def test_qa_role_audit_failure_preserves_sessions_and_allows_retry(env):
+    _, path, _ = env
+    admin, reviewer = signed(env), signed(env, REVIEWER)
+    user = account(admin, REVIEWER)
+    target = USERS + "/" + user["id"] + "/role-assignments"
+    body = {"role_code": "SECURITY_AUDITOR"}
+    db.write(
+        path,
+        lambda c: c.exec_driver_sql("""
+        CREATE TRIGGER fail_grant BEFORE INSERT ON core_audit_event
+        WHEN NEW.action='role.grant' BEGIN SELECT RAISE(ABORT,'test'); END"""),
+    )
+    before = scalar(path, "SELECT count(*) FROM core_change_event")
+    problem(issue(admin, "POST", target, body, 1, "grant"), 500, "INTERNAL_ERROR")
+    assert reviewer.get(ME).status_code == 200
+    assert account(admin, REVIEWER) == user
+    assert scalar(path, "SELECT count(*) FROM core_change_event") == before
+    db.write(path, lambda c: c.exec_driver_sql("DROP TRIGGER fail_grant"))
+    assert issue(admin, "POST", target, body, 1, "grant").status_code == 201
+    problem(reviewer.get(ME), 401, "SESSION_EXPIRED")
+    assert signed(env, REVIEWER).get(AUDIT).status_code == 200
+
+
+def test_qa_same_key_account_race_has_one_identity_and_one_audit(env):
+    _, path, _ = env
+    clients = [signed(env), signed(env)]
+    gate = Barrier(2)
+    data = {"username": "race", "display_name": "Concurrent", "password": secrets.token_urlsafe(18)}
+
+    def submit(client):
+        gate.wait(timeout=15)
+        return issue(client, "POST", USERS, data, key="same-request")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        left, right = pool.map(submit, clients)
+    assert left.status_code == right.status_code == 201
+    assert left.json() == right.json()
+    assert scalar(path, "SELECT count(*) FROM core_user WHERE username='RACE'") == 1
+    assert (
+        scalar(
+            path,
+            "SELECT count(*) FROM core_audit_event WHERE action='user.create' AND object_id=?",
+            left.json()["id"],
+        )
+        == 1
+    )
+    problem(
+        issue(clients[0], "POST", USERS, {**data, "username": "RACE"}), 409, "INVALID_TRANSITION"
+    )
+
+
+def test_qa_legacy_migration_seeds_missing_settings_only_with_p1(tmp_path):
+    from aimi.cli.migrate import migrate, needs_refresh
+
+    path = tmp_path / "v31.db"
+    migrate(path)
+    db.write(path, permissions.seed_permissions)
+    assert scalar(path, "SELECT count(*) FROM core_setting") == 0
+    with db.connect(path) as c:
+        assert needs_refresh(c)
+    migrate(path, seed_permissions=permissions.seed_permissions)
+    assert scalar(path, "SELECT count(*) FROM core_setting WHERE key='urgency'") == 1
+    with db.connect(path) as c:
+        assert not needs_refresh(c)
+    custom = DEFAULT.model_copy(update={"high": 13}).model_dump_json()
+    db.write(
+        path,
+        lambda c: c.exec_driver_sql(
+            "UPDATE core_setting SET value_json=?,version=version+1 WHERE key='urgency'", (custom,)
+        ),
+    )
+    migrate(path, seed_permissions=permissions.seed_permissions)
+    assert scalar(path, "SELECT value_json FROM core_setting WHERE key='urgency'") == custom
+    assert scalar(path, "SELECT count(*) FROM core_audit_event WHERE action='setting.seed'") == 1

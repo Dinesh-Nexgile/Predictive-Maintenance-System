@@ -218,11 +218,16 @@ def test_post_commit_reopen_failure_restores_pre_migration_file(tmp_path, monkey
     prepare(path, 2)
 
     def reject_reopen(_path):
-        raise OSError("simulated post-commit failure")
+        conn = db.connect(_path)
+        if conn.exec_driver_sql("PRAGMA user_version").scalar() == 3:
+            conn.close()
+            raise OSError("simulated post-commit failure")
+        return conn
 
     monkeypatch.setattr("aimi.cli.migrate.connect", reject_reopen)
     with pytest.raises(OSError, match="post-commit"):
         migrate(path)
+    assert len(list((tmp_path / "archive").glob("*.db"))) == 1
     with db.connect(path) as c:
         schema.check_integrity(c, 2)
         assert (

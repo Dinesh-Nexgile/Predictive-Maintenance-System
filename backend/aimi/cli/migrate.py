@@ -68,7 +68,7 @@ def _audit(db: Connection, action: str, identifier: str, info: dict) -> None:
     )
 
 
-def _legacy_run(db: Connection, archive: str) -> dict:
+def legacy_run(db: Connection, archive: str, *, source: str) -> dict:
     """Retain original import evidence, and fence unacknowledged work for manual review."""
     feed = db.exec_driver_sql("SELECT * FROM core_feed").mappings().first()
     pending = bool(feed and not feed["batch_confirmed"])
@@ -87,7 +87,7 @@ def _legacy_run(db: Connection, archive: str) -> dict:
         (now,),
     ).rowcount
     manifest = {
-        "source": "V2",
+        "source": source,
         "archive": archive,
         "imports": [dict(r) for r in imports],
         "checkpoint": checkpoint,
@@ -103,7 +103,7 @@ def _legacy_run(db: Connection, archive: str) -> dict:
             else None
         ),
     }
-    # V2 has no per-slot ledger. Keep the pending interval in the signed-off
+    # A feed with no run has no per-slot ledger. Keep the pending interval in the
     # manifest, never advance to an unacknowledged time, and allow no auto-resume.
     db.exec_driver_sql(
         """UPDATE core_feed SET state='paused',batch_no=?,batch_to_at=?,batch_confirmed=1,
@@ -141,6 +141,7 @@ def needs_refresh(db: Connection) -> bool:
 
     return (
         permissions_need_refresh(db)
+        or db.exec_driver_sql("SELECT 1 FROM core_setting WHERE key='urgency'").first() is None
         or db.exec_driver_sql(
             "SELECT 1 FROM pm_model_version WHERE " + _INCOMPATIBLE + " LIMIT 1"
         ).first()
@@ -158,7 +159,10 @@ def _retire(db: Connection) -> int:
 
 
 def migrate(
-    path: PathLike, *, seed_permissions: Callable[[Connection], bool] | None = None
+    path: PathLike,
+    *,
+    seed_permissions: Callable[[Connection], bool] | None = None,
+    adopt_feed: bool = False,
 ) -> dict:
     """Check V3/V3.1 without DDL, or upgrade V2 exactly once.
 
@@ -168,10 +172,20 @@ def migrate(
     check_version()
     path = local_path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    archive = backup(path) if path.is_file() and path.stat().st_size else None
+    archive = None
+    if path.is_file() and path.stat().st_size:
+        # A previously opened, empty SQLite file can occupy several pages.
+        # It has no application schema or data to preserve as an archive.
+        with connect(path) as stored:
+            empty = stored.exec_driver_sql("PRAGMA user_version").scalar() == 0 and not signature(
+                stored
+            )
+        if not empty:
+            archive = backup(path)
 
     def apply(db: Connection) -> dict:
         source = db.exec_driver_sql("PRAGMA user_version").scalar_one()
+        declared_version = source
         # Some V2 installations used bare §§7.3–7.4 without a version marker.
         # Only the complete V2 signature, never a partial database, qualifies.
         if source == 0 and signature(db):
@@ -182,6 +196,7 @@ def migrate(
         if source:
             check_integrity(db, source)
         before = _inspect(db)
+        before["version"] = declared_version
         if source == 2:
             _validate_legacy(db)
         if source != 3:
@@ -192,9 +207,21 @@ def migrate(
         for table, count in before["tables"].items():
             if count != migrated["tables"].get(table):
                 raise ValueError("ROW_COUNT_MISMATCH")
-        checkpoint = _legacy_run(db, archive.name) if source == 2 else None
+        standalone = (
+            adopt_feed
+            and source == 3
+            and before["tables"]["core_feed"]
+            and not before["tables"]["demo_run"]
+        )
+        checkpoint = None
+        if source == 2 or standalone:
+            checkpoint = legacy_run(db, archive.name, source=f"V{source}")
         retired = _retire(db)
         refreshed = seed_permissions(db) if seed_permissions else False
+        if seed_permissions is not None:
+            from aimi.core import history, settings
+
+            settings.seed(db, history.system())
         check_integrity(db, 3)
         return {
             "before": before,

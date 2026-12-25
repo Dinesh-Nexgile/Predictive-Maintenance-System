@@ -141,22 +141,38 @@ def trace():
 
 
 def coverage_gaps(report, root=ROOT / "backend/aimi"):
-    if not report.get("meta", {}).get("branch_coverage"):
+    if report.get("meta", {}).get("branch_coverage") is not True:
         return ["Branch collection must be enabled"]
     errors = []
+    files = {name.replace("\\", "/"): entry for name, entry in report["files"].items()}
     for module in MODULES:
-        installed = (root / module).with_suffix(".py").is_file() or (root / module).is_dir()
-        if not installed:
+        path = root / module
+        sources = (
+            [path.with_suffix(".py")]
+            if path.with_suffix(".py").is_file()
+            else list(path.rglob("*.py"))
+        )
+        if not sources:
             continue
         total = hit = 0
-        present = False
-        for name, entry in report["files"].items():
-            path = "/" + name.replace("\\", "/")
-            if f"/{module}/" in path or path.endswith(f"/{module}.py"):
-                present = True
-                total += entry["summary"]["num_branches"]
-                hit += entry["summary"]["covered_branches"]
-        if not present or hit < 0.9 * total:
+        for source in sources:
+            name = "backend/aimi/" + source.relative_to(root).as_posix()
+            entry = files.get(name) or files.get(source.resolve().as_posix())
+            if not entry:
+                errors.append(f"Missing coverage for {name}")
+                continue
+            summary = entry["summary"]
+            branches, covered = summary["num_branches"], summary["covered_branches"]
+            if (
+                type(branches) is not int
+                or type(covered) is not int
+                or not 0 <= covered <= branches
+            ):
+                errors.append(f"Invalid branch counts for {name}")
+                continue
+            total += branches
+            hit += covered
+        if hit * 10 < 9 * total:
             errors.append(f"{module} covered {hit}/{total} branches")
     return errors
 
@@ -175,36 +191,77 @@ def test_results(xml):
     return results
 
 
+def suite_gaps(xml):
+    results = test_results(xml)
+    if not results:
+        return [f"{xml.name} has no results"]
+    return [
+        f"{xml.name} {name} {outcome}" for name, outcome in results.items() if outcome != "passed"
+    ]
+
+
+def _filled(value):
+    return bool(value.strip()) if isinstance(value, str) else bool(value)
+
+
 def review_gaps(round_data, expected_ids, automated):
     gaps = []
+    final = round_data["phase"] == "P12"
+    if not expected_ids or len(expected_ids) != len(set(expected_ids)):
+        gaps.append("Required IDs must be present and unique")
+    if not automated:
+        gaps.append("Missing automated test results")
+    for name, outcome in automated.items():
+        if outcome != "passed" and (outcome != "blocked" or final):
+            gaps.append(f"{name} {outcome}")
     by_case = {item["case"]: item for item in round_data["results"]}
     if len(by_case) != len(round_data["results"]):
         gaps.append(
             "Duplicate evidence ID. Use distinct cases for distinct role and method combinations."
         )
-    if round_data["phase"] == "P12" and (
-        not round_data.get("clean_rerun") or not round_data.get("sign_off")
+    if final and (
+        round_data.get("clean_rerun") is not True or not _filled(round_data.get("sign_off"))
     ):
         gaps.append("Final review requires a clean full rerun and independent sign-off")
+    for code, item in by_case.items():
+        if (
+            code not in expected_ids
+            and item.get("status") != "passed"
+            and (
+                final
+                or item.get("status") not in {"blocked", "not run"}
+                or not _filled(item.get("blocked_reason"))
+                or not _filled(item.get("deferred_until"))
+            )
+        ):
+            gaps.append(f"{code} unresolved result or missing deferral")
     for code in expected_ids:
         record = by_case.get(code, {})
-        if record.get("status") != "passed" or not all(record.get(k) for k in FIELDS):
+        if record.get("status") != "passed" or not all(_filled(record.get(k)) for k in FIELDS):
             gaps.append(f"{code} missing evidence or not passed")
         if record.get("build") != round_data["build"]:
             gaps.append(f"{code} inconsistent build")
         if record.get("phase") != round_data["phase"]:
             gaps.append(f"{code} inconsistent phase")
-        if ".A" in code:
+        if re.fullmatch(r"PM-F\d{2}\.A\d+", code):
             name = "test_" + re.sub(r"\W", "_", code.lower())
-            if automated.get(name) != "passed" or record.get("manual") != "passed":
+            variants = [
+                status
+                for test, status in automated.items()
+                if test == name or test.startswith(name + "_")
+            ]
+            if not variants or set(variants) != {"passed"} or record.get("manual") != "passed":
                 gaps.append(f"{code} requires manual and automated passes")
     for defect in round_data["findings"]:
         if defect["status"] == "fixed":
+            developer = defect.get("developer") or ""
+            retester = defect.get("retester") or ""
             if (
-                not defect.get("retester")
-                or defect["retester"] == defect["developer"]
+                not developer.strip()
+                or not retester.strip()
+                or retester.strip().casefold() == developer.strip().casefold()
                 or automated.get(defect.get("regression")) != "passed"
-                or not defect.get("retested")
+                or defect.get("retested") is not True
             ):
                 gaps.append("Missing independent retest or regression")
         elif defect["severity"] != "Low" or round_data["phase"] == "P12":
@@ -218,6 +275,7 @@ if __name__ == "__main__":
     parser.add_argument("--coverage", type=Path)
     parser.add_argument("--round", type=Path)
     parser.add_argument("--junit", type=Path)
+    parser.add_argument("--suite", type=Path, nargs="+")
     args = parser.parse_args()
     target = ROOT / "docs/traceability.json"
     register = trace()
@@ -226,6 +284,8 @@ if __name__ == "__main__":
     if register != json.loads(target.read_text("utf8")):
         raise SystemExit("Traceability differs from the source plan")
     failures = []
+    for suite in args.suite or ():
+        failures.extend(suite_gaps(suite))
     if args.coverage:
         failures.extend(coverage_gaps(json.loads(args.coverage.read_text("utf8"))))
     if args.round:

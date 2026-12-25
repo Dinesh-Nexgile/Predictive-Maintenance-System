@@ -195,7 +195,8 @@ export class LoadState<T> {
     } catch (error) {
       if (version !== this.revision) return false;
       const p = parse(error);
-      if (!valid() || (p.status !== 0 && p.status < 500)) this.clear();
+      const transient = [0, 502, 503, 504].includes(p.status) && p.code !== 'DEMO_RESETTING';
+      if (!valid() || !transient) this.clear();
       this.problem.set(p);
       return false;
     } finally {

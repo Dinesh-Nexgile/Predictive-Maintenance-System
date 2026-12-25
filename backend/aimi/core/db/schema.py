@@ -47,9 +47,10 @@ def install(db: Connection, source: int, target: int) -> None:
             raise RuntimeError("REVISION_NOT_APPLIED")
 
 
-def signature(db: Connection) -> dict[tuple[str, str], str]:
+def signature(db: Connection | sqlite3.Connection) -> dict[tuple[str, str], str]:
     """Compare full definitions, including CHECKs, partial indexes and trigger conditions."""
-    rows = db.exec_driver_sql("""
+    execute = db.execute if isinstance(db, sqlite3.Connection) else db.exec_driver_sql
+    rows = execute("""
         SELECT type, name, sql FROM sqlite_schema
         WHERE name NOT GLOB 'sqlite_*' AND sql IS NOT NULL ORDER BY type, name
     """)

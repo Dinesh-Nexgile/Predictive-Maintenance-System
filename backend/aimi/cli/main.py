@@ -40,9 +40,14 @@ def main():
                 if args.action == "start":
                     elapsed = demo.start(home, args.port, started)
                     print(f"http://127.0.0.1:{args.port}/ ready in {elapsed} ms")
-                    print(
-                        "Local credentials are in demo-accounts.txt in the selected demo directory."
-                    )
+                    if (home / "demo-accounts.txt").is_file():
+                        print(
+                            "Local credentials are in demo-accounts.txt in the selected demo directory."
+                        )
+                    else:
+                        print(
+                            "Use an existing account. For initial administration, stop the demo and use create-admin."
+                        )
                 else:
                     demo.stop(home)
                     print("Stopped.")

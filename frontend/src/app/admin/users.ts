@@ -151,7 +151,7 @@ export class RoleAssignmentDialogComponent {
           >
           <div class="actions">
             <button type="submit" class="primary" [disabled]="busy()">Create account</button
-            ><button type="button" (click)="close()">Cancel</button>
+            ><button type="button" (click)="close()" [disabled]="busy()">Cancel</button>
           </div>
         </form>
       }
@@ -159,7 +159,7 @@ export class RoleAssignmentDialogComponent {
         <section class="panel">
           <div class="line">
             <h2>{{ user.username }}</h2>
-            <button class="quiet" (click)="close()">Close editor</button>
+            <button class="quiet" (click)="close()" [disabled]="busy()">Close editor</button>
           </div>
           @if (changes().length) {
             <div class="warning" role="alert">
@@ -233,14 +233,14 @@ export class RoleAssignmentDialogComponent {
                 @for (user of page.items; track user.id) {
                   <tr>
                     <td>
-                      <strong>{{ user.display_name }}</strong
-                      ><small>{{ user.username }}</small>
+                      <strong>{{ user.display_name }}</strong><small>{{ user.username }}</small>
                     </td>
                     <td>{{ user.status }}</td>
                     <td>{{ user.assignments.length }}</td>
                     <td>
                       <button
                         type="button"
+                        [disabled]="busy() || result.loading()"
                         (click)="editUser(user)"
                         [attr.aria-label]="'Manage ' + user.username"
                       >
@@ -257,10 +257,12 @@ export class RoleAssignmentDialogComponent {
         }
         <div class="actions">
           @if (cursor) {
-            <button (click)="refresh('')">First page</button>
+            <button (click)="refresh('')" [disabled]="busy() || result.loading()">First page</button>
           }
           @if (page.next_cursor) {
-            <button (click)="refresh(page.next_cursor)" [disabled]="result.loading()">Next page</button>
+            <button (click)="refresh(page.next_cursor)" [disabled]="busy() || result.loading()">
+              Next page
+            </button>
           }
         </div>
       </section>
@@ -357,7 +359,7 @@ export class UserAdminPageComponent extends AdminPage<Page> {
     this.review();
     this.create.reset();
     this.edit.reset();
-    this.session.forget();
+    this.session.forget(this.permission);
     this.note.set('');
   }
   startCreate() {
@@ -464,7 +466,7 @@ export class UserAdminPageComponent extends AdminPage<Page> {
     this.selected.set(user);
     if (nameSaved) {
       this.edit.reset({ display_name: user.display_name });
-      this.session.forget();
+      this.session.forget(this.permission);
     }
     this.note.set('Changes saved for ' + user.username + '.');
     await this.refresh();

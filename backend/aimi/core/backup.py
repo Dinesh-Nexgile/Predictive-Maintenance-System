@@ -16,7 +16,7 @@ from filelock import FileLock
 from sqlalchemy import Connection
 
 from aimi.core.db import PathLike, check_version, configure, connect, local_path, write
-from aimi.core.db.schema import check_integrity
+from aimi.core.db.schema import check_integrity, expected_signature, signature
 from aimi.core.errors import Problem
 
 KEEP = 5
@@ -38,13 +38,22 @@ def _sqlite_copy(source: sqlite3.Connection, target: Path) -> None:
 def _snapshot(path: Path) -> Iterator[sqlite3.Connection]:
     # Only sealed, closed copies are ever read in immutable mode. Live files
     # always go through db.connect, which sees committed WAL frames.
-    if not path.is_file() or path.with_name(path.name + "-wal").exists():
+    if not path.is_file() or any(
+        path.with_name(path.name + suffix).exists() for suffix in ("-wal", "-shm", "-journal")
+    ):
         raise ValueError("ARCHIVE_NOT_SEALED")
     uri = path.as_uri() + "?mode=ro&immutable=1"
     with closing(sqlite3.connect(uri, uri=True)) as db:
         db.execute("PRAGMA trusted_schema=OFF")
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("PRAGMA query_only=ON")
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        # An unrelated SQLite file can pass integrity_check. It must never
+        # count against the five known-good installation archives.
+        if version not in (0, 2, 3):
+            raise ValueError("UNSUPPORTED_SCHEMA")
+        if signature(db) != expected_signature(version or 2):
+            raise ValueError("SCHEMA_SIGNATURE_MISMATCH")
         if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
             raise ValueError("BACKUP_INTEGRITY_FAILED")
         if db.execute("PRAGMA foreign_key_check").fetchone() is not None:
@@ -59,15 +68,20 @@ def _metadata(db: sqlite3.Connection) -> dict:
     if "demo_run" in tables:
         run = db.execute("SELECT id, checkpoint_json FROM demo_run").fetchone()
     checkpoint = json.loads(run[1]) if run else {}
-    if not run and "core_feed" in tables:
+    if "core_feed" in tables:
         feed = db.execute(
             "SELECT batch_no,batch_confirmed,batch_from_at,batch_to_at FROM core_feed"
         ).fetchone()
         if feed:
-            checkpoint = {
+            confirmed = {
                 "batch_no": max(0, feed[0] - int(not feed[1])),
                 "confirmed_at": feed[3] if feed[1] else feed[2],
             }
+            if not isinstance(checkpoint, dict) or any(
+                key in checkpoint and checkpoint[key] != value for key, value in confirmed.items()
+            ):
+                raise ValueError("ARCHIVE_CHECKPOINT_MISMATCH")
+            checkpoint = checkpoint or confirmed
     return {"schema": version, "run_id": run[0] if run else None, "checkpoint": checkpoint}
 
 
@@ -78,7 +92,12 @@ def verify_archive(archive: PathLike) -> dict:
     if not isinstance(info, dict) or info.get("sha256") != _digest(file):
         raise ValueError("ARCHIVE_CHECKSUM_FAILED")
     with _snapshot(file) as db:
-        if any(info.get(k) != v for k, v in _metadata(db).items()):
+        expected = _metadata(db)
+        # Compare typed JSON, including required null fields. Python's equality
+        # considers 3.0 equal to 3 and False equal to 0.
+        if not info.keys() >= expected.keys() or json.dumps(
+            {k: info[k] for k in expected}, sort_keys=True
+        ) != json.dumps(expected, sort_keys=True):
             raise ValueError("ARCHIVE_METADATA_MISMATCH")
     return info
 
@@ -124,7 +143,11 @@ def recover_upgrade(archive: Path, target: Path) -> None:
 
 def backup(path: PathLike) -> Path:
     """Snapshot the committed database, with a manifest from the copy itself."""
-    source = local_path(path)
+    return _publish_backup(local_path(path))
+
+
+def _publish_backup(source: Path, replacement: Path | None = None) -> Path:
+    """Publish the verified copy before installing an optional restore candidate."""
     if not source.is_file():
         raise FileNotFoundError("DATABASE_MISSING")
     folder = local_path(source.parent / "archive")
@@ -150,7 +173,11 @@ def backup(path: PathLike) -> Path:
             info.replace(final.with_suffix(".json"))
             try:
                 copy.replace(final)
+                if replacement is not None:
+                    # Do not evict the selected archive until replacement succeeds.
+                    _replace(replacement, source)
             except BaseException:
+                final.unlink(missing_ok=True)
                 final.with_suffix(".json").unlink(missing_ok=True)
                 raise
             _rotate(folder)
@@ -244,6 +271,9 @@ def restore(archive: PathLike, path: PathLike, *, actor_id: str | None = None) -
         candidate = Path(folder) / "restore.db"
         with _snapshot(source) as snapshot:
             _sqlite_copy(snapshot, candidate)
+        with _snapshot(candidate) as staged:
+            if _metadata(staged) != {k: meta[k] for k in ("schema", "run_id", "checkpoint")}:
+                raise ValueError("RESTORE_VERIFICATION_FAILED")
         run_id = str(uuid4()) if meta["run_id"] else None
         previous = 0
         if target.is_file():
@@ -251,7 +281,6 @@ def restore(archive: PathLike, path: PathLike, *, actor_id: str | None = None) -
                 previous = db.exec_driver_sql("SELECT run_no FROM core_feed").scalar() or 0
                 if db.exec_driver_sql("PRAGMA wal_checkpoint(TRUNCATE)").one()[0]:
                     raise ValueError("DATABASE_BUSY")
-            backup(target)
 
         def prepare(db: Connection) -> None:
             check_integrity(db, 3)
@@ -262,6 +291,9 @@ def restore(archive: PathLike, path: PathLike, *, actor_id: str | None = None) -
                 _rebind_copy(db, run_id)
             db.exec_driver_sql(
                 "UPDATE core_feed SET state='paused',run_no=max(run_no,?)+1,"
+                "batch_no=max(0,batch_no-(1-batch_confirmed)),"
+                "batch_to_at=CASE WHEN batch_confirmed THEN batch_to_at ELSE batch_from_at END,"
+                "items_sent=CASE WHEN batch_confirmed THEN items_sent ELSE 0 END,batch_confirmed=1,"
                 "last_contact_real_at=NULL,version=version+1",
                 (previous,),
             )
@@ -287,7 +319,11 @@ def restore(archive: PathLike, path: PathLike, *, actor_id: str | None = None) -
 
         write(candidate, prepare)
         with _snapshot(candidate) as prepared:
-            if _metadata(prepared)["run_id"] != run_id:
+            actual = _metadata(prepared)
+            if actual["run_id"] != run_id or actual["checkpoint"] != meta["checkpoint"]:
                 raise ValueError("RESTORE_VERIFICATION_FAILED")
-        _replace(candidate, target)
+        if target.is_file():
+            _publish_backup(target, candidate)
+        else:
+            _replace(candidate, target)
     return run_id

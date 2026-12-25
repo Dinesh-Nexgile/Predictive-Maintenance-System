@@ -415,7 +415,8 @@ main.signed-in {
   max-width: 90rem;
 }
 main:focus {
-  outline: 0;
+  outline: 2px solid #1879c8;
+  outline-offset: -2px;
 }
 .panel,
 .empty {

@@ -179,7 +179,7 @@ export class SettingsPageComponent extends AdminPage<Settings> {
   reset(value: Settings) {
     this.review(value);
     this.form.reset({ ...value.value, reason: '' });
-    this.session.forget();
+    this.session.forget(this.permission);
   }
   async save() {
     if (this.form.invalid || this.changes().length || !this.baseline) {

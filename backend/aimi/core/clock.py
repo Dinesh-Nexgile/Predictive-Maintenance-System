@@ -27,7 +27,11 @@ def iso(ms: int) -> str:
 def parse_instant(value: str) -> int:
     if not isinstance(value, str) or not INSTANT.fullmatch(value):
         raise ValueError("Use an ISO instant with a UTC offset.")
-    return (datetime.fromisoformat(value) - EPOCH) // timedelta(milliseconds=1)
+    try:
+        instant = datetime.fromisoformat(value).astimezone(UTC)
+    except OverflowError:
+        raise ValueError("The UTC instant is outside the supported date range.") from None
+    return (instant - EPOCH) // timedelta(milliseconds=1)
 
 
 def synthetic_ms(conn) -> int | None:

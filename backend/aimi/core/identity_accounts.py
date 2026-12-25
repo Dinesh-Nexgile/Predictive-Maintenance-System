@@ -51,6 +51,12 @@ def edit(c: Connection, ctx: history.Actor, previous: UserView, body: EditUser) 
 
 
 def page(c: Connection, limit: int, cursor: str | None) -> UserPage:
+    # Usernames are immutable, case-insensitively unique and retained when disabled.
+    if (
+        cursor is not None
+        and not c.exec_driver_sql("SELECT 1 FROM core_user WHERE username=?", (cursor,)).scalar()
+    ):
+        raise Problem(422, "VALIDATION_FAILED", "Invalid account cursor.")
     ids = list(
         c.exec_driver_sql(
             """SELECT id FROM core_user WHERE username>? ORDER BY username LIMIT ?""",
@@ -86,13 +92,49 @@ def create_admin(path: db.PathLike, username: str, password: str) -> str:
     return db.write(path, install)
 
 
+def _resume_publication(destination: Path, pending: Path, existing: dict[str, str]) -> None:
+    """Recover the interval between a committed seed and publishing its credentials."""
+    if pending.is_symlink():
+        raise ValueError("Unexpected pending credential file.")
+    if not pending.exists():
+        return
+    prior = destination.read_text(encoding="utf8") if destination.exists() else ""
+    staged = pending.read_text(encoding="utf8")
+    if not staged.startswith(prior):
+        raise FileExistsError("Credential file changed while publishing accounts.")
+    entries = {}
+    for line in staged[len(prior) :].strip().splitlines():
+        name, separator, password = line.partition("\t")
+        if (
+            not separator
+            or not password
+            or name.upper() not in permissions.MATRIX
+            or name in entries
+        ):
+            raise ValueError("Invalid pending credential file.")
+        entries[name] = password
+    if not entries.keys() & existing.keys():
+        # No account committed before interruption. Generate fresh credentials.
+        pending.unlink()
+    elif all(
+        name in existing and auth.verify(existing[name], value) for name, value in entries.items()
+    ):
+        os.replace(pending, destination)
+    else:
+        raise FileExistsError("Pending credentials do not match the local accounts.")
+
+
 def seed_accounts(path: db.PathLike, accounts_path: db.PathLike) -> None:
     """Preserve existing users, grants, revocations, settings, and credential file."""
     destination = db.local_path(accounts_path)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with FileLock(str(destination) + ".lock", timeout=10):
+    pending = destination.with_name(destination.stem + ".pending.txt")
+    with FileLock(str(destination) + ".lock", timeout=30):
         with db.connect(path) as c:
-            existing = set(c.exec_driver_sql("SELECT lower(username) FROM core_user").scalars())
+            existing = dict(
+                c.exec_driver_sql("SELECT lower(username),password_hash FROM core_user").all()
+            )
+        _resume_publication(destination, pending, existing)
         new_accounts = {}
         for role in permissions.MATRIX:
             if role.lower() not in existing:
@@ -135,16 +177,35 @@ def seed_accounts(path: db.PathLike, accounts_path: db.PathLike) -> None:
         if destination.exists() and not existing:
             raise FileExistsError("Credential file already exists for a different database.")
         prior = destination.read_text(encoding="utf8") if destination.exists() else ""
+        if prior and not prior.endswith("\n"):
+            prior += "\n"
         content = prior + "".join(f"{u.username}\t{u.password}\n" for u, _ in new_accounts.values())
+        # Stage and flush first, outside the SQLite transaction. A restart can
+        # recover the pending file by verifying the committed account hashes.
         with NamedTemporaryFile(
-            "w", dir=destination.parent, encoding="utf8", delete=False
+            "w",
+            dir=destination.parent,
+            encoding="utf8",
+            prefix="demo-accounts-",
+            suffix=".txt",
+            delete=False,
         ) as output:
             temporary = Path(output.name)
-            output.write(content)
-            output.flush()
-            os.fsync(output.fileno())
+            try:
+                output.write(content)
+                output.flush()
+                os.fsync(output.fileno())
+            except BaseException:
+                output.close()
+                temporary.unlink(missing_ok=True)
+                raise
         try:
-            db.write(path, provision)
-            os.replace(temporary, destination)
+            os.replace(temporary, pending)
         finally:
             temporary.unlink(missing_ok=True)
+        try:
+            db.write(path, provision)
+        except Exception:
+            pending.unlink(missing_ok=True)
+            raise
+        os.replace(pending, destination)

@@ -1,11 +1,12 @@
 """Loopback API and the production Angular shell, served from one origin."""
 
+import json
 import secrets
 import time
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from starlette.datastructures import Headers, MutableHeaders
@@ -17,6 +18,32 @@ from aimi.core.health import Health, inspect_health
 from aimi.core.wire import ProblemBody
 
 MAX_BYTES = 1_048_576
+
+
+def _unique_fields(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Repeated field")
+    return obj
+
+
+async def _validate_json(request: Request):
+    """Run after the protected route's authentication and before any action."""
+    if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
+        return
+    body = await request.body()
+    if not body:
+        return
+    try:
+        data = json.loads(body.decode("utf8"), object_pairs_hook=_unique_fields)
+        # Reject floating point overflow, non-standard constants and lone surrogates.
+        json.dumps(data, allow_nan=False, ensure_ascii=False).encode("utf8")
+    except ValueError, RecursionError:
+        raise Problem(
+            422,
+            "VALIDATION_FAILED",
+            errors=[{"field": "body", "message": "Use valid UTF-8 JSON with unique fields."}],
+        ) from None
 
 
 def problem_response(request: Request, exc: Problem):
@@ -59,6 +86,8 @@ class LocalBoundary:
         async def respond(message):
             nonlocal status
             if message["type"] == "http.response.start":
+                if 200 <= message["status"] < 300:
+                    message["status"] = getattr(request.state, "command_status", message["status"])
                 status = message["status"]
                 out = MutableHeaders(scope=message)
                 out["X-Correlation-ID"] = request.state.correlation_id
@@ -73,6 +102,8 @@ class LocalBoundary:
             await send(message)
 
         try:
+            if len(headers.getlist("host")) > 1:
+                raise Problem(400, "VALIDATION_FAILED")
             test = request.client and request.client.host == "testclient"
             if not test and (
                 not request.client
@@ -81,6 +112,17 @@ class LocalBoundary:
             ):
                 raise Problem(403, "PERMISSION_DENIED")
             if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+                if any(
+                    len(headers.getlist(name)) > 1
+                    for name in (
+                        "origin",
+                        "content-type",
+                        "content-length",
+                        "idempotency-key",
+                        "if-match",
+                    )
+                ):
+                    raise Problem(400, "VALIDATION_FAILED")
                 origin = headers.get("origin")
                 if origin and origin != f"http://{headers.get('host')}":
                     raise Problem(403, "CSRF_FAILED")
@@ -145,6 +187,7 @@ def create_app(path, static_dir=None):
         docs_url=None,
         redoc_url=None,
         openapi_url="/api/v1/openapi.json",
+        dependencies=[Depends(_validate_json)],
     )
     app.state.db_path = Path(path)
     app.state.missing_accounts = MissingAccounts()

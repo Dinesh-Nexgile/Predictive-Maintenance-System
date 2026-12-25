@@ -22,6 +22,8 @@ def main():
         "npm_config_offline": "true",
         "AIMI_TEST_HOME": str(ROOT / ".artifacts" / str(uuid4())),
         "AIMI_TEST_PORT": str(args.port),
+        "PLAYWRIGHT_JUNIT_OUTPUT_FILE": str(ROOT / ".artifacts/browser.xml"),
+        "PLAYWRIGHT_JUNIT_INCLUDE_PROJECT_IN_TEST_NAME": "true",
     }
     env.pop("FORCE_COLOR", None)
 
@@ -30,10 +32,20 @@ def main():
 
     python = sys.executable
     Path(".artifacts").mkdir(exist_ok=True)
+    suites = [Path(".artifacts") / name for name in ("angular.xml", "tests.xml", "browser.xml")]
+    for suite in suites:
+        suite.unlink(missing_ok=True)
     run(python, "-m", "ruff", "check", "backend", "scripts")
     run(python, "scripts/runtime.py")
     run("npm.cmd", "run", "build", frontend=True)
-    run("npm.cmd", "test", frontend=True)
+    run(
+        "npm.cmd",
+        "test",
+        "--",
+        "--reporters=junit",
+        "--output-file=../.artifacts/angular.xml",
+        frontend=True,
+    )
     run(
         python,
         "-m",
@@ -45,12 +57,20 @@ def main():
         "-s",
         "-q",
     )
-    run(python, "scripts/quality.py", "--coverage", ".artifacts/coverage.json")
+    run(
+        python,
+        "scripts/quality.py",
+        "--coverage",
+        ".artifacts/coverage.json",
+        "--suite",
+        *suites[:2],
+    )
     app = [python, "-m", "aimi.cli.main", "demo"]
     home = env["AIMI_TEST_HOME"]
     run(*app, "start", "--port", str(args.port), "--home", home)
     try:
-        run("npm.cmd", "run", "e2e", frontend=True)
+        run("npm.cmd", "run", "e2e", "--", "--reporter=list,junit", frontend=True)
+        run(python, "scripts/quality.py", "--suite", suites[2])
     finally:
         run(*app, "stop", "--home", home)
 

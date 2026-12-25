@@ -109,8 +109,8 @@ def authenticate(
     request.state.user_id = uid
     request.state.roles = roles
     if request.method not in ("GET", "HEAD", "OPTIONS"):
-        supplied = request.headers.get("X-CSRF-Token", "")
-        if not supplied or not hmac.compare_digest(digest(supplied), row["csrf_hash"]):
+        supplied = request.headers.getlist("X-CSRF-Token")
+        if len(supplied) != 1 or not hmac.compare_digest(digest(supplied[0]), row["csrf_hash"]):
             raise Problem(403, "CSRF_FAILED")
     if row["must_change_password"] and not allow_change:
         raise Problem(403, "PERMISSION_DENIED", "Change your password to continue.")

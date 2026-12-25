@@ -39,18 +39,37 @@ def current_run(conn):
     return conn.exec_driver_sql("SELECT id FROM demo_run WHERE singleton=1").scalar()
 
 
+def _payload(raw):
+    try:
+        obj = json.loads(raw)
+    except ValueError, RecursionError:
+        return None
+    if (
+        isinstance(obj, dict)
+        and isinstance(obj.get("input"), dict)
+        and type(obj.get("version")) is int
+        and obj["version"] >= 1
+    ):
+        return obj
+    return None
+
+
 def enqueue(
     conn, kind: str, data: dict, *, version: int, run_id: str | None, dedupe_key=None, now=None
 ) -> str:
     """Enqueue in the transaction producing the input revision."""
     if run_id != current_run(conn) or type(version) is not int or version < 1:
         raise Problem(409, "VERSION_CONFLICT")
+    if not isinstance(data, dict):
+        raise TypeError("Task input must be an object")
     now = now_ms() if now is None else now
     payload = json.dumps({"version": version, "input": data}, allow_nan=False)
     if dedupe_key is not None:
         dedupe_key = json.dumps([run_id, kind, dedupe_key])
         active = conn.exec_driver_sql(
             "SELECT id FROM core_task WHERE status='running' AND dedupe_key=? "
+            "AND json_type(payload_json,'$.version')='integer' "
+            "AND json_type(payload_json,'$.input')='object' "
             "AND json_extract(payload_json,'$.version')>=? LIMIT 1",
             (dedupe_key, version),
         ).first()
@@ -61,7 +80,8 @@ def enqueue(
             (dedupe_key,),
         ).first()
         if row:
-            if version > json.loads(row.payload_json)["version"]:
+            previous = _payload(row.payload_json)
+            if not previous or version > previous["version"]:
                 conn.exec_driver_sql(
                     "UPDATE core_task SET payload_json=?,attempts=0,not_before_at=?,error=NULL "
                     "WHERE id=?",
@@ -85,11 +105,14 @@ def _failed(conn, task_id, when, cause):
 
 
 def claim(conn, when: int, lease_ms=LEASE_MS, *, rejected=None) -> Claim | None:
+    if type(lease_ms) is not int or lease_ms <= 0:
+        raise ValueError("A lease needs a positive duration")
     if rejected is not None:
         rejected.clear()
     row = conn.exec_driver_sql(
         """SELECT * FROM core_task WHERE (status='queued' AND not_before_at<=?)
-           OR (status='running' AND lease_until_at<=?) ORDER BY not_before_at,created_at,id LIMIT 1""",
+           OR (status='running' AND (lease_until_at IS NULL OR lease_until_at<=?))
+           ORDER BY not_before_at,created_at,id LIMIT 1""",
         (when, when),
     ).first()
     if row is None:
@@ -100,12 +123,8 @@ def claim(conn, when: int, lease_ms=LEASE_MS, *, rejected=None) -> Claim | None:
         if rejected is not None:
             rejected.append((row.id, cause))
         return None
-    payload = json.loads(row.payload_json)
-    if (
-        not isinstance(payload, dict)
-        or not isinstance(payload.get("input"), dict)
-        or type(payload.get("version")) is not int
-    ):
+    payload = _payload(row.payload_json)
+    if payload is None or row.attempts < 0:
         _failed(conn, row.id, when, "INVALID_TASK")
         if rejected is not None:
             rejected.append((row.id, "INVALID_TASK"))
@@ -128,18 +147,28 @@ def _owned(conn, job: Claim, now):
         (job.id, now, job.attempt),
     ).first()
     if (
-        row
-        and job.run_id == row.run_id == current_run(conn)
-        and json.loads(row.payload_json).get("lease") == job.token
+        not row
+        or row.kind != job.kind
+        or job.run_id != row.run_id
+        or row.run_id != current_run(conn)
     ):
+        return None
+    stored = _payload(row.payload_json)
+    if stored and stored.get("lease") == job.token and stored["version"] == job.version:
         return row
     return None
 
 
 def finish(conn, job: Claim, handler: Handler, result, now: int) -> bool:
-    if not _owned(conn, job, now):
+    row = _owned(conn, job, now)
+    if not row:
         return False
-    if handler.version(conn, job.data) != job.version:
+    # A frozen Claim still contains a mutable dict. Never publish a result
+    # for an object changed by a compute handler or a concurrent edit.
+    if (
+        json.loads(row.payload_json)["input"] != job.data
+        or handler.version(conn, job.data) != job.version
+    ):
         _failed(conn, job.id, now, "STALE_INPUT")
         return False
     handler.publish(conn, job.data, result)
@@ -179,7 +208,9 @@ def assessment_status(conn, run_id, component_id):
     status = conn.exec_driver_sql(
         """SELECT status FROM core_task WHERE run_id=? AND kind='reassessment'
         AND json_extract(payload_json,'$.input.component_id')=?
-        AND status IN ('failed','succeeded') ORDER BY finished_at DESC,rowid DESC LIMIT 1""",
+        AND status IN ('failed','succeeded')
+        ORDER BY CAST(json_extract(payload_json,'$.version') AS INTEGER) DESC,
+                 rowid DESC LIMIT 1""",
         (run_id, component_id),
     ).scalar()
     return "Reassessment failed" if status == "failed" else None

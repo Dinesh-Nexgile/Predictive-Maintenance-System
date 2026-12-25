@@ -31,13 +31,17 @@ def test_traceability_and_fixture():
 
 def test_skipped_or_missing_cannot_pass(tmp_path):
     path = tmp_path / "report.xml"
+    path.write_text("<testsuite/>")
+    assert quality.suite_gaps(path)
     path.write_text('<testsuite><testcase name="test_pm_f15_a1"><skipped/></testcase></testsuite>')
+    assert quality.suite_gaps(path)
     record = dict.fromkeys(quality.FIELDS, "sample")
     record.update(case="PM-F15.A1", phase="P11", status="passed", manual="passed")
     current = {"build": "sample", "results": [record], "findings": [], "phase": "P11"}
     assert quality.review_gaps(current, ["PM-F15.A1"], quality.test_results(path))
     assert quality.review_gaps(current, ["PM-F15.A1"], {})
     path.write_text('<testsuite><testcase name="test_pm_f15_a1"/></testsuite>')
+    assert not quality.suite_gaps(path)
     results = quality.test_results(path)
     assert not quality.review_gaps(current, ["PM-F15.A1"], results)
     current["findings"].append(
@@ -64,6 +68,71 @@ def test_branch_threshold_per_module(tmp_path):
     assert quality.coverage_gaps(sample, tmp_path)
     counts["covered_branches"] = 90
     assert not quality.coverage_gaps(sample, tmp_path)
+
+
+def test_package_coverage_requires_every_source_file(tmp_path):
+    package = tmp_path / "pm/assessment"
+    package.mkdir(parents=True)
+    for name in ("first.py", "second.py"):
+        (package / name).touch()
+    counts = {"summary": {"num_branches": 10, "covered_branches": 10}}
+    sample = {
+        "meta": {"branch_coverage": True},
+        "files": {"backend/aimi/pm/assessment/first.py": counts},
+    }
+    assert quality.coverage_gaps(sample, tmp_path)
+    sample["files"]["other/pm/assessment/second.py"] = counts
+    assert quality.coverage_gaps(sample, tmp_path)
+    sample["files"]["backend/aimi/pm/assessment/second.py"] = counts
+    assert not quality.coverage_gaps(sample, tmp_path)
+
+
+def test_review_gate_checks_descriptive_test_names_and_all_variants():
+    code = "PM-F12.A1"
+    record = dict.fromkeys(quality.FIELDS, "sample")
+    record.update(case=code, phase="P11", status="passed", manual="passed")
+    review = {"phase": "P11", "build": "sample", "results": [record], "findings": []}
+    tests = {"test_pm_f12_a1_last_spare": "passed"}
+    assert not quality.review_gaps(review, [code], tests)
+    tests["test_pm_f12_a1_disabled"] = "blocked"
+    assert quality.review_gaps(review, [code], tests)
+
+
+@pytest.mark.parametrize(
+    "fault", ["failed", "empty", "duplicate", "unreviewed", "blank", "false", "same", "missing"]
+)
+def test_review_cannot_pass_incomplete_evidence(fault):
+    code = "DR-01"
+    record = dict.fromkeys(quality.FIELDS, "sample")
+    record.update(case=code, phase="P1", status="passed")
+    finding = {
+        "status": "fixed",
+        "regression": "test_case",
+        "retested": True,
+        "developer": "Sam",
+        "retester": "Lee",
+    }
+    review = {"phase": "P1", "build": "sample", "results": [record], "findings": [finding]}
+    tests = {"test_case": "passed"}
+    required = [code]
+    if fault == "failed":
+        tests["test_related"] = "failed"
+    elif fault == "empty":
+        review["findings"] = []
+        tests.clear()
+    elif fault == "duplicate":
+        required.append(code)
+    elif fault == "unreviewed":
+        review["results"].append({**record, "case": "additional", "status": "failed"})
+    elif fault == "blank":
+        record["observed"] = "   "
+    elif fault == "false":
+        finding["retested"] = "false"
+    elif fault == "same":
+        finding["retester"] = " sam "
+    elif fault == "missing":
+        finding["developer"] = ""
+    assert quality.review_gaps(review, required, tests)
 
 
 def assert_projection_invariants(records, project, forecast):

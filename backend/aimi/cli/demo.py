@@ -25,6 +25,7 @@ def prepare(home: Path, seed_hook=None):
     from .migrate import migrate, needs_refresh
 
     path = home / "aimi.db"
+    prepared = path.is_file() and path.stat().st_size > 0
     try:
         db.initialize(path)
     except ValueError as exc:
@@ -33,10 +34,13 @@ def prepare(home: Path, seed_hook=None):
         migrate(path, seed_permissions=seed_permissions)
     with db.connect(path) as conn:
         existing = conn.exec_driver_sql("SELECT 1 FROM demo_run").first() is not None
-        refresh = needs_refresh(conn) if existing else False
-    if existing:
-        if refresh:
-            migrate(path, seed_permissions=seed_permissions)
+        has_feed = conn.exec_driver_sql("SELECT 1 FROM core_feed").first() is not None
+        refresh = prepared and needs_refresh(conn)
+    if refresh or (has_feed and not existing):
+        # Adopt a standalone feed and refresh permissions in one backed-up
+        # transaction. Never introduce demo grants on a historical run.
+        migrate(path, seed_permissions=seed_permissions, adopt_feed=True)
+    if existing or has_feed:
         return
     seed_accounts(path, home / "demo-accounts.txt")
     if seed_hook:
@@ -156,6 +160,9 @@ def start(home: Path, port: int, started: float, site=SITE, seed_hook=None, time
             probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         probe.bind(("127.0.0.1", port))
     prepare(home, seed_hook)
+    # A previous abrupt exit can leave fresh timestamps but no live children.
+    for name in ("worker", "feed"):
+        (home / f"{name}.pulse").unlink(missing_ok=True)
     signal = home / f"{uuid4()}.stop"
     state = {"stop": str(signal), "children": [], "port": port}
     children = []

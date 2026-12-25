@@ -11,7 +11,8 @@ from aimi.core.clock import iso, now_ms, parse_instant
 from aimi.core.errors import Problem
 from aimi.core.identity import CREATE, Protected, requires
 from aimi.core.wire import Instant, Output, RunCommand
-from aimi.feed.protocol import payload_digest
+from aimi.feed.protocol import payload_digest, wire_rows
+from aimi.feed.simulation import service_timeline
 from aimi.worker.queue import Handler, enqueue
 
 from . import runs
@@ -126,10 +127,15 @@ def _expected(c, manifest, start, end):
     declared = {
         s["component_signal_id"] for comp in manifest["components"] for s in comp["signals"]
     }
+    # New master records outside the frozen fixture are not simulated slots.
+    parents = sorted({comp["asset_id"] for comp in manifest["components"]})
     actual = set(
-        c.exec_driver_sql("""SELECT cs.id FROM pm_component_signal cs
+        c.exec_driver_sql(
+            """SELECT cs.id FROM pm_component_signal cs
             JOIN pm_component p ON p.id=cs.component_id JOIN pm_asset a ON a.id=p.asset_id
-            WHERE a.in_scope=1""").scalars()
+            WHERE a.in_scope=1 AND a.id IN (SELECT value FROM json_each(?))""",
+            (json.dumps(parents),),
+        ).scalars()
     )
     if not actual or actual != declared:
         raise Problem(
@@ -178,19 +184,8 @@ def reserve(c, uid, ctx):
             "events": work_events(c, end),
             "statuses": [],
         }
-        parents = {comp["component_id"]: comp["asset_id"] for comp in manifest["components"]}
-        data["required_statuses"] = [
-            {
-                "asset_id": parents[e["component_id"]],
-                "observed_at": iso(e["effective_at"]),
-                "status": "known_unavailable" if e["kind"] == "start" else "known_available",
-                "note": "Recorded work started"
-                if e["kind"] == "start"
-                else "Recorded return to service",
-            }
-            for e in data["events"]
-            if start <= e["effective_at"] < end
-        ]
+        _, _, transitions = service_timeline(manifest, data["events"], start, end)
+        data["required_statuses"] = wire_rows(transitions)
         expected = len(_expected(c, manifest, start, end))
         c.exec_driver_sql(
             """INSERT INTO demo_batch(run_id,seq,token,start_at,end_at,expected,state,payload_json)

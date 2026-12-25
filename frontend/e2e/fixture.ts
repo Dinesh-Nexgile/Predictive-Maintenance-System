@@ -1,4 +1,4 @@
-import { test as base, expect, Page } from '@playwright/test';
+import { test as base, expect, APIRequestContext, Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 
@@ -36,6 +36,13 @@ export const test = base.extend<{ observed: void }>({
     { auto: true },
   ],
 });
+export async function signInApi(request: APIRequestContext, username: string): Promise<string> {
+  const response = await request.post('/api/v1/auth/login', {
+    data: { username, password: credentials.get(username) },
+  });
+  expect(response.status()).toBe(200);
+  return (await response.json()).csrf_token;
+}
 export async function signIn(page: Page, username: string) {
   await page.goto('/login');
   await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION')).toBeVisible();

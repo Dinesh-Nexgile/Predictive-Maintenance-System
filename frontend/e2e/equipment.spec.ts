@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test, expect, signIn, layout, accessibility } from './fixture';
+import { test, expect, signIn, signInApi, layout, accessibility } from './fixture';
 
 test('leader searches June equipment, inspects evidence and returns with filters', async ({ page }) => {
   const calls: string[] = [];
@@ -179,6 +179,46 @@ test('planner changes speed and story pauses, processes a batch with a draft ope
     .toBe(true);
   await expect(panel.getByText(/^paused$/i)).toBeVisible({ timeout: 25000 });
   await expect(draft).toHaveValue('unsubmitted text');
+});
+
+test('administrator changes refresh an open planner list without submitting the draft', async ({
+  page,
+  request,
+}) => {
+  test.skip(
+    !process.env['AIMI_TEST_HOME'] || process.env['AIMI_TEST_RESET'] !== 'yes',
+    'Requires an isolated disposable home.',
+  );
+  const csrf = await signInApi(request, 'platform_admin');
+  const path = '/api/v1/pm/master/assets';
+  const catalog = await request.get(path);
+  expect(catalog.ok()).toBe(true);
+  const template = (await catalog.json()).items[0].values;
+  await signIn(page, 'pm_planner');
+  const initial = page.waitForResponse((r) => r.url().endsWith('/pm/updates') && r.ok());
+  await page.getByRole('link', { name: 'Equipment', exact: true }).press('Enter');
+  await initial;
+  await expect(page.getByRole('link', { name: 'LV-05' })).toBeVisible();
+  const draft = page.getByLabel('Asset tag');
+  await draft.fill('Unsaved filter');
+  const tag = 'QA-' + randomUUID().slice(0, 8);
+  const headers = () => ({ 'X-CSRF-Token': csrf, 'Idempotency-Key': randomUUID() });
+  const created = await request.post(path, {
+    headers: headers(),
+    data: { values: { ...template, tag, name: 'New test asset', in_scope: 0 } },
+  });
+  expect(created.status()).toBe(201);
+  const { id, version } = await created.json();
+  const row = page.getByRole('row').filter({ hasText: tag });
+  await expect(row).toContainText('New test asset', { timeout: 5000 });
+  await expect(draft).toHaveValue('Unsaved filter');
+  const renamed = await request.patch(path, {
+    headers: { ...headers(), 'If-Match': '"' + version + '"' },
+    data: { id, values: { name: 'Renamed test asset' } },
+  });
+  expect(renamed.status()).toBe(200);
+  await expect(row).toContainText('Renamed test asset', { timeout: 5000 });
+  await expect(draft).toHaveValue('Unsaved filter');
 });
 
 test('confirmed reset discards sessions and scoped IDs', async ({ page }) => {

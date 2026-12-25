@@ -306,3 +306,33 @@ def test_masks_preserve_underlying_wear_and_inspection_does_not_replace_writer()
     for job in ("S10", "S11", "S12", "S13"):
         assert writer_keys(m, scenario(job)) == set()
         assert value(sample(m, crossed, scenario(job), scenario("S02"))) == 7
+
+
+@pytest.mark.parametrize("second_start", [0, 1, 2])
+def test_shared_work_has_one_contiguous_outage_across_slices(second_start):
+    manifest = fleet()
+    events = [
+        {"component_id": PUMP, "kind": "start", "effective_at": START},
+        {"component_id": FAN, "kind": "start", "effective_at": START + second_start * HOUR},
+        {"component_id": PUMP, "kind": "replacement", "effective_at": START + 2 * HOUR},
+        {"component_id": FAN, "kind": "inspection", "effective_at": START + 4 * HOUR},
+    ]
+    result = generate_slice(manifest, START, START + 6 * HOUR, events=events)
+    assert [(s["observed_at"], s["status"]) for s in result["statuses"]] == [
+        (START, "known_unavailable"),
+        (START + 4 * HOUR, "known_available"),
+    ]
+    first = generate_slice(manifest, START, START + 2 * HOUR, events=events)
+    next_part = generate_slice(manifest, START + 2 * HOUR, START + 6 * HOUR, events=events[::-1])
+    for key in ("readings", "gaps", "statuses"):
+        assert result[key] == first[key] + next_part[key]
+    during = sample(manifest, START + 3 * HOUR, events=events)
+    for target in (FAN, PUMP):
+        assert during[target + ":V"]["context"]["state"] == "stopped"
+        assert during[target + ":V"]["context"]["usage_increment"] == 0
+    assert during[OTHER + ":V"]["context"]["state"] == "steady"
+    after = sample(manifest, START + 4 * HOUR, events=events)
+    assert after[PUMP + ":V"]["context"]["epoch"] == 2
+    assert after[PUMP + ":V"]["usage_reading"] == 0
+    assert after[FAN + ":V"]["context"]["epoch"] == 1
+    assert after[FAN + ":V"]["usage_reading"] == 600

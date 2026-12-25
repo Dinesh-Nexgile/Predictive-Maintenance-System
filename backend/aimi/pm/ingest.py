@@ -131,9 +131,19 @@ def _prior(c, keys):
     }
 
 
+def _same_context(a, b):
+    # Python considers True == 1 and False == 0. Keep JSON booleans distinct
+    # at every depth while preserving numeric equality and unordered object keys.
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_same_context(a[k], b[k]) for k in a)
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(_same_context(x, y) for x, y in zip(a, b))
+    return isinstance(a, bool) == isinstance(b, bool) and a == b
+
+
 def matching_condition(context, conditions):
     for key, rule in conditions.items():
-        if all(context.get(k) == v for k, v in rule.items()):
+        if all(k in context and _same_context(context[k], v) for k, v in rule.items()):
             return key
     return None
 
@@ -218,7 +228,7 @@ def _normalize(c, rows, groups, now, interval):
         key = (sid, r["observed_at"])
         content = (r["value"], r["usage_reading"], r["operating_condition_id"], r["context"])
         if key in prior:
-            if prior[key] == content:
+            if prior[key][:3] == content[:3] and _same_context(prior[key][3], content[3]):
                 duplicates += 1
             else:
                 problems.append(

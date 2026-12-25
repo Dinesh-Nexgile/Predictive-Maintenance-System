@@ -201,37 +201,45 @@ def _usage(origin, start, end, hours, outages):
     return max(0.0, total)
 
 
-def _service(manifest, events, start, end):
+def service_timeline(manifest, events, start, end):
+    """Merge work on each asset, keeping service epochs specific to each component."""
     outages = {}
     epochs = {}
     statuses = []
-    for event in sorted(events, key=lambda e: e["effective_at"]):
+    changes = {}
+    for event in events:
         kind = event["kind"]
-        if kind not in SERVICE_END | {"start"}:
-            continue
         at = event["effective_at"]
-        if at >= end:
+        if kind not in SERVICE_END | {"start"} or at >= end:
             continue
         cid = event["component_id"]
         asset = _component(manifest, cid)["asset_id"]
-        periods = outages.setdefault(asset, [])
-        if kind == "start":
-            if not periods or periods[-1][1] != math.inf:
-                periods.append([at, math.inf])
+        key = (at, asset)
+        changes[key] = changes.get(key, 0) + (1 if kind == "start" else -1)
+        if kind in ("corrective", "replacement"):
+            epochs.setdefault(cid, []).append(at)
+    for times in epochs.values():
+        times.sort()
+
+    # Replay earlier events to recover open intervals on reconnect. Apply all
+    # starts and completions at one instant before emitting one transition.
+    active = {}
+    for (at, asset), delta in sorted(changes.items()):
+        before = active.get(asset, 0)
+        after = active[asset] = max(0, before + delta)
+        if bool(before) == bool(after):
+            continue
+        if after:
+            outages.setdefault(asset, []).append([at, math.inf])
         else:
-            if periods and periods[-1][1] == math.inf:
-                periods[-1][1] = at
-            if kind in ("corrective", "replacement"):
-                epochs.setdefault(cid, []).append(at)
+            outages[asset][-1][1] = at
         if at >= start:
             statuses.append(
                 {
                     "asset_id": asset,
                     "observed_at": at,
-                    "status": "known_unavailable" if kind == "start" else "known_available",
-                    "note": "Recorded work started"
-                    if kind == "start"
-                    else "Recorded return to service",
+                    "status": "known_unavailable" if after else "known_available",
+                    "note": "Recorded work started" if after else "Recorded return to service",
                 }
             )
     return outages, epochs, statuses
@@ -309,7 +317,7 @@ def generate_slice(
     if type(start_at) is not int or type(end_at) is not int or end_at < start_at:
         raise ValueError("Supply an ordered UTC millisecond interval.")
     active = _writers(manifest, scenarios or (), defaults)
-    outages, epochs, statuses = _service(manifest, events, start_at, end_at)
+    outages, epochs, statuses = service_timeline(manifest, events, start_at, end_at)
     for (cid, _), writers in active.items():
         for entry in writers:
             if entry["code"] == "S14":

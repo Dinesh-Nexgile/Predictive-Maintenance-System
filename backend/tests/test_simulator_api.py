@@ -629,3 +629,114 @@ def test_cli_archive_switch_and_rebuild_check(site, monkeypatch):
     assert command("demo", "reset", "--username", "platform_admin", "--confirm") == 0
     assert scalar(site, "SELECT run_no FROM core_feed") == 3
     planner.send("/feed", status=401)
+
+
+@pytest.mark.parametrize(
+    "name,assets,slots",
+    [
+        ("june", 12, 60),
+        ("land-extra", 4, 8),
+        ("factory", 5, 10),
+        ("air", 5, 10),
+        ("marine", 3, 10),
+    ],
+)
+def test_full_fixture_run_at_each_speed_with_reconnect(site, name, assets, slots):
+    if name != "june":
+        admin = Session(site, "platform_admin")
+        admin.send("/feed/reset", admin.command(confirm=True, fixture=name))
+    operator = Session(site, "pm_planner")
+    assert operator.send("/assets")["total"] == assets
+    service = Bridge(site)
+    operator.send("/feed/start", operator.command())
+    end = fixtures.START
+    for seq, speed in enumerate((1, 2, 4), 1):
+        operator.send("/feed/speed", operator.command(speed=speed), method="PUT")
+        assert service.tick()
+        process(site)
+        end += 2 * speed * HOUR
+        snapshot = operator.send("/feed")
+        assert snapshot["clock"] == iso(end)
+        assert snapshot["processed_seq"] == snapshot["committed_seq"] == seq
+        assert snapshot["fixture"] == name
+        assert (
+            scalar(site, "SELECT expected FROM demo_batch ORDER BY seq DESC LIMIT 1")
+            == 2 * speed * slots
+        )
+        assert scalar(site, "SELECT missing FROM demo_batch ORDER BY seq DESC LIMIT 1") == (
+            2 * speed if name == "june" else 0
+        )
+    operator.send("/feed/pause", operator.command())
+    assert not Bridge(site).tick()
+    with db.connect(operator.path) as c:
+        from aimi.pm import condition
+
+        assert not condition.rebuild(c, end, check=True)
+        assert c.exec_driver_sql("PRAGMA integrity_check").scalar() == "ok"
+        assert not c.exec_driver_sql("PRAGMA foreign_key_check").first()
+
+
+def test_shared_work_status_is_staged_once_per_asset_transition(site, monkeypatch):
+    planner = Session(site, "pm_planner")
+    manifest = json.loads(scalar(site, "SELECT manifest_json FROM demo_run"))
+    components = manifest["components"][:2]
+    assert components[0]["asset_id"] == components[1]["asset_id"]
+    events = [
+        {
+            "component_id": comp["component_id"],
+            "kind": kind,
+            "effective_at": fixtures.START + i * 2 * HOUR,
+        }
+        for i, kind in enumerate(("start", "inspection"))
+        for comp in components
+    ]
+    monkeypatch.setattr(
+        ledger, "work_events", lambda c, end: [e for e in events if e["effective_at"] < end]
+    )
+    before = scalar(site, "SELECT count(*) FROM pm_availability_record")
+    planner.send("/feed/start", planner.command())
+    api = Bridge(site)
+    for seq in (1, 2):
+        assert api.tick()
+        process(site)
+        assert scalar(site, "SELECT count(*) FROM pm_availability_record") == before + seq
+    assert planner.send("/feed")["processed_seq"] == 2
+
+
+def test_master_edits_refresh_the_parent_without_modifying_frozen_run(site):
+    planner = Session(site, "pm_planner")
+    admin = Session(site, "platform_admin")
+    template = admin.send("/master/assets")["items"][0]["values"]
+    values = {**template, "tag": "QA-DRAFT", "name": "Independent equipment"}
+    values.pop("in_scope", None)
+    cursor = planner.send("/updates")["after"]
+
+    def create(resource, **fields):
+        return admin.send("/master/" + resource, {"values": fields}, 201)["id"]
+
+    def changed(parent):
+        nonlocal cursor
+        update = planner.send("/updates?after=" + cursor)
+        cursor = update["after"]
+        assert {"topic": "asset", "object_id": parent} in update["items"]
+
+    aid = create("assets", **values)
+    changed(aid)
+    kind = create("component_types", code="QA-FREE", name="Free component")
+    cid = create("components", name="Free", asset_id=aid, component_type_id=kind)
+    changed(aid)
+    signal_type = admin.send("/master/signal_types")["items"][0]["id"]
+    create("signals", component_id=cid, signal_type_id=signal_type, issue_group="primary")
+    changed(aid)
+    assert planner.send("/assets/" + aid)["components"][0]["id"] == cid
+    original = planner.send("/assets?tag=LV-07")["items"][0]["id"]
+    admin.send(
+        "/master/components",
+        {"values": {"asset_id": original, "component_type_id": kind, "name": "extra"}},
+        409,
+    )
+    planner.send("/feed/start", planner.command())
+    assert Bridge(site).tick()
+    process(site)
+    assert scalar(site, "SELECT expected FROM demo_batch") == 120
+    assert scalar(site, "SELECT received FROM demo_batch") == 118

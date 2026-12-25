@@ -507,3 +507,22 @@ def test_active_profile_pinning_unknown_context_and_reading_race(env, fleet):
     series = {s["code"]: s for s in client.get(HISTORY).json()["series"]}
     assert series["V"]["points"][-1]["expected_low"] == 1
     assert series["P"]["points"][-1]["expected_low"] is None
+
+
+def test_logical_context_values_do_not_collapse_into_numbers(env, fleet):
+    path, _ = fleet
+    client = signed(env, PLANNER)
+    assert ingest.matching_condition({"loaded": 1}, {"only_boolean": {"loaded": True}}) is None
+    assert ingest.matching_condition({"load": 1.0}, {"numeric": {"load": 1}}) == "numeric"
+    row = {**sample(), "context": {"state": "steady", "flags": [{"loaded": True}]}}
+    changed = {**row, "context": {"flags": [{"loaded": 1}], "state": "steady"}}
+    result = issue(client, "POST", READ, {"rows": [row, changed]}).json()
+    assert (result["accepted_count"], result["duplicates"], result["rejected_count"]) == (1, 0, 1)
+    assert "Review required" in result["problems"][0]["message"]
+    reordered = {**row, "context": {"flags": [{"loaded": True}], "state": "steady"}}
+    replay = issue(client, "POST", READ, {"rows": [changed, reordered]}).json()
+    assert (replay["accepted_count"], replay["duplicates"], replay["rejected_count"]) == (0, 1, 1)
+    assert (
+        json.loads(scalar(path, "SELECT context_json FROM pm_observation"))["flags"][0]["loaded"]
+        is True
+    )

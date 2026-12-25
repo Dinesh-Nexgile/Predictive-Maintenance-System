@@ -11,6 +11,7 @@ from aimi.core import commands, history
 from aimi.core.errors import Problem
 from aimi.core.identity import CREATE, EDIT, Cursor, Limit, _read, requires
 
+from . import runs
 from .assets_models import MasterCreate, MasterEdit, MasterPage, MasterRow
 from .equipment_api import routes, transact
 
@@ -116,7 +117,10 @@ def _frozen(c, resource, row):
     if resource == "components":
         return bool(
             c.exec_driver_sql(
-                """SELECT 1 FROM demo_profile WHERE type_id=?""", (row["component_type_id"],)
+                """SELECT 1 FROM demo_profile WHERE type_id=?
+                UNION ALL SELECT 1 FROM demo_run r, json_each(r.manifest_json,'$.components') component
+                WHERE json_extract(component.value,'$.asset_id')=? LIMIT 1""",
+                (row["component_type_id"], row["asset_id"]),
             ).first()
         )
     if resource == "signals":
@@ -259,6 +263,21 @@ def _validate(c, resource, values, supplied):
         raise Problem(409, "INVALID_TRANSITION", "Publish a new configuration revision.")
 
 
+def _parent(c, resource, key, values):
+    if resource == "assets":
+        return key, values["asset_group_id"]
+    if resource == "components":
+        aid = values["asset_id"]
+    elif resource == "signals":
+        aid = c.exec_driver_sql(
+            "SELECT asset_id FROM pm_component WHERE id=?", (values["component_id"],)
+        ).scalar_one()
+    else:
+        return None
+    group = c.exec_driver_sql("SELECT asset_group_id FROM pm_asset WHERE id=?", (aid,)).scalar_one()
+    return aid, group
+
+
 def _change(c, ctx, request, resource, body):
     target = table(resource)
     before = None
@@ -293,17 +312,9 @@ def _change(c, ctx, request, resource, body):
         raise Problem(
             422, "VALIDATION_FAILED", "Check uniqueness, references and allowed values."
         ) from None
-    group = key if resource == "groups" else combined.get("asset_group_id")
-    if resource in ("components", "signals"):
-        clause = (
-            "a.id=?"
-            if resource == "components"
-            else "a.id=(SELECT asset_id FROM pm_component WHERE id=?)"
-        )
-        group = c.exec_driver_sql(
-            "SELECT asset_group_id FROM pm_asset a WHERE " + clause,
-            (combined.get("asset_id") or combined["component_id"],),
-        ).scalar()
+    parent = _parent(c, resource, key, combined)
+    previous = _parent(c, resource, key, before["values"]) if before else None
+    group = parent[1] if parent else key if resource == "groups" else None
     history.record(
         c,
         ctx,
@@ -313,7 +324,15 @@ def _change(c, ctx, request, resource, body):
         group=group,
         before=before and before["values"],
         after=combined,
+        notify=parent is None,
     )
+    # Preserve the actual resource in the audit log. Operational screens
+    # subscribe to the affected asset, including edits to a child record.
+    if parent:
+        runs.notice(c, "asset", parent[0], [parent[1]])
+        if previous and previous != parent:
+            # Refresh the former scope without exposing the new parent or group.
+            runs.notice(c, "condition", previous[1], [previous[1]])
     return _row(c, resource, c.exec_driver_sql(get, (key,)).mappings().one())
 
 

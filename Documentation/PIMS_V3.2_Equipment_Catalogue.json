@@ -1,0 +1,1304 @@
+{
+  "plan": "3.2",
+  "data_origin": "synthetic",
+  "purpose": "Fictional offline demonstration. No real equipment parameters or operating limits.",
+  "defaults": {
+    "zone": "Asia/Kolkata",
+    "shift_local": "06:00",
+    "startup_hours": 1,
+    "usage_unit": "h",
+    "epsilon": 1e-06,
+    "lead_time_days": 1,
+    "required_post_service_samples": 5,
+    "crew_minutes_per_skill_day": 480,
+    "inspection_minutes": 60,
+    "ml_status": "pending",
+    "channel_freshness_min": 120,
+    "subsystem_freshness_min": 1440,
+    "required_trend_samples": 20,
+    "required_ml_samples": 72,
+    "ml_checkpoint_hours": 8
+  },
+  "journeys": {
+    "june": "L01",
+    "factory": "M01",
+    "air": "A04",
+    "marine": "N03"
+  },
+  "profiles": [
+    {
+      "code": "L01",
+      "revision": 1,
+      "domain": "land",
+      "examples": [
+        {
+          "tag": "LV-07",
+          "platform": "Logistics vehicle"
+        }
+      ],
+      "component": "Cooling pump",
+      "hours_per_day": 10,
+      "signals": [
+        {
+          "code": "V",
+          "name": "vibration",
+          "unit": "mm/s",
+          "slot": "primary",
+          "low": 1.0,
+          "high": 3.0,
+          "threshold": 7.0,
+          "direction": "above",
+          "required": true
+        },
+        {
+          "code": "P",
+          "name": "pressure",
+          "unit": "kPa",
+          "slot": "alternate",
+          "low": 180.0,
+          "high": 220.0,
+          "threshold": 120.0,
+          "direction": "below",
+          "required": true
+        },
+        {
+          "code": "T",
+          "name": "temperature",
+          "unit": "°C",
+          "slot": "context",
+          "low": 50.0,
+          "high": 70.0,
+          "threshold": 95.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Bearing wear",
+        "alternate_drift": "Seal loss"
+      },
+      "check": "Inspect bearing or seal",
+      "corrective_action": {
+        "name": "Replace pump",
+        "skill": "Mechanic",
+        "duration_min": 180,
+        "kit": "pump",
+        "quantity": 1
+      },
+      "verify": "V and P return to band"
+    },
+    {
+      "code": "L02",
+      "revision": 1,
+      "domain": "land",
+      "examples": [
+        {
+          "tag": "LV-03",
+          "platform": "Logistics vehicle"
+        }
+      ],
+      "component": "Radiator fan",
+      "hours_per_day": 10,
+      "signals": [
+        {
+          "code": "V",
+          "name": "vibration",
+          "unit": "mm/s",
+          "slot": "primary",
+          "low": 1.0,
+          "high": 2.0,
+          "threshold": 5.0,
+          "direction": "above",
+          "required": true
+        },
+        {
+          "code": "T",
+          "name": "temperature",
+          "unit": "°C",
+          "slot": "alternate",
+          "low": 40.0,
+          "high": 65.0,
+          "threshold": 85.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Imbalance",
+        "alternate_drift": "Thermal rise"
+      },
+      "check": "Inspect mount and airflow",
+      "corrective_action": {
+        "name": "Service fan",
+        "skill": "Mechanic",
+        "duration_min": 120,
+        "kit": "mount",
+        "quantity": 1
+      },
+      "verify": "Stable vibration under matched load"
+    },
+    {
+      "code": "L03",
+      "revision": 1,
+      "domain": "land",
+      "examples": [
+        {
+          "tag": "LT-01",
+          "platform": "T-90"
+        },
+        {
+          "tag": "LT-02",
+          "platform": "T-72"
+        }
+      ],
+      "component": "Engine condition demonstrator",
+      "hours_per_day": 8,
+      "signals": [
+        {
+          "code": "H",
+          "name": "heat",
+          "unit": "index",
+          "slot": "primary",
+          "low": 10.0,
+          "high": 20.0,
+          "threshold": 50.0,
+          "direction": "above",
+          "required": true
+        },
+        {
+          "code": "D",
+          "name": "deviation",
+          "unit": "index",
+          "slot": "alternate",
+          "low": 5.0,
+          "high": 15.0,
+          "threshold": 45.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Heat index rise",
+        "alternate_drift": "Irregular operation"
+      },
+      "check": "Review simulated trend and inspection note",
+      "corrective_action": {
+        "name": "Service demo module",
+        "skill": "Mechanic",
+        "duration_min": 240,
+        "kit": "engine",
+        "quantity": 1
+      },
+      "verify": "Both indices return to band"
+    },
+    {
+      "code": "L04",
+      "revision": 1,
+      "domain": "land",
+      "examples": [
+        {
+          "tag": "LB-01",
+          "platform": "BMP-2"
+        }
+      ],
+      "component": "Transmission demonstrator",
+      "hours_per_day": 8,
+      "signals": [
+        {
+          "code": "D",
+          "name": "deviation",
+          "unit": "index",
+          "slot": "primary",
+          "low": 5.0,
+          "high": 15.0,
+          "threshold": 45.0,
+          "direction": "above",
+          "required": true
+        },
+        {
+          "code": "H",
+          "name": "heat",
+          "unit": "index",
+          "slot": "alternate",
+          "low": 10.0,
+          "high": 20.0,
+          "threshold": 50.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Irregular drive",
+        "alternate_drift": "Heat index rise"
+      },
+      "check": "Review simulated drive trace",
+      "corrective_action": {
+        "name": "Service demo unit",
+        "skill": "Mechanic",
+        "duration_min": 240,
+        "kit": "drive",
+        "quantity": 1
+      },
+      "verify": "Drive index stable"
+    },
+    {
+      "code": "L05",
+      "revision": 1,
+      "domain": "land",
+      "examples": [
+        {
+          "tag": "LG-01",
+          "platform": "Artillery system"
+        }
+      ],
+      "component": "Barrel wear demonstrator",
+      "hours_per_day": 6,
+      "signals": [
+        {
+          "code": "W",
+          "name": "wear",
+          "unit": "index",
+          "slot": "primary",
+          "low": 5.0,
+          "high": 15.0,
+          "threshold": 55.0,
+          "direction": "above",
+          "required": true
+        },
+        {
+          "code": "D",
+          "name": "deviation",
+          "unit": "index",
+          "slot": "alternate",
+          "low": 5.0,
+          "high": 15.0,
+          "threshold": 45.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Wear index rise",
+        "alternate_drift": "Inspection drift"
+      },
+      "check": "Review fictional inspection record",
+      "corrective_action": {
+        "name": "Renew demo component",
+        "skill": "Inspector",
+        "duration_min": 180,
+        "kit": "inspection",
+        "quantity": 1
+      },
+      "verify": "Fresh epoch and baseline wear index"
+    },
+    {
+      "code": "M01",
+      "revision": 1,
+      "domain": "factory",
+      "examples": [
+        {
+          "tag": "M-01",
+          "platform": "CNC machine"
+        }
+      ],
+      "component": "Spindle bearing",
+      "hours_per_day": 12,
+      "signals": [
+        {
+          "code": "V",
+          "name": "vibration",
+          "unit": "mm/s",
+          "slot": "primary",
+          "low": 0.5,
+          "high": 2.0,
+          "threshold": 6.0,
+          "direction": "above",
+          "required": true
+        },
+        {
+          "code": "T",
+          "name": "temperature",
+          "unit": "°C",
+          "slot": "alternate",
+          "low": 30.0,
+          "high": 50.0,
+          "threshold": 75.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Bearing wear",
+        "alternate_drift": "Heat rise"
+      },
+      "check": "Inspect spindle and temperature history",
+      "corrective_action": {
+        "name": "Replace bearing",
+        "skill": "Fitter",
+        "duration_min": 240,
+        "kit": "bearing",
+        "quantity": 1
+      },
+      "verify": "New epoch and normal V"
+    },
+    {
+      "code": "M02",
+      "revision": 1,
+      "domain": "factory",
+      "examples": [
+        {
+          "tag": "M-02",
+          "platform": "Production drive"
+        }
+      ],
+      "component": "Motor",
+      "hours_per_day": 16,
+      "signals": [
+        {
+          "code": "I",
+          "name": "current",
+          "unit": "A",
+          "slot": "primary",
+          "low": 8.0,
+          "high": 12.0,
+          "threshold": 18.0,
+          "direction": "above",
+          "required": true
+        },
+        {
+          "code": "T",
+          "name": "temperature",
+          "unit": "°C",
+          "slot": "alternate",
+          "low": 40.0,
+          "high": 65.0,
+          "threshold": 90.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Excess load",
+        "alternate_drift": "Cooling issue"
+      },
+      "check": "Check load record",
+      "corrective_action": {
+        "name": "Service drive",
+        "skill": "Electrician",
+        "duration_min": 180,
+        "kit": "drive",
+        "quantity": 1
+      },
+      "verify": "Both channels normal"
+    },
+    {
+      "code": "M03",
+      "revision": 1,
+      "domain": "factory",
+      "examples": [
+        {
+          "tag": "M-03",
+          "platform": "Precision measurement station"
+        }
+      ],
+      "component": "Calibration reference",
+      "hours_per_day": 8,
+      "signals": [
+        {
+          "code": "D",
+          "name": "deviation",
+          "unit": "index",
+          "slot": "primary",
+          "low": 1.0,
+          "high": 5.0,
+          "threshold": 18.0,
+          "direction": "above",
+          "required": true
+        },
+        {
+          "code": "T",
+          "name": "temperature",
+          "unit": "°C",
+          "slot": "alternate",
+          "low": 18.0,
+          "high": 24.0,
+          "threshold": 35.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Reference drift",
+        "alternate_drift": "Thermal sensitivity"
+      },
+      "check": "Compare with fictional reference",
+      "corrective_action": {
+        "name": "Recalibrate station",
+        "skill": "Metrologist",
+        "duration_min": 120,
+        "kit": "reference",
+        "quantity": 1
+      },
+      "verify": "Post-check within reference band"
+    },
+    {
+      "code": "M04",
+      "revision": 1,
+      "domain": "factory",
+      "examples": [
+        {
+          "tag": "M-04",
+          "platform": "Quality-critical production line"
+        }
+      ],
+      "component": "Inspection head",
+      "hours_per_day": 12,
+      "signals": [
+        {
+          "code": "Q",
+          "name": "inspection error",
+          "unit": "index",
+          "slot": "primary",
+          "low": 1.0,
+          "high": 4.0,
+          "threshold": 14.0,
+          "direction": "above",
+          "required": true
+        },
+        {
+          "code": "D",
+          "name": "deviation",
+          "unit": "index",
+          "slot": "alternate",
+          "low": 5.0,
+          "high": 15.0,
+          "threshold": 45.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Inspection error",
+        "alternate_drift": "Reference drift"
+      },
+      "check": "Review mock inspection sample",
+      "corrective_action": {
+        "name": "Adjust inspection head",
+        "skill": "Inspector",
+        "duration_min": 180,
+        "kit": "optics",
+        "quantity": 1
+      },
+      "verify": "Accept new sample within band"
+    },
+    {
+      "code": "M05",
+      "revision": 1,
+      "domain": "factory",
+      "examples": [
+        {
+          "tag": "M-05",
+          "platform": "Process cooling line"
+        }
+      ],
+      "component": "Supply pump",
+      "hours_per_day": 16,
+      "signals": [
+        {
+          "code": "P",
+          "name": "pressure",
+          "unit": "kPa",
+          "slot": "primary",
+          "low": 180.0,
+          "high": 220.0,
+          "threshold": 120.0,
+          "direction": "below",
+          "required": true
+        },
+        {
+          "code": "V",
+          "name": "vibration",
+          "unit": "mm/s",
+          "slot": "alternate",
+          "low": 1.0,
+          "high": 3.0,
+          "threshold": 8.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Flow loss",
+        "alternate_drift": "Bearing wear"
+      },
+      "check": "Inspect simulated inlet",
+      "corrective_action": {
+        "name": "Service pump",
+        "skill": "Fitter",
+        "duration_min": 180,
+        "kit": "inlet",
+        "quantity": 1
+      },
+      "verify": "Stable pressure"
+    },
+    {
+      "code": "A01",
+      "revision": 1,
+      "domain": "air",
+      "examples": [
+        {
+          "tag": "A-01",
+          "platform": "Ground support cart"
+        }
+      ],
+      "component": "Auxiliary cooler",
+      "hours_per_day": 8,
+      "signals": [
+        {
+          "code": "T",
+          "name": "temperature",
+          "unit": "°C",
+          "slot": "primary",
+          "low": 20.0,
+          "high": 35.0,
+          "threshold": 55.0,
+          "direction": "above",
+          "required": true
+        },
+        {
+          "code": "P",
+          "name": "pressure",
+          "unit": "kPa",
+          "slot": "alternate",
+          "low": 140.0,
+          "high": 180.0,
+          "threshold": 90.0,
+          "direction": "below",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Cooling loss",
+        "alternate_drift": "Flow loss"
+      },
+      "check": "Inspect filter",
+      "corrective_action": {
+        "name": "Service cooler",
+        "skill": "Fitter",
+        "duration_min": 120,
+        "kit": "filter",
+        "quantity": 1
+      },
+      "verify": "T normal at matched load"
+    },
+    {
+      "code": "A02",
+      "revision": 1,
+      "domain": "air",
+      "examples": [
+        {
+          "tag": "A-02",
+          "platform": "Air support unit"
+        }
+      ],
+      "component": "Compressor",
+      "hours_per_day": 6,
+      "signals": [
+        {
+          "code": "P",
+          "name": "pressure",
+          "unit": "kPa",
+          "slot": "primary",
+          "low": 500.0,
+          "high": 600.0,
+          "threshold": 380.0,
+          "direction": "below",
+          "required": true
+        },
+        {
+          "code": "T",
+          "name": "temperature",
+          "unit": "°C",
+          "slot": "alternate",
+          "low": 45.0,
+          "high": 65.0,
+          "threshold": 90.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Leakage",
+        "alternate_drift": "Thermal rise"
+      },
+      "check": "Inspect seal and trend",
+      "corrective_action": {
+        "name": "Replace seal",
+        "skill": "Fitter",
+        "duration_min": 180,
+        "kit": "seal",
+        "quantity": 1
+      },
+      "verify": "Pressure recovers"
+    },
+    {
+      "code": "A03",
+      "revision": 1,
+      "domain": "air",
+      "examples": [
+        {
+          "tag": "A-03",
+          "platform": "Su-30MKI"
+        }
+      ],
+      "component": "Engine condition demonstrator",
+      "hours_per_day": 6,
+      "signals": [
+        {
+          "code": "H",
+          "name": "heat",
+          "unit": "index",
+          "slot": "primary",
+          "low": 10.0,
+          "high": 20.0,
+          "threshold": 50.0,
+          "direction": "above",
+          "required": true
+        },
+        {
+          "code": "D",
+          "name": "deviation",
+          "unit": "index",
+          "slot": "alternate",
+          "low": 5.0,
+          "high": 15.0,
+          "threshold": 45.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Heat index rise",
+        "alternate_drift": "Irregular operation"
+      },
+      "check": "Review synthetic engine summary",
+      "corrective_action": {
+        "name": "Service demo module",
+        "skill": "Fitter",
+        "duration_min": 240,
+        "kit": "engine",
+        "quantity": 1
+      },
+      "verify": "Indices stable in steady operation"
+    },
+    {
+      "code": "A04",
+      "revision": 1,
+      "domain": "air",
+      "examples": [
+        {
+          "tag": "A-04",
+          "platform": "Tejas LCA"
+        }
+      ],
+      "component": "Avionics mission-system demonstrator",
+      "hours_per_day": 8,
+      "signals": [
+        {
+          "code": "D",
+          "name": "deviation",
+          "unit": "index",
+          "slot": "primary",
+          "low": 5.0,
+          "high": 15.0,
+          "threshold": 45.0,
+          "direction": "above",
+          "required": true
+        },
+        {
+          "code": "H",
+          "name": "heat",
+          "unit": "index",
+          "slot": "alternate",
+          "low": 10.0,
+          "high": 20.0,
+          "threshold": 50.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Self-test drift",
+        "alternate_drift": "Thermal deviation"
+      },
+      "check": "Review fictional self-test record",
+      "corrective_action": {
+        "name": "Service demo electronics",
+        "skill": "Electrician",
+        "duration_min": 180,
+        "kit": "avionics",
+        "quantity": 1
+      },
+      "verify": "New self-test record and stable indices"
+    },
+    {
+      "code": "A05",
+      "revision": 1,
+      "domain": "air",
+      "examples": [
+        {
+          "tag": "A-05",
+          "platform": "Rotorcraft"
+        }
+      ],
+      "component": "Transmission demonstrator",
+      "hours_per_day": 6,
+      "signals": [
+        {
+          "code": "D",
+          "name": "deviation",
+          "unit": "index",
+          "slot": "primary",
+          "low": 5.0,
+          "high": 15.0,
+          "threshold": 45.0,
+          "direction": "above",
+          "required": true
+        },
+        {
+          "code": "H",
+          "name": "heat",
+          "unit": "index",
+          "slot": "alternate",
+          "low": 10.0,
+          "high": 20.0,
+          "threshold": 50.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Condition drift",
+        "alternate_drift": "Heat index rise"
+      },
+      "check": "Review synthetic inspection record",
+      "corrective_action": {
+        "name": "Service demo drive",
+        "skill": "Fitter",
+        "duration_min": 240,
+        "kit": "drive",
+        "quantity": 1
+      },
+      "verify": "Both indices stable"
+    },
+    {
+      "code": "N01",
+      "revision": 1,
+      "domain": "marine",
+      "examples": [
+        {
+          "tag": "N-01",
+          "platform": "Surface vessel"
+        }
+      ],
+      "component": "Auxiliary circulation pump",
+      "hours_per_day": 18,
+      "signals": [
+        {
+          "code": "P",
+          "name": "pressure",
+          "unit": "kPa",
+          "slot": "primary",
+          "low": 220.0,
+          "high": 260.0,
+          "threshold": 145.0,
+          "direction": "below",
+          "required": true
+        },
+        {
+          "code": "V",
+          "name": "vibration",
+          "unit": "mm/s",
+          "slot": "alternate",
+          "low": 1.0,
+          "high": 3.0,
+          "threshold": 8.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Flow restriction",
+        "alternate_drift": "Mount movement"
+      },
+      "check": "Review inlet and vibration",
+      "corrective_action": {
+        "name": "Service pump",
+        "skill": "Mechanic",
+        "duration_min": 240,
+        "kit": "inlet",
+        "quantity": 1
+      },
+      "verify": "Pressure restored and stable"
+    },
+    {
+      "code": "N02",
+      "revision": 1,
+      "domain": "marine",
+      "examples": [
+        {
+          "tag": "N-02",
+          "platform": "Subsurface vessel"
+        }
+      ],
+      "component": "Auxiliary generator",
+      "hours_per_day": 12,
+      "signals": [
+        {
+          "code": "T",
+          "name": "temperature",
+          "unit": "°C",
+          "slot": "primary",
+          "low": 55.0,
+          "high": 75.0,
+          "threshold": 100.0,
+          "direction": "above",
+          "required": true
+        },
+        {
+          "code": "I",
+          "name": "current",
+          "unit": "A",
+          "slot": "alternate",
+          "low": 25.0,
+          "high": 35.0,
+          "threshold": 48.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Cooling loss",
+        "alternate_drift": "Excess load"
+      },
+      "check": "Review coolant check",
+      "corrective_action": {
+        "name": "Service cooler",
+        "skill": "Electrician",
+        "duration_min": 300,
+        "kit": "cooler",
+        "quantity": 1
+      },
+      "verify": "T restored at matched load"
+    },
+    {
+      "code": "N03",
+      "revision": 1,
+      "domain": "marine",
+      "examples": [
+        {
+          "tag": "N-01",
+          "platform": "Surface vessel"
+        }
+      ],
+      "component": "Main propulsion demonstrator",
+      "hours_per_day": 18,
+      "signals": [
+        {
+          "code": "D",
+          "name": "deviation",
+          "unit": "index",
+          "slot": "primary",
+          "low": 5.0,
+          "high": 15.0,
+          "threshold": 45.0,
+          "direction": "above",
+          "required": true
+        },
+        {
+          "code": "H",
+          "name": "heat",
+          "unit": "index",
+          "slot": "alternate",
+          "low": 10.0,
+          "high": 20.0,
+          "threshold": 50.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Drive index drift",
+        "alternate_drift": "Thermal deviation"
+      },
+      "check": "Review mock inspection",
+      "corrective_action": {
+        "name": "Service demo drive",
+        "skill": "Mechanic",
+        "duration_min": 240,
+        "kit": "propulsion",
+        "quantity": 1
+      },
+      "verify": "Both indices normal"
+    },
+    {
+      "code": "N04",
+      "revision": 1,
+      "domain": "marine",
+      "examples": [
+        {
+          "tag": "N-03",
+          "platform": "Surface vessel"
+        }
+      ],
+      "component": "Gas turbine demonstrator",
+      "hours_per_day": 12,
+      "signals": [
+        {
+          "code": "H",
+          "name": "heat",
+          "unit": "index",
+          "slot": "primary",
+          "low": 10.0,
+          "high": 20.0,
+          "threshold": 50.0,
+          "direction": "above",
+          "required": true
+        },
+        {
+          "code": "D",
+          "name": "deviation",
+          "unit": "index",
+          "slot": "alternate",
+          "low": 5.0,
+          "high": 15.0,
+          "threshold": 45.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Heat index rise",
+        "alternate_drift": "Condition drift"
+      },
+      "check": "Review synthetic trend",
+      "corrective_action": {
+        "name": "Service demo turbine",
+        "skill": "Fitter",
+        "duration_min": 300,
+        "kit": "turbine",
+        "quantity": 1
+      },
+      "verify": "Stable indices after service"
+    },
+    {
+      "code": "N05",
+      "revision": 1,
+      "domain": "marine",
+      "examples": [
+        {
+          "tag": "N-02",
+          "platform": "Subsurface vessel"
+        }
+      ],
+      "component": "Combat-system availability demonstrator",
+      "hours_per_day": 12,
+      "signals": [
+        {
+          "code": "D",
+          "name": "deviation",
+          "unit": "index",
+          "slot": "primary",
+          "low": 5.0,
+          "high": 15.0,
+          "threshold": 45.0,
+          "direction": "above",
+          "required": true
+        },
+        {
+          "code": "H",
+          "name": "heat",
+          "unit": "index",
+          "slot": "alternate",
+          "low": 10.0,
+          "high": 20.0,
+          "threshold": 50.0,
+          "direction": "above",
+          "required": true
+        }
+      ],
+      "modes": {
+        "primary_drift": "Self-test drift",
+        "alternate_drift": "Thermal deviation"
+      },
+      "check": "Review mock availability check",
+      "corrective_action": {
+        "name": "Service demo electronics",
+        "skill": "Electrician",
+        "duration_min": 180,
+        "kit": "electronics",
+        "quantity": 1
+      },
+      "verify": "Self-test evidence and separate status record"
+    }
+  ],
+  "fixtures": {
+    "june": {
+      "parent_profiles": {
+        "LV-01": [
+          "L01",
+          "L02"
+        ],
+        "LV-02": [
+          "L01",
+          "L02"
+        ],
+        "LV-03": [
+          "L01",
+          "L02"
+        ],
+        "LV-04": [
+          "L01",
+          "L02"
+        ],
+        "LV-05": [
+          "L01",
+          "L02"
+        ],
+        "LV-06": [
+          "L01",
+          "L02"
+        ],
+        "LV-07": [
+          "L01",
+          "L02"
+        ],
+        "LV-08": [
+          "L01",
+          "L02"
+        ],
+        "LV-09": [
+          "L01",
+          "L02"
+        ],
+        "LV-10": [
+          "L01",
+          "L02"
+        ],
+        "LV-11": [
+          "L01",
+          "L02"
+        ],
+        "LV-12": [
+          "L01",
+          "L02"
+        ]
+      },
+      "distinct_parents": 12,
+      "hourly_slots": 60,
+      "example_journey": "L01"
+    },
+    "land-extra": {
+      "parent_profiles": {
+        "LT-01": [
+          "L03"
+        ],
+        "LT-02": [
+          "L03"
+        ],
+        "LB-01": [
+          "L04"
+        ],
+        "LG-01": [
+          "L05"
+        ]
+      },
+      "distinct_parents": 4,
+      "hourly_slots": 8,
+      "example_journey": null
+    },
+    "factory": {
+      "parent_profiles": {
+        "M-01": [
+          "M01"
+        ],
+        "M-02": [
+          "M02"
+        ],
+        "M-03": [
+          "M03"
+        ],
+        "M-04": [
+          "M04"
+        ],
+        "M-05": [
+          "M05"
+        ]
+      },
+      "distinct_parents": 5,
+      "hourly_slots": 10,
+      "example_journey": "M01"
+    },
+    "air": {
+      "parent_profiles": {
+        "A-01": [
+          "A01"
+        ],
+        "A-02": [
+          "A02"
+        ],
+        "A-03": [
+          "A03"
+        ],
+        "A-04": [
+          "A04"
+        ],
+        "A-05": [
+          "A05"
+        ]
+      },
+      "distinct_parents": 5,
+      "hourly_slots": 10,
+      "example_journey": "A04"
+    },
+    "marine": {
+      "parent_profiles": {
+        "N-01": [
+          "N01",
+          "N03"
+        ],
+        "N-02": [
+          "N02",
+          "N05"
+        ],
+        "N-03": [
+          "N04"
+        ]
+      },
+      "distinct_parents": 3,
+      "hourly_slots": 10,
+      "example_journey": "N03"
+    }
+  },
+  "contexts": {
+    "LT-02": {
+      "code": "high_altitude",
+      "offset_by_signal": {
+        "D": 2,
+        "H": 2
+      },
+      "applies_to": [
+        "low",
+        "high",
+        "threshold"
+      ]
+    }
+  },
+  "mock_site_assignments": {
+    "DPSU-A": [
+      "M-01",
+      "M-02"
+    ],
+    "DPSU-B": [
+      "M-03",
+      "M-04"
+    ],
+    "DPSU-C": [
+      "M-05"
+    ]
+  },
+  "profile_checks": {
+    "M03": [
+      "reference",
+      "pre_deviation",
+      "post_deviation",
+      "inspector"
+    ],
+    "M04": [
+      "sample_id",
+      "measured_Q",
+      "disposition"
+    ],
+    "A04": [
+      "subsystem_event_id",
+      "self_test_reference"
+    ],
+    "N05": [
+      "subsystem_event_id",
+      "self_test_reference"
+    ]
+  },
+  "groups": {
+    "FLEET-NORTH": {
+      "fixture": "june",
+      "tags": [
+        "LV-01",
+        "LV-02",
+        "LV-03",
+        "LV-04",
+        "LV-05",
+        "LV-06",
+        "LV-07",
+        "LV-08",
+        "LV-09",
+        "LV-10"
+      ],
+      "minimum": 8
+    },
+    "FLEET-SOUTH": {
+      "fixture": "june",
+      "tags": [
+        "LV-11",
+        "LV-12"
+      ],
+      "minimum": null
+    },
+    "LAND-EXTRA": {
+      "fixture": "land-extra",
+      "tags": [
+        "LT-01",
+        "LT-02",
+        "LB-01",
+        "LG-01"
+      ],
+      "minimum": null
+    },
+    "FACTORY": {
+      "fixture": "factory",
+      "tags": [
+        "M-01",
+        "M-02",
+        "M-03",
+        "M-04",
+        "M-05"
+      ],
+      "minimum": 4
+    },
+    "AIRCRAFT": {
+      "fixture": "air",
+      "tags": [
+        "A-03",
+        "A-04",
+        "A-05"
+      ],
+      "minimum": 2
+    },
+    "SUPPORT": {
+      "fixture": "air",
+      "tags": [
+        "A-01",
+        "A-02"
+      ],
+      "minimum": 1
+    },
+    "VESSELS": {
+      "fixture": "marine",
+      "tags": [
+        "N-01",
+        "N-02",
+        "N-03"
+      ],
+      "minimum": 2
+    }
+  }
+}

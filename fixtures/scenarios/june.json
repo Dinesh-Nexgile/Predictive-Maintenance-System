@@ -1,0 +1,7 @@
+{
+  "fixture": "june",
+  "writers": [
+    {"key": "LV-07:L01", "code": "S02", "offset_hours": 48, "days": 14, "severity": 1},
+    {"key": "LV-05:L01", "code": "S06", "offset_hours": -1440, "channels": ["T"]}
+  ]
+}

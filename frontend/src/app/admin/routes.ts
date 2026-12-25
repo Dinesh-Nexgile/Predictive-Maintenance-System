@@ -23,6 +23,6 @@ export const adminRoutes: Routes = [
     path: 'master-data',
     data: { title: 'Master data', permission: 'pm.master.manage' },
     canActivate: [signedIn],
-    loadComponent: () => import('../shared/slot').then((m) => m.SlotComponent),
+    loadComponent: () => import('./master-data').then((m) => m.MasterDataPageComponent),
   },
 ];

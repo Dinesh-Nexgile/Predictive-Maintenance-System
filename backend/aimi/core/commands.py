@@ -32,6 +32,7 @@ def execute(
     *,
     status: int = 200,
     run_id: str | None = None,
+    namespace_run_id: str | None = None,
     expected_version: int | None = None,
     permanent_lookup=None,
 ) -> dict:
@@ -48,6 +49,12 @@ def execute(
     if not user_id:
         raise Problem(401, "SESSION_EXPIRED")
     current = None
+    if namespace_run_id is not None and (
+        run_id is not None
+        or namespace_run_id
+        != conn.exec_driver_sql("SELECT id FROM demo_run WHERE singleton=1").scalar()
+    ):
+        raise Problem(409, "VERSION_CONFLICT")
     if run_id is not None:
         current = conn.exec_driver_sql("SELECT id, version FROM demo_run WHERE singleton=1").first()
         if (
@@ -61,7 +68,9 @@ def execute(
         raise Problem(422, "VALIDATION_FAILED")
     now = now_ms()
     if key:
-        namespace = digest([user_id, request.method, route, run_id or "bootstrap", key])
+        namespace = digest(
+            [user_id, request.method, route, run_id or namespace_run_id or "bootstrap", key]
+        )
         fingerprint = digest(
             [
                 payload_dict,

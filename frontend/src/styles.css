@@ -498,6 +498,44 @@ main:focus {
   overflow: auto;
   margin-top: 0.8rem;
 }
+.pm-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  column-gap: 1rem;
+}
+.pm-fields > *,
+.pm-fields select,
+.pm-fields input,
+.actions label {
+  min-width: 0;
+  max-width: 100%;
+}
+.pm-table {
+  min-width: 48rem;
+}
+.pm-table td,
+.pm-table th {
+  min-width: 6.5rem;
+}
+.pm-table td:has(app-time-pair) {
+  min-width: 12rem;
+}
+.pm-changed {
+  background: #e3f5f1;
+  transition: background-color 180ms ease;
+}
+summary {
+  padding: 0.65rem 0;
+  color: var(--teal);
+  font-weight: 600;
+  cursor: pointer;
+}
+app-asset-detail h2 {
+  margin: 1rem 0 0.7rem;
+}
+app-asset-detail .panel h2 {
+  margin-top: 0;
+}
 table {
   width: 100%;
   border-collapse: collapse;

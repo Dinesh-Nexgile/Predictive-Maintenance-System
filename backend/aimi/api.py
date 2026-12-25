@@ -2,6 +2,7 @@
 
 import json
 import secrets
+import threading
 import time
 from pathlib import Path
 from uuid import uuid4
@@ -18,6 +19,7 @@ from aimi.core.health import Health, inspect_health
 from aimi.core.wire import ProblemBody
 
 MAX_BYTES = 1_048_576
+READINGS = "/api/v1/pm/readings"
 
 
 def _unique_fields(pairs):
@@ -30,6 +32,11 @@ def _unique_fields(pairs):
 async def _validate_json(request: Request):
     """Run after the protected route's authentication and before any action."""
     if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
+        return
+    if (
+        request.url.path == READINGS
+        and request.headers.get("content-type", "").split(";")[0].strip().lower() == "text/csv"
+    ):
         return
     body = await request.body()
     if not body:
@@ -101,7 +108,14 @@ class LocalBoundary:
                 )
             await send(message)
 
+        state = scope["app"].state
+        admitted = False
         try:
+            with state.drain:
+                if state.resetting:
+                    raise Problem(503, "DEMO_RESETTING", retry_after=2)
+                state.active += 1
+                admitted = True
             if len(headers.getlist("host")) > 1:
                 raise Problem(400, "VALIDATION_FAILED")
             test = request.client and request.client.host == "testclient"
@@ -112,6 +126,8 @@ class LocalBoundary:
             ):
                 raise Problem(403, "PERMISSION_DENIED")
             if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+                reading = request.url.path == READINGS
+                limit = 5 * MAX_BYTES if reading else MAX_BYTES
                 if any(
                     len(headers.getlist(name)) > 1
                     for name in (
@@ -130,23 +146,20 @@ class LocalBoundary:
                 if length is not None:
                     if not length.isdecimal() or len(length) > 16:
                         raise Problem(400, "VALIDATION_FAILED")
-                    if int(length) > MAX_BYTES:
+                    if int(length) > limit:
                         raise Problem(413, "FILE_TOO_LARGE")
                 body = bytearray()
                 while True:
                     piece = await receive()
                     if piece["type"] == "http.disconnect":
                         return
-                    if len(body) + len(piece["body"]) > MAX_BYTES:
+                    if len(body) + len(piece["body"]) > limit:
                         raise Problem(413, "FILE_TOO_LARGE")
                     body.extend(piece["body"])
                     if not piece.get("more_body"):
                         break
-                if (
-                    body
-                    and headers.get("content-type", "").split(";")[0].strip().lower()
-                    != "application/json"
-                ):
+                media = headers.get("content-type", "").split(";")[0].strip().lower()
+                if body and media != "application/json" and not (reading and media == "text/csv"):
                     raise Problem(415, "FILE_TYPE_REJECTED")
                 consumed = False
 
@@ -166,6 +179,10 @@ class LocalBoundary:
             error = exc if isinstance(exc, Problem) else Problem(500, "INTERNAL_ERROR")
             await problem_response(request, error)(scope, receive, respond)
         finally:
+            if admitted:
+                with state.drain:
+                    state.active -= 1
+                    state.drain.notify_all()
             logs.event(
                 "request",
                 correlation_id=request.state.correlation_id,
@@ -177,8 +194,11 @@ class LocalBoundary:
 
 
 def create_app(path, static_dir=None):
-    from aimi.core.auth import MissingAccounts
+    from fastapi.security import APIKeyCookie
+
+    from aimi.core.auth import COOKIE, MissingAccounts
     from aimi.core.identity import router
+    from aimi.pm import assets, catalogue, ingest, ledger, master, reset, runs, updates
 
     root = Path(static_dir).resolve() if static_dir else None
     app = FastAPI(
@@ -190,6 +210,9 @@ def create_app(path, static_dir=None):
         dependencies=[Depends(_validate_json)],
     )
     app.state.db_path = Path(path)
+    app.state.drain = threading.Condition()
+    app.state.resetting = False
+    app.state.active = 0
     app.state.missing_accounts = MissingAccounts()
     app.add_middleware(LocalBoundary)
 
@@ -218,14 +241,20 @@ def create_app(path, static_dir=None):
     def health() -> Health:
         return inspect_health(app.state.db_path)
 
-    app.include_router(
-        router,
-        prefix="/api/v1",
-        responses={
-            code: {"model": ProblemBody, "description": "Application problem"}
-            for code in (400, 401, 403, 404, 409, 413, 415, 422, 429, 500, 503)
-        },
-    )
+    problems = {
+        code: {"model": ProblemBody, "description": "Application problem"}
+        for code in (400, 401, 403, 404, 409, 413, 415, 422, 429, 500, 503)
+    }
+    app.include_router(router, prefix="/api/v1", responses=problems)
+    for module in (master, assets, catalogue, ingest, runs, ledger, reset, updates):
+        dependencies = (
+            []
+            if module in (master, assets, catalogue, ingest)
+            else [Depends(APIKeyCookie(name=COOKIE, auto_error=False))]
+        )
+        app.include_router(
+            module.router, prefix="/api/v1/pm", responses=problems, dependencies=dependencies
+        )
 
     @app.get("/{asset:path}", include_in_schema=False)
     def site(asset: str, request: Request):

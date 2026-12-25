@@ -62,14 +62,14 @@ export class QuantityPipe implements PipeTransform {
 })
 export class SyntheticBannerComponent {}
 @Component({
-  selector: 'app-feed-control',
+  selector: 'app-clock',
   imports: [SiteDatePipe],
   template: `<div class="feed">
     <span>Synthetic time · {{ clock() ? (clock() | siteDate) : 'Not available · Asia/Kolkata' }}</span
     ><ng-content />
   </div>`,
 })
-export class FeedControlComponent {
+export class ClockComponent {
   readonly clock = input<string | null>(null);
 }
 export const labels = {
@@ -215,7 +215,7 @@ export class LoadState<T> {
 @Component({
   selector: 'app-load-state',
   imports: [SiteDatePipe, ProblemPanelComponent],
-  template: ` @if (state().loading()) {
+  template: ` @if (state().loading() && !state().data()) {
       <p role="status">Loading…</p>
     }
     @if (state().problem(); as problem) {

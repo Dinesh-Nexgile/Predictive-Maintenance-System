@@ -1,0 +1,11 @@
+{
+  "start_local": "2026-06-01T06:00:00+05:30",
+  "history_days": 60,
+  "repair": "LV-10",
+  "story_component": "LV-07:L01",
+  "importance": {"LV-07": 3},
+  "outage": {"tag":"LV-04","day":9,"hour":8,"duration_hours":4},
+  "windows": {"tag":"LV-07","days":[9,11,16],"hour":8,"duration_hours":4},
+  "high_load": "LV-03",
+  "silent": {"tag":"LV-05","profile":"L01","channel":"T"}
+}

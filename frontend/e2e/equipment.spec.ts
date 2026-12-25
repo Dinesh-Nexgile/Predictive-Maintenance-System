@@ -1,0 +1,199 @@
+import { randomUUID } from 'node:crypto';
+import { test, expect, signIn, layout, accessibility } from './fixture';
+
+test('leader searches June equipment, inspects evidence and returns with filters', async ({ page }) => {
+  const calls: string[] = [];
+  page.on('request', (r) => calls.push(new URL(r.url()).pathname));
+  await signIn(page, 'pm_leader');
+  await page.goto('/pm/models');
+  await expect(page.getByRole('main')).toBeVisible();
+  expect(calls.filter((url) => url.startsWith('/api/v1/pm/'))).toEqual([]);
+  await page.getByRole('link', { name: 'Equipment', exact: true }).press('Enter');
+  await expect(page.getByText('12 total')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Simulation' })).toContainText('Asia/Kolkata');
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Speed' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Master data' })).toHaveCount(0);
+  await layout(page);
+  await accessibility(page);
+  const tag = page.getByLabel('Asset tag');
+  await tag.fill('LV-05');
+  await page.getByText('Component and profile filters').press('Enter');
+  await page.getByLabel('Revision').fill('0');
+  await page.getByRole('button', { name: 'Search', exact: true }).press('Enter');
+  await expect(page.getByText(/Use a positive whole number/)).toBeVisible();
+  await page.getByLabel('Revision').fill('1');
+  await page.getByLabel('Profile', { exact: true }).fill('L01');
+  await tag.press('Enter');
+  await expect(page.getByText('1 total')).toBeVisible();
+  await page.getByRole('link', { name: 'LV-05' }).press('Enter');
+  await page.getByRole('button', { name: /L01/ }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'LV-05', exact: true })).toBeVisible();
+  const history = page.getByRole('region', { name: 'Signal readings' });
+  await expect(history).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Current evidence' })).toContainText(/missing|stale/i);
+  await expect(
+    page.getByRole('region', { name: 'Current evidence' }).getByRole('row', { name: /temperature/i }),
+  ).toContainText(/missing|stale/i);
+  await expect(page.locator('app-signal-history canvas').first()).toBeVisible();
+  await layout(page);
+  await accessibility(page);
+  await page.getByLabel('From', { exact: true }).fill('2026-06-01T06:00');
+  await page.getByLabel('To', { exact: true }).fill('2026-05-31T06:00');
+  await page.getByRole('button', { name: 'Show period' }).click();
+  await expect(page.getByText('From must be earlier than To.')).toBeVisible();
+  await page.getByRole('button', { name: 'Latest 24 hours' }).click();
+  await expect(history).toBeVisible();
+  await page.goBack();
+  await expect(tag).toHaveValue('LV-05');
+  await expect(page.getByLabel('Profile', { exact: true })).toHaveValue('L01');
+  await expect(page.getByText('1 total')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.getByText('12 total')).toBeVisible();
+  await page.goto('/admin/master-data');
+  await expect(page.getByRole('heading', { name: 'Access denied' })).toBeVisible();
+  expect(calls.some((url) => url.includes('/pm/master'))).toBe(false);
+});
+
+test('failed first load and failed refresh preserve only authorized equipment', async ({ page }) => {
+  await signIn(page, 'pm_reviewer');
+  const path = '**/api/v1/pm/assets';
+  await page.route(path, (r) => r.abort('failed'));
+  await page.getByRole('link', { name: 'Equipment', exact: true }).click();
+  await expect(page.getByText(/Cannot reach the local service/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'LV-05' })).toHaveCount(0);
+  await page.unroute(path);
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'LV-05' })).toBeVisible();
+  await page.route(path, (r) => r.abort('failed'));
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(page.getByText(/Showing previous data from/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'LV-05' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'LV-05' })).toHaveCount(0);
+});
+
+test('platform administrator edits isolated configuration and cancels a minimal reset', async ({ page }) => {
+  const calls: string[] = [];
+  page.on('request', (r) => calls.push(new URL(r.url()).pathname));
+  await signIn(page, 'platform_admin');
+  await page.getByRole('link', { name: 'Master data' }).press('Enter');
+  await expect(page.getByText('Protected').first()).toBeVisible();
+  await page.getByLabel('Resource').selectOption('fleets');
+  await page.getByRole('button', { name: 'New record' }).click();
+  await page.getByRole('button', { name: 'Save record' }).press('Enter');
+  await expect(page.getByText('Required.').first()).toBeVisible();
+  const code = 'UI-' + randomUUID().slice(0, 8);
+  await page.getByLabel(/^Code/).fill(code);
+  await page.getByLabel(/^Name/).fill('New fleet');
+  await page.getByRole('button', { name: 'Save record' }).press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(page.getByLabel(/^Name/)).toHaveValue('New fleet');
+  await page.getByRole('button', { name: 'Save record' }).press('Enter');
+  await page.getByRole('button', { name: 'Confirm record' }).click();
+  const edit = page.getByRole('button', { name: new RegExp('Edit ' + code) });
+  await edit.click();
+  await page.getByLabel(/^Name/).fill('Edited fleet');
+  await page.getByRole('button', { name: 'Save record' }).click();
+  await page.getByRole('button', { name: 'Confirm record' }).click();
+  await expect(page.getByText(/Record saved.*Edited fleet/)).toBeVisible();
+  await layout(page);
+  await accessibility(page);
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Check reset status' }).click();
+  await page.getByRole('button', { name: 'Reset demo' }).click();
+  await expect(page.getByRole('dialog')).toContainText('signs everyone out');
+  await page.getByRole('button', { name: 'Cancel', exact: true }).last().press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.goto('/pm/assets');
+  await expect(page.getByRole('heading', { name: 'Access denied' })).toBeVisible();
+  expect(
+    calls.filter(
+      (url) => url.startsWith('/api/v1/pm/') && !url.includes('/master/') && url !== '/api/v1/pm/feed',
+    ),
+  ).toEqual([]);
+});
+
+test('planner changes speed and story pauses, processes a batch with a draft open and pauses', async ({
+  page,
+}) => {
+  await signIn(page, 'pm_planner');
+  await page.getByRole('link', { name: 'Equipment', exact: true }).press('Enter');
+  const panel = page.getByRole('region', { name: 'Simulation' });
+  await expect(panel.getByText(/^paused$/i)).toBeVisible();
+  for (const n of [2, 4, 1]) {
+    const speed = panel.getByRole('button', { name: n + '×', exact: true });
+    if ((await speed.getAttribute('aria-pressed')) !== 'true') await speed.click();
+    await expect(speed).toHaveAttribute('aria-pressed', 'true');
+  }
+  const toggle = panel.getByRole('button', { name: /Pause at story steps/ });
+  const original = await toggle.getAttribute('aria-pressed');
+  await toggle.press('Enter');
+  await expect(toggle).not.toHaveAttribute('aria-pressed', original!);
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-pressed', original!);
+  await panel.getByText('Reset or switch fixture').press('Enter');
+  await panel.getByRole('button', { name: 'Reset demo' }).press('Enter');
+  await expect(page.getByRole('dialog')).toContainText('five most recent');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await layout(page);
+  const draft = page.getByLabel('Asset tag');
+  await draft.fill('unsubmitted text');
+  const clock = panel.locator('app-clock');
+  const initial = await clock.textContent();
+  const processed = page.waitForResponse(
+    async (r) =>
+      r.url().includes('/pm/updates?') &&
+      r.ok() &&
+      (await r.json()).items.some((item: { topic: string }) => item.topic === 'condition'),
+    { timeout: 35000 },
+  );
+  const visible = page.waitForResponse(
+    (r) => r.url().endsWith('/pm/assets') && r.request().headers()['x-background-refresh'] === '1',
+    { timeout: 40000 },
+  );
+  await panel.getByRole('button', { name: /^Start$|^Resume$/ }).click();
+  await Promise.all([processed, visible]);
+  await expect(clock).not.toHaveText(initial!);
+  await expect(draft).toHaveValue('unsubmitted text');
+  await panel.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect
+    .poll(
+      async () => {
+        if (await panel.getByText(/^paused$/i).isVisible()) return true;
+        if (
+          (await panel
+            .getByText(/The run changed/)
+            .first()
+            .isVisible()) &&
+          (await panel.getByRole('button', { name: 'Pause', exact: true }).isEnabled())
+        ) {
+          await panel.getByRole('button', { name: 'Pause', exact: true }).click();
+        }
+        return false;
+      },
+      { timeout: 25000 },
+    )
+    .toBe(true);
+  await expect(panel.getByText(/^paused$/i)).toBeVisible({ timeout: 25000 });
+  await expect(draft).toHaveValue('unsubmitted text');
+});
+
+test('confirmed reset discards sessions and scoped IDs', async ({ page }) => {
+  test.skip(
+    !process.env['AIMI_TEST_HOME'] || process.env['AIMI_TEST_RESET'] !== 'yes',
+    'Requires a disposable reset-enabled test home.',
+  );
+  await signIn(page, 'platform_admin');
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Check reset status' }).click();
+  await page.getByLabel('Fixture for reset').selectOption('june');
+  await page.getByRole('button', { name: 'Reset demo' }).click();
+  await expect(page.getByRole('dialog')).toContainText('june');
+  await page.getByRole('button', { name: 'Confirm reset' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible({ timeout: 60000 });
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+});

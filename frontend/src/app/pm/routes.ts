@@ -24,5 +24,10 @@ export const pmRoutes: Routes = [
   path,
   data: { title, permission },
   canActivate: [signedIn],
-  loadComponent: () => import('../shared/slot').then((m) => m.SlotComponent),
+  loadComponent:
+    path === 'assets'
+      ? () => import('./asset-list').then((m) => m.AssetListPageComponent)
+      : path === 'assets/:aid'
+        ? () => import('./asset-detail').then((m) => m.AssetDetailPageComponent)
+        : () => import('../shared/slot').then((m) => m.SlotComponent),
 }));

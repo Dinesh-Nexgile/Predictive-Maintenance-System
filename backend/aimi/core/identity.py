@@ -54,7 +54,15 @@ def login(body: Login, request: Request, response: Response) -> SessionView:
 
 
 def _check(request: Request, c: Connection, permission: str | None, *, touch=False):
-    user = auth.authenticate(c, request, allow_change=permission is None, touch=touch)
+    background = request.url.path == "/api/v1/pm/updates" or (
+        request.method == "GET" and request.headers.get("X-Background-Refresh") == "1"
+    )
+    user = auth.authenticate(
+        c,
+        request,
+        allow_change=permission is None and not request.url.path.startswith("/api/v1/pm/"),
+        touch=touch and not background,
+    )
     return user, permissions.require(c, user.user_id, permission) if permission else None
 
 

@@ -1,6 +1,5 @@
 """Serialize local maintenance and remember process identities across CLI invocations."""
 
-import hashlib
 import json
 import os
 import socket
@@ -18,9 +17,9 @@ SITE = Path(__file__).resolve().parents[3] / "frontend/dist/aimi/browser"
 
 def prepare(home: Path, seed_hook=None):
     from aimi.core import db
-    from aimi.core.clock import now_ms, parse_instant
     from aimi.core.identity import seed_accounts
     from aimi.core.permissions import seed_permissions
+    from aimi.pm import fixtures
 
     from .migrate import migrate, needs_refresh
 
@@ -34,12 +33,28 @@ def prepare(home: Path, seed_hook=None):
         migrate(path, seed_permissions=seed_permissions)
     with db.connect(path) as conn:
         existing = conn.exec_driver_sql("SELECT 1 FROM demo_run").first() is not None
+        platform = conn.exec_driver_sql("""SELECT id FROM demo_run WHERE fixture='june'
+            AND json_extract(manifest_json,'$.provider')='platform'
+            AND json_extract(manifest_json,'$.assets_loaded')=0
+            AND NOT EXISTS(SELECT 1 FROM pm_asset)
+            AND EXISTS(SELECT 1 FROM core_feed WHERE batch_no=0 AND state='paused')""").scalar()
         has_feed = conn.exec_driver_sql("SELECT 1 FROM core_feed").first() is not None
         refresh = prepared and needs_refresh(conn)
     if refresh or (has_feed and not existing):
         # Adopt a standalone feed and refresh permissions in one backed-up
         # transaction. Never introduce demo grants on a historical run.
         migrate(path, seed_permissions=seed_permissions, adopt_feed=True)
+    if platform:
+        from aimi.core.backup import backup
+
+        backup(path)
+
+        def upgrade(c):
+            c.exec_driver_sql("DELETE FROM core_feed")
+            c.exec_driver_sql("DELETE FROM demo_run")
+            fixtures.seed(c, "june", platform)
+
+        db.write(path, upgrade)
     if existing or has_feed:
         return
     seed_accounts(path, home / "demo-accounts.txt")
@@ -47,28 +62,7 @@ def prepare(home: Path, seed_hook=None):
         seed_hook(path)
         return
 
-    def paused(conn):
-        origin = parse_instant("2026-06-01T06:00:00+05:30")
-        # Only the starting clock and account groups belong to P0/P1.
-        manifest = json.dumps({"fixture": "june", "provider": "platform", "assets_loaded": False})
-        conn.exec_driver_sql(
-            "INSERT INTO demo_run(id,seed,fixture,manifest_json,script_digest,state,started_at) "
-            "VALUES(?,?,'june',?,?,'paused',?)",
-            (
-                str(uuid4()),
-                20260601,
-                manifest,
-                hashlib.sha256(manifest.encode()).hexdigest(),
-                now_ms(),
-            ),
-        )
-        conn.exec_driver_sql(
-            "INSERT INTO core_feed(id,scenario_code,scenario_seed,batch_from_at,batch_to_at) "
-            "VALUES(1,'S02',?,?,?)",
-            (20260601, origin, origin),
-        )
-
-    db.write(path, paused)
+    db.write(path, lambda c: fixtures.seed(c, "june", str(uuid4())))
 
 
 def read_state(home):

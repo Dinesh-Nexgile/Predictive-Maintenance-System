@@ -46,6 +46,12 @@ test('all seven roles see only their own actions and can reload a protected rout
       await expect(page.getByRole('link', { name: 'Audit trail' })).toHaveCount(
         role === 'security_auditor' ? 1 : 0,
       );
+      await expect(page.getByRole('link', { name: 'Master data' })).toHaveCount(
+        role === 'platform_admin' ? 1 : 0,
+      );
+      await expect(page.getByRole('link', { name: 'Equipment', exact: true })).toHaveCount(
+        role.startsWith('pm_') ? 1 : 0,
+      );
       await page.getByRole('navigation').getByRole('link', { name: 'Change password' }).click();
       await page.getByLabel('New password').fill('short');
       await page.getByRole('button', { name: 'Change password' }).click();

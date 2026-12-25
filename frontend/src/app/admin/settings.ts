@@ -5,6 +5,7 @@ import { Types } from '../core/session';
 import { FieldErrorComponent, LoadStateComponent, ProblemPanelComponent } from '../shared/display';
 import { decide } from '../shared/dialog';
 import { AdminPage } from './page';
+import { AdminResetComponent } from '../pm/feed';
 
 type Settings = Types['SettingView'];
 type Key = keyof Types['Urgency'];
@@ -32,7 +33,13 @@ const fields = groups.flatMap((g) => g.fields);
 
 @Component({
   selector: 'app-settings',
-  imports: [ReactiveFormsModule, LoadStateComponent, FieldErrorComponent, ProblemPanelComponent],
+  imports: [
+    ReactiveFormsModule,
+    LoadStateComponent,
+    FieldErrorComponent,
+    ProblemPanelComponent,
+    AdminResetComponent,
+  ],
   template: ` <p class="eyebrow">Administration</p>
     <div class="line">
       <h1>Settings</h1>
@@ -96,10 +103,7 @@ const fields = groups.flatMap((g) => g.fields);
         </div>
       </form>
       @if (session.can('pm.feed.reset')) {
-        <section class="panel">
-          <h2>Administrative reset</h2>
-          <p>Reset is unavailable until the fixture service is installed.</p>
-        </section>
+        <app-admin-reset />
       }
     }`,
 })

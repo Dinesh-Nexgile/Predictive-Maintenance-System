@@ -8,7 +8,7 @@ import {
 } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
-import { firstValueFrom, throwError, tap, filter, catchError } from 'rxjs';
+import { firstValueFrom, throwError, tap, filter, catchError, fromEvent, takeUntil } from 'rxjs';
 import type { paths } from './contract.generated';
 import { SessionStore, Types } from './session';
 
@@ -54,6 +54,7 @@ export class ProblemHandler {
 }
 const VERSION = new HttpContextToken<number | null>(() => null);
 const COMMAND = new HttpContextToken<string>(() => '');
+const BACKGROUND = new HttpContextToken<boolean>(() => false);
 export const clientHeaders: HttpInterceptorFn = (request, next) => {
   const session = inject(SessionStore);
   const epoch = session.epoch();
@@ -62,6 +63,7 @@ export const clientHeaders: HttpInterceptorFn = (request, next) => {
   if (!request.url.startsWith('/api/v1/') && request.url !== '/health')
     return throwError(() => Error('Only local API paths are allowed.'));
   const headers: Record<string, string> = { 'X-Correlation-ID': crypto.randomUUID() };
+  if (request.context.get(BACKGROUND)) headers['X-Background-Refresh'] = '1';
   const token = session.current()?.csrf_token;
   if (mutating && token && !authEntry) headers['X-CSRF-Token'] = token;
   const version = request.context.get(VERSION);
@@ -75,6 +77,7 @@ export const clientHeaders: HttpInterceptorFn = (request, next) => {
       if (
         event instanceof HttpResponse &&
         request.url.startsWith('/api/v1/') &&
+        !request.context.get(BACKGROUND) &&
         !authEntry &&
         session.current()
       )
@@ -102,7 +105,14 @@ export const clientHeaders: HttpInterceptorFn = (request, next) => {
 type Routes<M extends string> = {
   [P in keyof paths]: M extends keyof paths[P] ? (NonNullable<paths[P][M]> extends never ? never : P) : never;
 }[keyof paths];
-type Params = { version?: number; key?: string; id?: string; query?: Record<string, string> };
+type Params = {
+  version?: number;
+  key?: string;
+  id?: string;
+  query?: Record<string, string>;
+  background?: boolean;
+  signal?: AbortSignal;
+};
 type Result<T> = T extends { responses: infer R }
   ? R[keyof R & (200 | 201 | 202)] extends { content: { 'application/json': infer D } }
     ? D
@@ -117,8 +127,11 @@ export class ApiClient {
     const context = new HttpContext();
     if (params.version !== undefined) context.set(VERSION, params.version);
     if (params.key) context.set(COMMAND, params.key);
-    const path = route.replace(/\{(?:id|key)\}/g, () => encodeURIComponent(params.id ?? ''));
-    return firstValueFrom(this.http.request<T>(method, path, { params: params.query, context, body }));
+    if (params.background) context.set(BACKGROUND, true);
+    const path = route.replace(/\{(?:id|key|aid|cid|resource)\}/g, () => encodeURIComponent(params.id ?? ''));
+    params.signal?.throwIfAborted();
+    const call = this.http.request<T>(method, path, { params: params.query, context, body });
+    return firstValueFrom(params.signal ? call.pipe(takeUntil(fromEvent(params.signal, 'abort'))) : call);
   }
   get<P extends Routes<'get'>>(route: P, params: Params = {}) {
     return this.send<Result<paths[P]['get']>>('GET', route, params);

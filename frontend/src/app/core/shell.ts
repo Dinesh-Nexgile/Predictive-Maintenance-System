@@ -1,12 +1,12 @@
 import { Component, effect, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { SyntheticBannerComponent, FeedControlComponent } from '../shared/display';
+import { SyntheticBannerComponent, ClockComponent } from '../shared/display';
 import { SessionStore } from './session';
 import { AuthService, HealthStore } from './api';
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, SyntheticBannerComponent, FeedControlComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, SyntheticBannerComponent, ClockComponent],
   template: `
     <a href="#content" class="skip" (click)="$event.preventDefault(); content.focus()">Skip to content</a>
     <app-synthetic-banner />
@@ -24,7 +24,7 @@ import { AuthService, HealthStore } from './api';
                   [routerLink]="link.path"
                   routerLinkActive="current"
                   ariaCurrentWhenActive="page"
-                  [routerLinkActiveOptions]="{ exact: true }"
+                  [routerLinkActiveOptions]="{ exact: link.path !== '/pm/assets' }"
                 >
                   <svg
                     aria-hidden="true"
@@ -43,15 +43,16 @@ import { AuthService, HealthStore } from './api';
             }
           </nav>
           <section class="profile">
-            <strong>{{ me.display_name }}</strong
-            ><span>{{ me.username }}</span>
+            <strong>{{ me.display_name }}</strong><span>{{ me.username }}</span>
             <button type="button" class="outline" (click)="logout()">Sign out</button>
           </section>
         </aside>
         <div class="body">
           <header class="topline">
-            <span>Predictive maintenance</span
-            ><app-feed-control [clock]="health.status()?.synthetic_at ?? null" />
+            <span>Predictive maintenance</span>
+            @if (!router.lastSuccessfulNavigation()?.finalUrl?.toString()?.startsWith('/pm/assets')) {
+              <app-clock [clock]="health.status()?.synthetic_at ?? null" />
+            }
           </header>
           @if (session.phase() === 'expiring') {
             <div role="alert" class="warning">
@@ -72,10 +73,22 @@ export class ShellComponent {
   readonly session = inject(SessionStore);
   readonly auth = inject(AuthService);
   readonly health = inject(HealthStore);
-  private readonly router = inject(Router);
+  readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
   readonly links = [
     { path: '/account', label: 'My account', icon: 'M12 13a5 5 0 1 0 0-10a5 5 0 1 0 0 10M3 21q1-6 9-6t9 6' },
+    {
+      path: '/pm/assets',
+      label: 'Equipment',
+      permission: 'pm.asset.read',
+      icon: 'M4 3h16v18H4zM7 8h3l2-3 2 6 1-3h2M7 15h10m-10 3h6',
+    },
+    {
+      path: '/admin/master-data',
+      label: 'Master data',
+      permission: 'pm.master.manage',
+      icon: 'M3 6q9-6 18 0v12q-9 6-18 0zM3 6q9 6 18 0M3 12q9 6 18 0',
+    },
     {
       path: '/admin/users',
       label: 'Users & roles',

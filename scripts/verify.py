@@ -22,6 +22,7 @@ def main():
         "npm_config_offline": "true",
         "AIMI_TEST_HOME": str(ROOT / ".artifacts" / str(uuid4())),
         "AIMI_TEST_PORT": str(args.port),
+        "AIMI_TEST_RESET": "yes",  # Only this fresh, disposable UUID directory.
         "PLAYWRIGHT_JUNIT_OUTPUT_FILE": str(ROOT / ".artifacts/browser.xml"),
         "PLAYWRIGHT_JUNIT_INCLUDE_PROJECT_IN_TEST_NAME": "true",
     }

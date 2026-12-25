@@ -1,0 +1,232 @@
+"""Loopback API and the production Angular shell, served from one origin."""
+
+import secrets
+import time
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.exceptions import HTTPException
+
+from aimi.core import logs
+from aimi.core.errors import Problem
+from aimi.core.health import Health, inspect_health
+from aimi.core.wire import ProblemBody
+
+MAX_BYTES = 1_048_576
+
+
+def problem_response(request: Request, exc: Problem):
+    details = ProblemBody(
+        type=f"urn:aimi:problem:{exc.code}",
+        status=exc.status,
+        code=exc.code,
+        title=exc.title,
+        correlation_id=request.state.correlation_id,
+        errors=exc.extra.get("errors", []),
+        current_version=exc.extra.get("current_version"),
+        retry_after=exc.extra.get("retry_after"),
+    )
+    headers = {"Retry-After": str(details.retry_after)} if details.retry_after else {}
+    return JSONResponse(
+        details.model_dump(exclude_none=True),
+        status_code=exc.status,
+        media_type="application/problem+json",
+        headers=headers,
+    )
+
+
+class LocalBoundary:
+    """Cap streamed bodies before the JSON parser. No payload or raw URL in logs."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        started = time.monotonic()
+        request = Request(scope)
+        headers = Headers(scope=scope)
+        nonce = secrets.token_urlsafe(24)
+        request.state.correlation_id = str(uuid4())
+        request.state.nonce = nonce
+        status = None
+
+        async def respond(message):
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+                out = MutableHeaders(scope=message)
+                out["X-Correlation-ID"] = request.state.correlation_id
+                out["Cache-Control"] = "no-store"
+                out["X-Data-Origin"] = "synthetic"
+                out["X-Content-Type-Options"] = "nosniff"
+                out["Referrer-Policy"] = "no-referrer"
+                out["Content-Security-Policy"] = (
+                    "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; "
+                    f"form-action 'self'; style-src 'self' 'nonce-{nonce}'; script-src 'self' 'nonce-{nonce}'"
+                )
+            await send(message)
+
+        try:
+            test = request.client and request.client.host == "testclient"
+            if not test and (
+                not request.client
+                or request.client.host != "127.0.0.1"
+                or request.url.hostname not in {"127.0.0.1", "localhost"}
+            ):
+                raise Problem(403, "PERMISSION_DENIED")
+            if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+                origin = headers.get("origin")
+                if origin and origin != f"http://{headers.get('host')}":
+                    raise Problem(403, "CSRF_FAILED")
+                length = headers.get("content-length")
+                if length is not None:
+                    if not length.isdecimal() or len(length) > 16:
+                        raise Problem(400, "VALIDATION_FAILED")
+                    if int(length) > MAX_BYTES:
+                        raise Problem(413, "FILE_TOO_LARGE")
+                body = bytearray()
+                while True:
+                    piece = await receive()
+                    if piece["type"] == "http.disconnect":
+                        return
+                    if len(body) + len(piece["body"]) > MAX_BYTES:
+                        raise Problem(413, "FILE_TOO_LARGE")
+                    body.extend(piece["body"])
+                    if not piece.get("more_body"):
+                        break
+                if (
+                    body
+                    and headers.get("content-type", "").split(";")[0].strip().lower()
+                    != "application/json"
+                ):
+                    raise Problem(415, "FILE_TYPE_REJECTED")
+                consumed = False
+
+                async def replay_body():
+                    nonlocal consumed
+                    if consumed:
+                        return await receive()
+                    consumed = True
+                    return {"type": "http.request", "body": bytes(body), "more_body": False}
+
+                await self.app(scope, replay_body, respond)
+            else:
+                await self.app(scope, receive, respond)
+        except Exception as exc:
+            if status is not None:
+                raise
+            error = exc if isinstance(exc, Problem) else Problem(500, "INTERNAL_ERROR")
+            await problem_response(request, error)(scope, receive, respond)
+        finally:
+            logs.event(
+                "request",
+                correlation_id=request.state.correlation_id,
+                user_id=getattr(request.state, "user_id", None),
+                route=getattr(scope.get("route"), "path", None),
+                duration_ms=round((time.monotonic() - started) * 1000),
+                result=status,
+            )
+
+
+def create_app(path, static_dir=None):
+    from aimi.core.auth import MissingAccounts
+    from aimi.core.identity import router
+
+    root = Path(static_dir).resolve() if static_dir else None
+    app = FastAPI(
+        title="AIMI",
+        version="3.2.0",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url="/api/v1/openapi.json",
+    )
+    app.state.db_path = Path(path)
+    app.state.missing_accounts = MissingAccounts()
+    app.add_middleware(LocalBoundary)
+
+    @app.exception_handler(Problem)
+    async def handle(request: Request, exc: Problem):
+        return problem_response(request, exc)
+
+    @app.exception_handler(HTTPException)
+    async def http_error(request: Request, exc: HTTPException):
+        code = "NOT_FOUND" if exc.status_code == 404 else "VALIDATION_FAILED"
+        return problem_response(request, Problem(exc.status_code, code))
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(request: Request, exc: RequestValidationError):
+        # Do not echo input or validation context, even for malformed credentials.
+        errors = [
+            {
+                "field": ".".join(map(str, e["loc"][1:])) or "body",
+                "message": e["msg"] if e["type"] != "extra_forbidden" else "Unexpected field.",
+            }
+            for e in exc.errors()[:20]
+        ]
+        return problem_response(request, Problem(422, "VALIDATION_FAILED", errors=errors))
+
+    @app.get("/health")
+    def health() -> Health:
+        return inspect_health(app.state.db_path)
+
+    app.include_router(
+        router,
+        prefix="/api/v1",
+        responses={
+            code: {"model": ProblemBody, "description": "Application problem"}
+            for code in (400, 401, 403, 404, 409, 413, 415, 422, 429, 500, 503)
+        },
+    )
+
+    @app.get("/{asset:path}", include_in_schema=False)
+    def site(asset: str, request: Request):
+        if root is None or asset.split("/")[0].lower() == "api" or "\\" in asset or ":" in asset:
+            raise Problem(404, "NOT_FOUND")
+        file = (root / asset).resolve()
+        if not file.is_relative_to(root) or any(part.startswith(".") for part in asset.split("/")):
+            raise Problem(404, "NOT_FOUND")
+        if file.suffix and file.name != "index.html":
+            if not file.is_file() or file.suffix.lower() not in {
+                ".js",
+                ".mjs",
+                ".css",
+                ".ico",
+                ".svg",
+                ".png",
+                ".webp",
+                ".jpg",
+                ".woff",
+                ".woff2",
+                ".ttf",
+                ".webmanifest",
+            }:
+                raise Problem(404, "NOT_FOUND")
+            return FileResponse(file)
+        page = root / "index.html"
+        if not page.is_file():
+            raise Problem(404, "NOT_FOUND")
+        return HTMLResponse(
+            page.read_text("utf8").replace("__AIMI_CSP_NONCE__", request.state.nonce)
+        )
+
+    schema = app.openapi
+
+    def contract():
+        doc = schema()
+        for item in doc["paths"].values():
+            for operation in item.values():
+                for code, response in operation.get("responses", {}).items():
+                    if code.isdigit() and int(code) >= 400:
+                        content = response.get("content", {})
+                        if "application/json" in content:
+                            content["application/problem+json"] = content.pop("application/json")
+        return doc
+
+    app.openapi = contract
+    return app

@@ -1,0 +1,208 @@
+"""Serialize local maintenance and remember process identities across CLI invocations."""
+
+import hashlib
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+from http.client import HTTPConnection, HTTPException
+from pathlib import Path
+from uuid import uuid4
+
+import psutil
+
+SITE = Path(__file__).resolve().parents[3] / "frontend/dist/aimi/browser"
+
+
+def prepare(home: Path, seed_hook=None):
+    from aimi.core import db
+    from aimi.core.clock import now_ms, parse_instant
+    from aimi.core.identity import seed_accounts
+    from aimi.core.permissions import seed_permissions
+
+    from .migrate import migrate, needs_refresh
+
+    path = home / "aimi.db"
+    try:
+        db.initialize(path)
+    except ValueError as exc:
+        if str(exc) != "MIGRATION_REQUIRED":
+            raise
+        migrate(path, seed_permissions=seed_permissions)
+    with db.connect(path) as conn:
+        existing = conn.exec_driver_sql("SELECT 1 FROM demo_run").first() is not None
+        refresh = needs_refresh(conn) if existing else False
+    if existing:
+        if refresh:
+            migrate(path, seed_permissions=seed_permissions)
+        return
+    seed_accounts(path, home / "demo-accounts.txt")
+    if seed_hook:
+        seed_hook(path)
+        return
+
+    def paused(conn):
+        origin = parse_instant("2026-06-01T06:00:00+05:30")
+        # Only the starting clock and account groups belong to P0/P1.
+        manifest = json.dumps({"fixture": "june", "provider": "platform", "assets_loaded": False})
+        conn.exec_driver_sql(
+            "INSERT INTO demo_run(id,seed,fixture,manifest_json,script_digest,state,started_at) "
+            "VALUES(?,?,'june',?,?,'paused',?)",
+            (
+                str(uuid4()),
+                20260601,
+                manifest,
+                hashlib.sha256(manifest.encode()).hexdigest(),
+                now_ms(),
+            ),
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO core_feed(id,scenario_code,scenario_seed,batch_from_at,batch_to_at) "
+            "VALUES(1,'S02',?,?,?)",
+            (20260601, origin, origin),
+        )
+
+    db.write(path, paused)
+
+
+def read_state(home):
+    file = home / "processes.json"
+    return json.loads(file.read_text("utf8")) if file.is_file() else None
+
+
+def owned(state, *, include_interpreters=False):
+    if not state:
+        return []
+    children = []
+    for child in state["children"]:
+        # Windows venv python.exe can be a redirector. Keep the verified
+        # interpreter identity even if the redirector subsequently exits.
+        for entry in [child, *child.get("interpreters", [])]:
+            try:
+                p = psutil.Process(entry["pid"])
+                if (
+                    p.create_time() == entry["started"]
+                    and state["stop"] in p.cmdline()
+                    and child["module"] in p.cmdline()
+                ):
+                    children.append(p)
+                    if not include_interpreters:
+                        break
+            except psutil.NoSuchProcess:
+                continue
+    return children
+
+
+def save_state(home, state):
+    temp = home / "processes.next"
+    temp.write_text(json.dumps(state), encoding="utf8")
+    os.replace(temp, home / "processes.json")
+
+
+def stop(home):
+    state = read_state(home)
+    if not state:
+        return
+    signal = Path(state["stop"])
+    if signal.parent != home or not signal.name.endswith(".stop"):
+        raise ValueError("Invalid supervisor state")
+    signal.touch()
+    _, survivors = psutil.wait_procs(owned(state, include_interpreters=True), timeout=10)
+    for child in survivors:
+        if child.is_running():
+            child.terminate()
+    _, survivors = psutil.wait_procs(survivors, timeout=5)
+    if survivors:
+        raise RuntimeError("Services still draining")
+    (home / "processes.json").unlink(missing_ok=True)
+    signal.unlink(missing_ok=True)
+    for name in ("worker", "feed"):
+        (home / f"{name}.pulse").unlink(missing_ok=True)
+
+
+def ready(port):
+    conn = HTTPConnection("127.0.0.1", port, timeout=1)
+    try:
+        conn.request("GET", "/health")
+        reply = conn.getresponse()
+        data = json.load(reply)
+        if (
+            reply.status != 200
+            or data.get("db") != "ok"
+            or data.get("schema_version") != 3
+            or data.get("worker") != "ready"
+            or data.get("feed") not in ("paused", "ready")
+        ):
+            return False
+        conn.request("GET", "/")
+        page = conn.getresponse()
+        return page.status == 200 and b"<app-root" in page.read()
+    except HTTPException, OSError, ValueError:
+        return False
+    finally:
+        conn.close()
+
+
+def start(home: Path, port: int, started: float, site=SITE, seed_hook=None, timeout=60):
+    if owned(read_state(home)):
+        raise RuntimeError("Already active")
+    stop(home)
+    if not (site / "index.html").is_file() or not 1 <= port <= 65535:
+        raise ValueError("Check build and port")
+    with socket.socket() as probe:
+        if os.name == "nt":
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        probe.bind(("127.0.0.1", port))
+    prepare(home, seed_hook)
+    signal = home / f"{uuid4()}.stop"
+    state = {"stop": str(signal), "children": [], "port": port}
+    children = []
+    try:
+        for module, args in [
+            ("aimi.cli.server", [home, signal, port, site]),
+            ("aimi.worker", [home, signal]),
+            ("aimi.feed", [port, signal]),
+        ]:
+            child = subprocess.Popen(
+                [sys.executable, "-m", module, *map(str, args)],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                close_fds=True,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                start_new_session=os.name != "nt",
+            )
+            children.append(child)
+            state["children"].append(
+                {
+                    "pid": child.pid,
+                    "started": psutil.Process(child.pid).create_time(),
+                    "module": module,
+                }
+            )
+            save_state(home, state)
+        while time.perf_counter() - started < timeout:
+            if any(child.poll() is not None for child in children):
+                raise RuntimeError("Service failed")
+            if ready(port) and all(child.poll() is None for child in children):
+                for entry in state["children"]:
+                    entry["interpreters"] = [
+                        {"pid": p.pid, "started": p.create_time()}
+                        for p in psutil.Process(entry["pid"]).children()
+                        if str(signal) in p.cmdline() and entry["module"] in p.cmdline()
+                    ]
+                save_state(home, state)
+                return round((time.perf_counter() - started) * 1000)
+            time.sleep(0.2)
+        raise TimeoutError("Services unavailable")
+    except BaseException:
+        try:
+            stop(home)
+        finally:
+            for child in children:
+                if child.poll() is None:
+                    child.terminate()
+                    child.wait(timeout=5)
+        raise

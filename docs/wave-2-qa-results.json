@@ -1,0 +1,2047 @@
+{
+  "date": "2026-12-25",
+  "revision": "5959a9e5b1af19144e6d84dc3448d0f692d439bb",
+  "issues": [
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26
+  ],
+  "sqlite": "3.55.0",
+  "test_environment": "Local Windows x64, offline dependencies, network adapter enabled. Playwright Firefox, not ESR.",
+  "passed": {
+    "backend": 206,
+    "angular": 27,
+    "node": 2,
+    "browser": 54,
+    "total": 289
+  },
+  "new_cases": {
+    "python": [
+      "test_full_fixture_run_at_each_speed_with_reconnect[air-5-10]",
+      "test_full_fixture_run_at_each_speed_with_reconnect[factory-5-10]",
+      "test_full_fixture_run_at_each_speed_with_reconnect[june-12-60]",
+      "test_full_fixture_run_at_each_speed_with_reconnect[land-extra-4-8]",
+      "test_full_fixture_run_at_each_speed_with_reconnect[marine-3-10]",
+      "test_logical_context_values_do_not_collapse_into_numbers",
+      "test_master_edits_refresh_the_parent_without_modifying_frozen_run",
+      "test_shared_work_has_one_contiguous_outage_across_slices[0]",
+      "test_shared_work_has_one_contiguous_outage_across_slices[1]",
+      "test_shared_work_has_one_contiguous_outage_across_slices[2]",
+      "test_shared_work_status_is_staged_once_per_asset_transition"
+    ],
+    "angular": [],
+    "browser": [
+      "[chrome] administrator changes refresh an open planner list without submitting the draft",
+      "[edge] administrator changes refresh an open planner list without submitting the draft",
+      "[firefox] administrator changes refresh an open planner list without submitting the draft"
+    ]
+  },
+  "previous_cases_rechecked": {
+    "python": 195,
+    "angular": 27,
+    "browser": 51
+  },
+  "coverage": {
+    "covered_lines": 3903,
+    "num_statements": 4277,
+    "percent_covered": 88.83452734579765,
+    "percent_covered_display": "89",
+    "missing_lines": 374,
+    "excluded_lines": 0,
+    "percent_statements_covered": 91.25555295768062,
+    "percent_statements_covered_display": "91",
+    "num_branches": 1446,
+    "num_partial_branches": 193,
+    "covered_branches": 1181,
+    "missing_branches": 265,
+    "percent_branches_covered": 81.67358229598894,
+    "percent_branches_covered_display": "82"
+  },
+  "assessment": {
+    "covered_lines": 47,
+    "num_statements": 47,
+    "percent_covered": 100.0,
+    "percent_covered_display": "100",
+    "missing_lines": 0,
+    "excluded_lines": 0,
+    "percent_statements_covered": 100.0,
+    "percent_statements_covered_display": "100",
+    "num_branches": 20,
+    "num_partial_branches": 0,
+    "covered_branches": 20,
+    "missing_branches": 0,
+    "percent_branches_covered": 100.0,
+    "percent_branches_covered_display": "100"
+  },
+  "browser_versions": [
+    "159.0.4402.78",
+    "159.0.8154.113",
+    "162.0.1"
+  ],
+  "browser_home": {
+    "manifest_digest": "5a3417356c0fa9c66535823d22a97e8ad482f1d20f99192e80b35494a3a5715f",
+    "archives_verified": 3,
+    "distinct_run_ids": 4,
+    "state": "paused",
+    "rows": {
+      "pm_asset": 12,
+      "pm_component": 24,
+      "pm_component_signal": 60,
+      "pm_observation": 84960,
+      "pm_asset_state": 12,
+      "core_task": 0
+    },
+    "integrity_check": "ok",
+    "foreign_key_violations": 0,
+    "stopped": true
+  },
+  "startup_ms": [
+    20448,
+    9226,
+    20534
+  ],
+  "feed": {
+    "run_id": "91a9eb9d-bc44-48d7-911b-080f090b9640",
+    "startup_ms": 15576,
+    "reopen_ms": 4779,
+    "commits_60s": 20,
+    "samples": [
+      {
+        "seq": 1,
+        "seconds": 1.024
+      },
+      {
+        "seq": 2,
+        "seconds": 4.253
+      },
+      {
+        "seq": 3,
+        "seconds": 7.034
+      },
+      {
+        "seq": 4,
+        "seconds": 10.187
+      },
+      {
+        "seq": 5,
+        "seconds": 12.944
+      },
+      {
+        "seq": 6,
+        "seconds": 16.138
+      },
+      {
+        "seq": 7,
+        "seconds": 18.883
+      },
+      {
+        "seq": 8,
+        "seconds": 21.999
+      },
+      {
+        "seq": 9,
+        "seconds": 25.237
+      },
+      {
+        "seq": 10,
+        "seconds": 28.067
+      },
+      {
+        "seq": 11,
+        "seconds": 31.201
+      },
+      {
+        "seq": 12,
+        "seconds": 33.922
+      },
+      {
+        "seq": 13,
+        "seconds": 37.097
+      },
+      {
+        "seq": 14,
+        "seconds": 40.208
+      },
+      {
+        "seq": 15,
+        "seconds": 42.999
+      },
+      {
+        "seq": 16,
+        "seconds": 46.15
+      },
+      {
+        "seq": 17,
+        "seconds": 48.858
+      },
+      {
+        "seq": 18,
+        "seconds": 51.992
+      },
+      {
+        "seq": 19,
+        "seconds": 55.089
+      },
+      {
+        "seq": 20,
+        "seconds": 57.844
+      }
+    ],
+    "verified_batches_including_resume": 21,
+    "observations": 2478,
+    "explicit_gaps": 42,
+    "lost_feed_verified": true,
+    "paused_clock_verified": true,
+    "integrity_check": "ok",
+    "foreign_key_violations": 0
+  },
+  "simulation": {
+    "seed": 20260601,
+    "hours": 72,
+    "channels": 60,
+    "speeds": [
+      1,
+      2,
+      4
+    ],
+    "durations": [
+      7,
+      14,
+      30,
+      60,
+      90
+    ],
+    "severity": [
+      0.25,
+      0.5,
+      1,
+      2
+    ],
+    "split_comparisons": 42,
+    "crossings": 80,
+    "scenarios": {
+      "S01": {
+        "observations": 4320,
+        "gaps": 0,
+        "statuses": 0,
+        "digest": "5b9cca1e9ab0ef9b1acfa7f778460bfb768da4ffd43fad81efe31ffce03f36df"
+      },
+      "S02": {
+        "observations": 4320,
+        "gaps": 0,
+        "statuses": 0,
+        "digest": "53e341189d6f7bc685b9784175c53ddeb0911bb7043304703e2ccf31d66c33ae"
+      },
+      "S03": {
+        "observations": 4320,
+        "gaps": 0,
+        "statuses": 0,
+        "digest": "3a288732e292f08b3e3aaf4f067f1ccff305a29e15c9255ed0722084957d5a6a"
+      },
+      "S04": {
+        "observations": 4320,
+        "gaps": 0,
+        "statuses": 0,
+        "digest": "a6b69a3e7a4615df1369e2880aee0afee3209a261f6a9fef65b8ddeeea6fced3"
+      },
+      "S05": {
+        "observations": 4320,
+        "gaps": 0,
+        "statuses": 0,
+        "digest": "53e341189d6f7bc685b9784175c53ddeb0911bb7043304703e2ccf31d66c33ae"
+      },
+      "S06": {
+        "observations": 4248,
+        "gaps": 72,
+        "statuses": 0,
+        "digest": "6f8ab0e75433b6d1dd628314c0d3e3ecd35e102db7c085865c125d00c58adeec"
+      },
+      "S07": {
+        "observations": 4320,
+        "gaps": 0,
+        "statuses": 0,
+        "digest": "c66c3382c909e3994ed46babec641accdf42305b9b3267ad767bf8bd5180cf39"
+      },
+      "S08": {
+        "observations": 4320,
+        "gaps": 0,
+        "statuses": 0,
+        "digest": "80ffed990c46518290114ee58d25788419ad901b1ff2fb4fd2d4efbed67a3d04"
+      },
+      "S09": {
+        "observations": 4320,
+        "gaps": 0,
+        "statuses": 0,
+        "digest": "024d67008794cd7c47c129f0f2cd00ba549985b4d76a797d75db770fe65cb0ad"
+      },
+      "S10": {
+        "observations": 4320,
+        "gaps": 0,
+        "statuses": 2,
+        "digest": "2c4c190b3e69f18fca50800f243faefc200144ed7ac335b6628a711bdba101cd"
+      },
+      "S11": {
+        "observations": 4320,
+        "gaps": 0,
+        "statuses": 2,
+        "digest": "f0227ab7624b548522e807b0b3d9646ce7b6e38b514d44d5859ea2112d67a3d4"
+      },
+      "S12": {
+        "observations": 4320,
+        "gaps": 0,
+        "statuses": 0,
+        "digest": "53e341189d6f7bc685b9784175c53ddeb0911bb7043304703e2ccf31d66c33ae"
+      },
+      "S13": {
+        "observations": 4320,
+        "gaps": 0,
+        "statuses": 2,
+        "digest": "2c4c190b3e69f18fca50800f243faefc200144ed7ac335b6628a711bdba101cd"
+      },
+      "S14": {
+        "observations": 4296,
+        "gaps": 24,
+        "statuses": 0,
+        "digest": "966aa851cea6888f39ff1e39cdf3bb1414a31c8bc6084670ace1858ab26792a1"
+      }
+    }
+  },
+  "python": [
+    {
+      "suite": "test_architecture",
+      "test": "test_architecture",
+      "seconds": 0.389,
+      "status": "passed"
+    },
+    {
+      "suite": "test_architecture",
+      "test": "test_reject_banned_imports[core-from ..pm import x]",
+      "seconds": 0.004,
+      "status": "passed"
+    },
+    {
+      "suite": "test_architecture",
+      "test": "test_reject_banned_imports[core-from aimi import pm]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_architecture",
+      "test": "test_reject_banned_imports[feed-from aimi.core.db import connect]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_architecture",
+      "test": "test_reject_banned_imports[feed-import sqlite3 as sql]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_architecture",
+      "test": "test_reject_banned_imports[feed-from sqlalchemy import create_engine]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_assets",
+      "test": "test_scope_filters_and_point_queries",
+      "seconds": 3.519,
+      "status": "passed"
+    },
+    {
+      "suite": "test_assets",
+      "test": "test_auth_before_processing",
+      "seconds": 2.452,
+      "status": "passed"
+    },
+    {
+      "suite": "test_assets",
+      "test": "test_master_blackbox_reference_validation_replay_and_race",
+      "seconds": 2.36,
+      "status": "passed"
+    },
+    {
+      "suite": "test_assets",
+      "test": "test_import_quarantine_future_context_replay_and_availability",
+      "seconds": 1.889,
+      "status": "passed"
+    },
+    {
+      "suite": "test_assets",
+      "test": "test_csv_strictness_limits_and_nonfinite",
+      "seconds": 1.079,
+      "status": "passed"
+    },
+    {
+      "suite": "test_assets",
+      "test": "test_pm_f01_a1_history_sparse_dense_peak_events_and_cutoff",
+      "seconds": 2.169,
+      "status": "passed"
+    },
+    {
+      "suite": "test_assets",
+      "test": "test_reserved_interval_visibility_and_publication",
+      "seconds": 0.316,
+      "status": "passed"
+    },
+    {
+      "suite": "test_assets",
+      "test": "test_projection_rebuild_stale_adverse_last_known_age_and_epochs",
+      "seconds": 0.192,
+      "status": "passed"
+    },
+    {
+      "suite": "test_assets",
+      "test": "test_active_profile_pinning_unknown_context_and_reading_race",
+      "seconds": 0.863,
+      "status": "passed"
+    },
+    {
+      "suite": "test_assets",
+      "test": "test_logical_context_values_do_not_collapse_into_numbers",
+      "seconds": 0.765,
+      "status": "passed"
+    },
+    {
+      "suite": "test_catalogue",
+      "test": "test_portable_v32_catalogue_and_checksum",
+      "seconds": 0.059,
+      "status": "passed"
+    },
+    {
+      "suite": "test_catalogue",
+      "test": "test_cli_dry_run_without_database",
+      "seconds": 0.03,
+      "status": "passed"
+    },
+    {
+      "suite": "test_catalogue",
+      "test": "test_malformed_json[]",
+      "seconds": 0.008,
+      "status": "passed"
+    },
+    {
+      "suite": "test_catalogue",
+      "test": "test_malformed_json[\\xff]",
+      "seconds": 0.008,
+      "status": "passed"
+    },
+    {
+      "suite": "test_catalogue",
+      "test": "test_malformed_json[[]]",
+      "seconds": 0.006,
+      "status": "passed"
+    },
+    {
+      "suite": "test_catalogue",
+      "test": "test_malformed_json[{\"a\":null,\"a\":false}]",
+      "seconds": 0.021,
+      "status": "passed"
+    },
+    {
+      "suite": "test_catalogue",
+      "test": "test_malformed_json[{\"a\":NaN}]",
+      "seconds": 0.011,
+      "status": "passed"
+    },
+    {
+      "suite": "test_catalogue",
+      "test": "test_malformed_json[{\"a\":1e999}]",
+      "seconds": 0.023,
+      "status": "passed"
+    },
+    {
+      "suite": "test_catalogue",
+      "test": "test_reports_all_invalid_sections_without_mutation",
+      "seconds": 0.076,
+      "status": "passed"
+    },
+    {
+      "suite": "test_catalogue",
+      "test": "test_injected_resolver_and_atomic_rollback",
+      "seconds": 0.257,
+      "status": "passed"
+    },
+    {
+      "suite": "test_catalogue",
+      "test": "test_resolved_modes_evidence_and_inspections",
+      "seconds": 1.54,
+      "status": "passed"
+    },
+    {
+      "suite": "test_catalogue",
+      "test": "test_read_scope_and_security",
+      "seconds": 1.542,
+      "status": "passed"
+    },
+    {
+      "suite": "test_catalogue",
+      "test": "test_publication_replays_versions_and_concurrency",
+      "seconds": 1.635,
+      "status": "passed"
+    },
+    {
+      "suite": "test_condition",
+      "test": "test_specificity_and_cutoff",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_condition",
+      "test": "test_pm_f01_a2",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_condition",
+      "test": "test_driver_permutation_independence",
+      "seconds": 0.141,
+      "status": "passed"
+    },
+    {
+      "suite": "test_condition",
+      "test": "test_freshness_boundary",
+      "seconds": 0.133,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_openapi",
+      "seconds": 1.107,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_time_and_nullable_units",
+      "seconds": 0.006,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_utc_preserves_milliseconds",
+      "seconds": 0.096,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_bad_time[2026-06-01T12:00:00]",
+      "seconds": 0.002,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_bad_time[2026-06-01]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_bad_time[1780000000]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_bad_time[2026-06-01T12:00:00+00:66]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_error_and_binary_contract",
+      "seconds": 0.81,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_loopback_is_enforced_before_auth",
+      "seconds": 0.303,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_atomic_replay_and_run_fencing",
+      "seconds": 0.39,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_current_schema_and_session_settings",
+      "seconds": 0.279,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_rejects_loaded_library[version0]",
+      "seconds": 0.005,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_rejects_loaded_library[version1]",
+      "seconds": 0.006,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_rejects_loaded_library[version2]",
+      "seconds": 0.006,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_rejects_nonlocal[\\\\\\\\server\\\\drive\\\\aimi.db]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_rejects_nonlocal[//host/share]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_rejects_nonlocal[file:foo]",
+      "seconds": 0.002,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_rejects_nonlocal[:memory:]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_discard_partial_transaction",
+      "seconds": 0.206,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_concurrent_writers_and_bounded_busy",
+      "seconds": 0.812,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_all_table_constraints_and_immutable_rows",
+      "seconds": 0.379,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_classes_bounds_partial_indexes_and_transitions",
+      "seconds": 0.222,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_from_legacy_to_current_and_second_open",
+      "seconds": 1.286,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_v31_permission_upgrade_retires_old_grant_and_session",
+      "seconds": 0.955,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_invalid_triples_preserved_for_review",
+      "seconds": 0.491,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_bad_signature_and_mid_migration_sql_failure",
+      "seconds": 1.086,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_post_commit_reopen_failure_restores_pre_migration_file",
+      "seconds": 0.711,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_concurrent_backups_and_atomic_restore_failure",
+      "seconds": 2.055,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_online_wal_archive_and_restore",
+      "seconds": 0.937,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_retention_damage_and_full_disk",
+      "seconds": 2.032,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_archived_scope_uses_live_grants",
+      "seconds": 0.589,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_recovery",
+      "test": "test_unsealed_or_incomplete_archive_rejected[missing-null]",
+      "seconds": 0.367,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_recovery",
+      "test": "test_unsealed_or_incomplete_archive_rejected[number-type]",
+      "seconds": 0.39,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_recovery",
+      "test": "test_unsealed_or_incomplete_archive_rejected[sidecar]",
+      "seconds": 0.392,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_recovery",
+      "test": "test_unrecognized_database_cannot_rotate_good_copies",
+      "seconds": 1.275,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_recovery",
+      "test": "test_metadata_and_restored_clock_use_last_confirmed_period",
+      "seconds": 1.326,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_recovery",
+      "test": "test_changed_checkpoint_in_staged_restore_cannot_replace_live_file",
+      "seconds": 0.776,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_recovery",
+      "test": "test_failure_during_restore_preserves_selected_archive_and_retention",
+      "seconds": 1.681,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_recovery",
+      "test": "test_unknown_or_partial_signature_does_not_change_the_source[0]",
+      "seconds": 0.134,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_recovery",
+      "test": "test_unknown_or_partial_signature_does_not_change_the_source[2]",
+      "seconds": 0.142,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_recovery",
+      "test": "test_unknown_or_partial_signature_does_not_change_the_source[3]",
+      "seconds": 0.136,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_recovery",
+      "test": "test_unknown_or_partial_signature_does_not_change_the_source[99]",
+      "seconds": 0.129,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_recovery",
+      "test": "test_empty_unversioned_file_accepts_fresh_migration",
+      "seconds": 0.292,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_recovery",
+      "test": "test_unmarked_baseline_preserves_original_version_in_report",
+      "seconds": 0.631,
+      "status": "passed"
+    },
+    {
+      "suite": "test_demo",
+      "test": "test_busy_port_is_untouched",
+      "seconds": 0.014,
+      "status": "passed"
+    },
+    {
+      "suite": "test_demo",
+      "test": "test_launch_rollback_on_timeout",
+      "seconds": 16.449,
+      "status": "passed"
+    },
+    {
+      "suite": "test_demo",
+      "test": "test_cli_start_stop_reopen",
+      "seconds": 43.431,
+      "status": "passed"
+    },
+    {
+      "suite": "test_feed_transport",
+      "test": "test_reauthenticate_without_reusing_old_cookie_or_csrf",
+      "seconds": 0.062,
+      "status": "passed"
+    },
+    {
+      "suite": "test_feed_transport",
+      "test": "test_incomplete_service_credentials_and_bad_reservation_fail_closed",
+      "seconds": 0.014,
+      "status": "passed"
+    },
+    {
+      "suite": "test_fixtures",
+      "test": "test_june_bindings_readiness_resources_and_masks",
+      "seconds": 13.311,
+      "status": "passed"
+    },
+    {
+      "suite": "test_fixtures",
+      "test": "test_replay_uses_actual_signal_time_uniqueness",
+      "seconds": 10.549,
+      "status": "passed"
+    },
+    {
+      "suite": "test_fixtures",
+      "test": "test_tamper_detection_rolls_back",
+      "seconds": 0.108,
+      "status": "passed"
+    },
+    {
+      "suite": "test_fixtures",
+      "test": "test_isolated_alternate_bindings[land-extra-4-8]",
+      "seconds": 1.642,
+      "status": "passed"
+    },
+    {
+      "suite": "test_fixtures",
+      "test": "test_isolated_alternate_bindings[factory-5-10]",
+      "seconds": 2.163,
+      "status": "passed"
+    },
+    {
+      "suite": "test_fixtures",
+      "test": "test_isolated_alternate_bindings[air-5-10]",
+      "seconds": 1.857,
+      "status": "passed"
+    },
+    {
+      "suite": "test_fixtures",
+      "test": "test_isolated_alternate_bindings[marine-3-10]",
+      "seconds": 2.022,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_seed_repeat_admin_creation_and_hashes",
+      "seconds": 6.425,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_login_lockout_equivalent_failures_extension_and_csrf",
+      "seconds": 7.699,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_real_idle_absolute_boundaries_and_revocation_survive_restart",
+      "seconds": 1.614,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_create_user_password_required_and_revocation",
+      "seconds": 3.12,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_edit_disable_replay_and_groups",
+      "seconds": 2.126,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_every_protected_route_rejects_anonymous_and_unauthorized_before_parsing",
+      "seconds": 4.23,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_permission_seed_drift_retires_admin_feed_and_invalidates_only_affected_users",
+      "seconds": 1.197,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_grants_revoke_mixed_scopes_and_session_invalidation",
+      "seconds": 6.728,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_sql_scope_precedes_aggregate_filtered_history_and_snapshot_visibility",
+      "seconds": 3.139,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_settings_invalid_stale_replay_and_injected_audit_failure",
+      "seconds": 2.005,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_concurrent_admin_commands_have_one_effect[setting]",
+      "seconds": 1.009,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_concurrent_admin_commands_have_one_effect[user]",
+      "seconds": 1.279,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_concurrent_admin_commands_have_one_effect[grant]",
+      "seconds": 1.433,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_concurrent_admin_commands_have_one_effect[revoke]",
+      "seconds": 2.554,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_concurrent_admin_commands_have_one_effect[create]",
+      "seconds": 1.638,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_security_events_correlated_without_credentials",
+      "seconds": 2.081,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_technician_write_scope_requires_both_group_and_current_assignment",
+      "seconds": 0.885,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_qa_recover_seed_after_failed_publication",
+      "seconds": 5.517,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_qa_duplicate_csrf_header_is_ambiguous",
+      "seconds": 0.783,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_qa_grant_checks_stored_role_kind",
+      "seconds": 1.261,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_qa_wrong_permission_cannot_list_assets",
+      "seconds": 0.121,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_qa_keyset_pages_and_filters",
+      "seconds": 1.633,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_qa_role_audit_failure_preserves_sessions_and_allows_retry",
+      "seconds": 1.763,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_qa_same_key_account_race_has_one_identity_and_one_audit",
+      "seconds": 1.507,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_qa_legacy_migration_seeds_missing_settings_only_with_p1",
+      "seconds": 1.322,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_reject_unserializable_utc[0001-01-01T00:00:00+01:00]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_reject_unserializable_utc[9999-12-31T23:59:59-05:30]",
+      "seconds": 0.002,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_run_command_requires_uuid[ ]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_run_command_requires_uuid[demo]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_run_command_requires_uuid[00000000000000000000000000000000]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_ambiguous_body_or_headers_rejected_before_action[{\"n\":1,\"n\":2}-headers0]",
+      "seconds": 1.03,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_ambiguous_body_or_headers_rejected_before_action[{\"n\":NaN}-headers1]",
+      "seconds": 0.993,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_ambiguous_body_or_headers_rejected_before_action[{\"n\":1e1000}-headers2]",
+      "seconds": 0.896,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_ambiguous_body_or_headers_rejected_before_action[{\"n\":\"\\\\ud800\"}-headers3]",
+      "seconds": 0.828,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_ambiguous_body_or_headers_rejected_before_action[{}-headers4]",
+      "seconds": 0.145,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_ambiguous_body_or_headers_rejected_before_action[{}-headers5]",
+      "seconds": 0.183,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_ambiguous_body_or_headers_rejected_before_action[{}-headers6]",
+      "seconds": 0.222,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_ambiguous_body_or_headers_rejected_before_action[{}-headers7]",
+      "seconds": 1.395,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_protected_body_validation_follows_auth",
+      "seconds": 0.689,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_replay_preserves_committed_http_status",
+      "seconds": 0.897,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_late_stale_attempt_cannot_hide_new_success",
+      "seconds": 0.166,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_worker_rejects_modified_claim_input",
+      "seconds": 0.22,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_invalid_task_does_not_block_queue[running]",
+      "seconds": 0.266,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_invalid_task_does_not_block_queue[queued]",
+      "seconds": 0.271,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_partial_start_with_existing_feed_resumes_last_checkpoint",
+      "seconds": 0.82,
+      "status": "passed"
+    },
+    {
+      "suite": "test_platform_regressions",
+      "test": "test_partial_start_rollback_and_pending_review",
+      "seconds": 1.016,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_traceability_and_fixture",
+      "seconds": 0.025,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_skipped_or_missing_cannot_pass",
+      "seconds": 0.061,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_branch_threshold_per_module",
+      "seconds": 0.019,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_package_coverage_requires_every_source_file",
+      "seconds": 0.029,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_review_gate_checks_descriptive_test_names_and_all_variants",
+      "seconds": 0.002,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_review_cannot_pass_incomplete_evidence[failed]",
+      "seconds": 0.002,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_review_cannot_pass_incomplete_evidence[empty]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_review_cannot_pass_incomplete_evidence[duplicate]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_review_cannot_pass_incomplete_evidence[unreviewed]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_review_cannot_pass_incomplete_evidence[blank]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_review_cannot_pass_incomplete_evidence[false]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_review_cannot_pass_incomplete_evidence[same]",
+      "seconds": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_review_cannot_pass_incomplete_evidence[missing]",
+      "seconds": 0.002,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_property_oracle_detects_double_counting",
+      "seconds": 1.31,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_reference_crossings_and_observed_context_only",
+      "seconds": 0.015,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_direction_and_progress[0.25-7]",
+      "seconds": 0.004,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_direction_and_progress[0.25-14]",
+      "seconds": 0.011,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_direction_and_progress[0.25-30]",
+      "seconds": 0.012,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_direction_and_progress[0.25-60]",
+      "seconds": 0.021,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_direction_and_progress[0.25-90]",
+      "seconds": 0.005,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_direction_and_progress[1-7]",
+      "seconds": 0.016,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_direction_and_progress[1-14]",
+      "seconds": 0.008,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_direction_and_progress[1-30]",
+      "seconds": 0.004,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_direction_and_progress[1-60]",
+      "seconds": 0.008,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_direction_and_progress[1-90]",
+      "seconds": 0.002,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_direction_and_progress[2-7]",
+      "seconds": 0.004,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_direction_and_progress[2-14]",
+      "seconds": 0.003,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_direction_and_progress[2-30]",
+      "seconds": 0.003,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_direction_and_progress[2-60]",
+      "seconds": 0.004,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_direction_and_progress[2-90]",
+      "seconds": 0.005,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_shift_noise_bounds_and_canonical_resume",
+      "seconds": 0.234,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_writer_validation_and_implicit_channels",
+      "seconds": 0.03,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_distinct_pressure_and_bearing_with_lag",
+      "seconds": 0.005,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_disconnection_spike_bias_and_short_series",
+      "seconds": 0.06,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_stopped_writer_retains_state_until_next_start",
+      "seconds": 0.004,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_real_work_events_interrupted_shifts_and_no_cross_reset[S10-corrective]",
+      "seconds": 0.008,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_real_work_events_interrupted_shifts_and_no_cross_reset[S11-inspection]",
+      "seconds": 0.01,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_real_work_events_interrupted_shifts_and_no_cross_reset[S13-replacement]",
+      "seconds": 0.005,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_fragment_starts_and_usage_increment",
+      "seconds": 0.007,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_masks_preserve_underlying_wear_and_inspection_does_not_replace_writer",
+      "seconds": 0.007,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_shared_work_has_one_contiguous_outage_across_slices[0]",
+      "seconds": 0.01,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_shared_work_has_one_contiguous_outage_across_slices[1]",
+      "seconds": 0.007,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulation",
+      "test": "test_shared_work_has_one_contiguous_outage_across_slices[2]",
+      "seconds": 0.006,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_roles_control_replay_and_conflicting_writes",
+      "seconds": 27.117,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_scenario_overlap_future_and_terminal_fence",
+      "seconds": 5.742,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_scoped_poll_cursor_retention_and_no_background_touch",
+      "seconds": 5.424,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_story_holds_on_selected_first_alert_only_and_explicit_resume",
+      "seconds": 7.098,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_hourly_reconciliation_backpressure_and_pause[1]",
+      "seconds": 6.094,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_hourly_reconciliation_backpressure_and_pause[2]",
+      "seconds": 4.944,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_hourly_reconciliation_backpressure_and_pause[4]",
+      "seconds": 6.323,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_split_and_resume_reserved_batch_exactly_once",
+      "seconds": 8.904,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_expired_lease_is_reissued_without_skipping",
+      "seconds": 5.792,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_atomic_reset_replay_and_recovery",
+      "seconds": 34.308,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_process_exits_at_three_publication_boundaries",
+      "seconds": 22.004,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_status_is_private_until_matching_ack",
+      "seconds": 4.596,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_create_run_and_bootstrap_replay",
+      "seconds": 18.533,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_cli_archive_switch_and_rebuild_check",
+      "seconds": 17.946,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_full_fixture_run_at_each_speed_with_reconnect[june-12-60]",
+      "seconds": 8.16,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_full_fixture_run_at_each_speed_with_reconnect[land-extra-4-8]",
+      "seconds": 14.84,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_full_fixture_run_at_each_speed_with_reconnect[factory-5-10]",
+      "seconds": 10.933,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_full_fixture_run_at_each_speed_with_reconnect[air-5-10]",
+      "seconds": 15.815,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_full_fixture_run_at_each_speed_with_reconnect[marine-3-10]",
+      "seconds": 11.542,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_shared_work_status_is_staged_once_per_asset_transition",
+      "seconds": 3.667,
+      "status": "passed"
+    },
+    {
+      "suite": "test_simulator_api",
+      "test": "test_master_edits_refresh_the_parent_without_modifying_frozen_run",
+      "seconds": 3.617,
+      "status": "passed"
+    },
+    {
+      "suite": "test_worker",
+      "test": "test_expired_lease_and_crash",
+      "seconds": 0.32,
+      "status": "passed"
+    },
+    {
+      "suite": "test_worker",
+      "test": "test_worker_process_exit_releases_one_result",
+      "seconds": 2.598,
+      "status": "passed"
+    },
+    {
+      "suite": "test_worker",
+      "test": "test_active_dedupe_and_newer_checkpoint",
+      "seconds": 0.218,
+      "status": "passed"
+    },
+    {
+      "suite": "test_worker",
+      "test": "test_exhausted_lease_logged",
+      "seconds": 0.458,
+      "status": "passed"
+    },
+    {
+      "suite": "test_worker",
+      "test": "test_run_replacement_and_input_revision",
+      "seconds": 0.233,
+      "status": "passed"
+    },
+    {
+      "suite": "test_worker",
+      "test": "test_three_failures_and_expiry",
+      "seconds": 0.518,
+      "status": "passed"
+    },
+    {
+      "suite": "test_worker",
+      "test": "test_cleanup_and_invalid_run",
+      "seconds": 0.221,
+      "status": "passed"
+    }
+  ],
+  "angular": [
+    {
+      "suite": "src/app/core/shell.spec.ts",
+      "test": "Local shell > has no sample values before the first success and shows stale data only on transient loss",
+      "seconds": 1.1667842,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/core/shell.spec.ts",
+      "test": "Local shell > formats zero, missing money, local dates and signed durations",
+      "seconds": 0.2281423,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/core/shell.spec.ts",
+      "test": "Local shell > keeps a command key on retry and attaches version, correlation and CSRF",
+      "seconds": 0.0570936,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/core/shell.spec.ts",
+      "test": "Local shell > discards pending data and prompts sign-in on a CSRF failure",
+      "seconds": 0.1018122,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/core/shell.spec.ts",
+      "test": "Local shell > warns two minutes before expiry, and restores a draft only with matching user and access",
+      "seconds": 0.0049826,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/core/shell.spec.ts",
+      "test": "Local shell > shows the same login failure to unknown names and wrong passwords and explains lockout",
+      "seconds": 0.0681033,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/core/shell.spec.ts",
+      "test": "Local shell > keeps dirty settings and requires conflict review before writing a newer version",
+      "seconds": 0.0803229,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/core/shell.spec.ts",
+      "test": "Local shell > renders inline range errors when the same control becomes invalid",
+      "seconds": 0.072291,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/core/shell.spec.ts",
+      "test": "Local shell > preserves the authenticated session for an incorrect current password",
+      "seconds": 0.0067325,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/core/shell.spec.ts",
+      "test": "Local shell > guards every feature route, including metadata-only model access",
+      "seconds": 0.0072176,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/core/shell.spec.ts",
+      "test": "Local shell > does not keep admin data mounted when a refresh discovers changed access",
+      "seconds": 0.00427,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/core/shell.spec.ts",
+      "test": "Local shell > clears privileged controls and draft on logout even during an outage",
+      "seconds": 0.0048214,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/core/shell.spec.ts",
+      "test": "Local shell > restores neither a different user nor the same user with reduced scope",
+      "seconds": 0.0037497,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/core/shell.spec.ts",
+      "test": "Local shell > keeps unrelated account and settings drafts independent during reauthentication",
+      "seconds": 0.0031553,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/core/shell.spec.ts",
+      "test": "Local shell > drops previous data for non-transient server failures and stale responses",
+      "seconds": 0.003594,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/core/shell.spec.ts",
+      "test": "Local shell > retains server validation messages beside nested invalid fields",
+      "seconds": 0.0316753,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/pm/wave2.spec.ts",
+      "test": "Equipment and simulation > separates units, keeps observation time, leaves gaps and includes paired times in the table",
+      "seconds": 0.2367223,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/pm/wave2.spec.ts",
+      "test": "Equipment and simulation > reports the last known condition and names unsupported or missing inputs",
+      "seconds": 0.0910364,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/pm/wave2.spec.ts",
+      "test": "Equipment and simulation > aborts obsolete selections and ignores late signals even if the transport does not cancel",
+      "seconds": 0.0062263,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/pm/wave2.spec.ts",
+      "test": "Equipment and simulation > advances a cursor only after a successful scoped load, coalesces changes, marks drafts and catches up",
+      "seconds": 0.0280434,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/pm/wave2.spec.ts",
+      "test": "Equipment and simulation > does not poll for metadata-only users or send background reads that extend an idle session",
+      "seconds": 0.0131516,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/pm/wave2.spec.ts",
+      "test": "Equipment and simulation > polls every three seconds while visible and keeps the cursor across a transport failure",
+      "seconds": 0.0183075,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/pm/wave2.spec.ts",
+      "test": "Equipment and simulation > retains a filter draft on automatic updates, resets the cursor on search and cancels requests on route departure",
+      "seconds": 0.1882586,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/pm/wave2.spec.ts",
+      "test": "Equipment and simulation > warns at ten seconds only for running feeds and never shows whole-run controls to a partial planner",
+      "seconds": 0.0446962,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/pm/wave2.spec.ts",
+      "test": "Equipment and simulation > prevents double submits, preserves the server value while pending and refreshes a conflict",
+      "seconds": 0.0283717,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/pm/wave2.spec.ts",
+      "test": "Equipment and simulation > keeps the old fixture on interrupted reset and uses the same key only for identical retries",
+      "seconds": 0.0105985,
+      "status": "passed"
+    },
+    {
+      "suite": "src/app/pm/wave2.spec.ts",
+      "test": "Equipment and simulation > blocks edits to referenced rows and retains authorized administrative input on a version change",
+      "seconds": 0.0452669,
+      "status": "passed"
+    }
+  ],
+  "browser": [
+    {
+      "suite": "access.spec.ts",
+      "test": "[chrome] all seven roles see only their own actions and can reload a protected route",
+      "seconds": 19.585,
+      "status": "passed"
+    },
+    {
+      "suite": "access.spec.ts",
+      "test": "[chrome] idle warning, expiry, re-authentication, CSRF rejection and protected draft recovery",
+      "seconds": 4.049,
+      "status": "passed"
+    },
+    {
+      "suite": "access.spec.ts",
+      "test": "[chrome] must-change account, password reset and revoked credentials",
+      "seconds": 4.295,
+      "status": "passed"
+    },
+    {
+      "suite": "defensive.spec.ts",
+      "test": "[chrome] keyboard skip link targets the current editor without navigating away",
+      "seconds": 1.371,
+      "status": "passed"
+    },
+    {
+      "suite": "defensive.spec.ts",
+      "test": "[chrome] signing out in a second tab clears the original editor and draft",
+      "seconds": 3.432,
+      "status": "passed"
+    },
+    {
+      "suite": "defensive.spec.ts",
+      "test": "[chrome] unavailable logout clears the editor and protected data, including on Back",
+      "seconds": 2.317,
+      "status": "passed"
+    },
+    {
+      "suite": "defensive.spec.ts",
+      "test": "[chrome] narrow keyboard editor, invalid account inputs, conflict review, and cancellation",
+      "seconds": 2.483,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[chrome] leader searches June equipment, inspects evidence and returns with filters",
+      "seconds": 7.959,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[chrome] failed first load and failed refresh preserve only authorized equipment",
+      "seconds": 1.895,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[chrome] platform administrator edits isolated configuration and cancels a minimal reset",
+      "seconds": 4.04,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[chrome] planner changes speed and story pauses, processes a batch with a draft open and pauses",
+      "seconds": 8.14,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[chrome] administrator changes refresh an open planner list without submitting the draft",
+      "seconds": 8.616,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[chrome] confirmed reset discards sessions and scoped IDs",
+      "seconds": 15.066,
+      "status": "passed"
+    },
+    {
+      "suite": "transactions.spec.ts",
+      "test": "[chrome] a newer settings version requires review and an administrator grant revokes the old browser session",
+      "seconds": 3.749,
+      "status": "passed"
+    },
+    {
+      "suite": "workspace.spec.ts",
+      "test": "[chrome] sign-in, keyboard navigation, offline fonts, 200% reflow and authorization",
+      "seconds": 2.888,
+      "status": "passed"
+    },
+    {
+      "suite": "workspace.spec.ts",
+      "test": "[chrome] administrator edits settings, keeps invalid text, and auditor sees before and after",
+      "seconds": 5.863,
+      "status": "passed"
+    },
+    {
+      "suite": "workspace.spec.ts",
+      "test": "[chrome] create and edit a user, grant and revoke a scoped role, disable the account",
+      "seconds": 3.075,
+      "status": "passed"
+    },
+    {
+      "suite": "workspace.spec.ts",
+      "test": "[chrome] transient loss keeps previous data only after a successful refresh",
+      "seconds": 2.605,
+      "status": "passed"
+    },
+    {
+      "suite": "access.spec.ts",
+      "test": "[edge] all seven roles see only their own actions and can reload a protected route",
+      "seconds": 22.964,
+      "status": "passed"
+    },
+    {
+      "suite": "access.spec.ts",
+      "test": "[edge] idle warning, expiry, re-authentication, CSRF rejection and protected draft recovery",
+      "seconds": 6.333,
+      "status": "passed"
+    },
+    {
+      "suite": "access.spec.ts",
+      "test": "[edge] must-change account, password reset and revoked credentials",
+      "seconds": 4.331,
+      "status": "passed"
+    },
+    {
+      "suite": "defensive.spec.ts",
+      "test": "[edge] keyboard skip link targets the current editor without navigating away",
+      "seconds": 1.766,
+      "status": "passed"
+    },
+    {
+      "suite": "defensive.spec.ts",
+      "test": "[edge] signing out in a second tab clears the original editor and draft",
+      "seconds": 5.375,
+      "status": "passed"
+    },
+    {
+      "suite": "defensive.spec.ts",
+      "test": "[edge] unavailable logout clears the editor and protected data, including on Back",
+      "seconds": 3.926,
+      "status": "passed"
+    },
+    {
+      "suite": "defensive.spec.ts",
+      "test": "[edge] narrow keyboard editor, invalid account inputs, conflict review, and cancellation",
+      "seconds": 3.426,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[edge] leader searches June equipment, inspects evidence and returns with filters",
+      "seconds": 10.117,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[edge] failed first load and failed refresh preserve only authorized equipment",
+      "seconds": 1.822,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[edge] platform administrator edits isolated configuration and cancels a minimal reset",
+      "seconds": 4.929,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[edge] planner changes speed and story pauses, processes a batch with a draft open and pauses",
+      "seconds": 4.519,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[edge] administrator changes refresh an open planner list without submitting the draft",
+      "seconds": 7.869,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[edge] confirmed reset discards sessions and scoped IDs",
+      "seconds": 13.819,
+      "status": "passed"
+    },
+    {
+      "suite": "transactions.spec.ts",
+      "test": "[edge] a newer settings version requires review and an administrator grant revokes the old browser session",
+      "seconds": 3.874,
+      "status": "passed"
+    },
+    {
+      "suite": "workspace.spec.ts",
+      "test": "[edge] sign-in, keyboard navigation, offline fonts, 200% reflow and authorization",
+      "seconds": 2.9,
+      "status": "passed"
+    },
+    {
+      "suite": "workspace.spec.ts",
+      "test": "[edge] administrator edits settings, keeps invalid text, and auditor sees before and after",
+      "seconds": 5.451,
+      "status": "passed"
+    },
+    {
+      "suite": "workspace.spec.ts",
+      "test": "[edge] create and edit a user, grant and revoke a scoped role, disable the account",
+      "seconds": 3.211,
+      "status": "passed"
+    },
+    {
+      "suite": "workspace.spec.ts",
+      "test": "[edge] transient loss keeps previous data only after a successful refresh",
+      "seconds": 1.54,
+      "status": "passed"
+    },
+    {
+      "suite": "access.spec.ts",
+      "test": "[firefox] all seven roles see only their own actions and can reload a protected route",
+      "seconds": 33.575,
+      "status": "passed"
+    },
+    {
+      "suite": "access.spec.ts",
+      "test": "[firefox] idle warning, expiry, re-authentication, CSRF rejection and protected draft recovery",
+      "seconds": 7.11,
+      "status": "passed"
+    },
+    {
+      "suite": "access.spec.ts",
+      "test": "[firefox] must-change account, password reset and revoked credentials",
+      "seconds": 4.297,
+      "status": "passed"
+    },
+    {
+      "suite": "defensive.spec.ts",
+      "test": "[firefox] keyboard skip link targets the current editor without navigating away",
+      "seconds": 5.555,
+      "status": "passed"
+    },
+    {
+      "suite": "defensive.spec.ts",
+      "test": "[firefox] signing out in a second tab clears the original editor and draft",
+      "seconds": 5.303,
+      "status": "passed"
+    },
+    {
+      "suite": "defensive.spec.ts",
+      "test": "[firefox] unavailable logout clears the editor and protected data, including on Back",
+      "seconds": 3.014,
+      "status": "passed"
+    },
+    {
+      "suite": "defensive.spec.ts",
+      "test": "[firefox] narrow keyboard editor, invalid account inputs, conflict review, and cancellation",
+      "seconds": 5.449,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[firefox] leader searches June equipment, inspects evidence and returns with filters",
+      "seconds": 17.242,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[firefox] failed first load and failed refresh preserve only authorized equipment",
+      "seconds": 3.994,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[firefox] platform administrator edits isolated configuration and cancels a minimal reset",
+      "seconds": 6.384,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[firefox] planner changes speed and story pauses, processes a batch with a draft open and pauses",
+      "seconds": 6.212,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[firefox] administrator changes refresh an open planner list without submitting the draft",
+      "seconds": 9.203,
+      "status": "passed"
+    },
+    {
+      "suite": "equipment.spec.ts",
+      "test": "[firefox] confirmed reset discards sessions and scoped IDs",
+      "seconds": 16.794,
+      "status": "passed"
+    },
+    {
+      "suite": "transactions.spec.ts",
+      "test": "[firefox] a newer settings version requires review and an administrator grant revokes the old browser session",
+      "seconds": 8.017,
+      "status": "passed"
+    },
+    {
+      "suite": "workspace.spec.ts",
+      "test": "[firefox] sign-in, keyboard navigation, offline fonts, 200% reflow and authorization",
+      "seconds": 5.308,
+      "status": "passed"
+    },
+    {
+      "suite": "workspace.spec.ts",
+      "test": "[firefox] administrator edits settings, keeps invalid text, and auditor sees before and after",
+      "seconds": 7.832,
+      "status": "passed"
+    },
+    {
+      "suite": "workspace.spec.ts",
+      "test": "[firefox] create and edit a user, grant and revoke a scoped role, disable the account",
+      "seconds": 7.784,
+      "status": "passed"
+    },
+    {
+      "suite": "workspace.spec.ts",
+      "test": "[firefox] transient loss keeps previous data only after a successful refresh",
+      "seconds": 3.629,
+      "status": "passed"
+    }
+  ]
+}

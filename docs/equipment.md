@@ -50,13 +50,13 @@ same endpoint with `{"id":"<id>","values":{"name":"Main depot"}}` and an
 `If-Match` header containing the quoted current version. A stale version fails with
 409. Refresh before applying any changes. In-use and published configuration is
 protected. Publish a new catalogue revision for a frozen profile. Existing runs
-continue to use their pinned revision.
+continue to use their pinned revision. A fixture's parent and channel bindings are frozen for its run. Add separate master equipment for configuration work. Adding an extra component to a bound parent is rejected. Creating or editing an asset, component or signal refreshes the corresponding equipment views for users with access. A move between scopes also refreshes the former scope without sending it the new destination.
 
 ## Submit observations
 
 A planner or ingest service with `pm.reading.ingest` may send `POST /readings`
 as UTF-8 JSON or CSV. The maximum is 5 MiB and 5,000 rows. Do not send archives.
-JSON example for a private fixture with the appropriate signal ID and unit follows.
+JSON context is compared by field content, independent of object key order. Numbers and Boolean flags are distinct, including inside lists. A changed context at the same signal and observation time is a conflict for review. The following JSON example uses a private fixture with the appropriate signal ID and unit.
 
 ```json
 {

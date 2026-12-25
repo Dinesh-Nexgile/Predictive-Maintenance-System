@@ -236,7 +236,11 @@ export class PasswordPageComponent {
         <p>Worker · {{ health.worker }} &nbsp; Feed · {{ health.feed }}</p>
         <app-method-label
           [method]="
-            health.model_status === 'statistical_fallback' ? 'Statistical fallback' : health.model_status
+            health.model_status === 'statistical_fallback'
+              ? 'Statistical fallback'
+              : health.model_status === 'verified'
+                ? 'Verified bundle · eligibility varies by profile'
+                : 'Degraded bundle · statistical fallback'
           "
         />
       } @else if (failed()) {

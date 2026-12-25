@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -30,6 +30,8 @@ import {
 } from './assets';
 import { FeedControlComponent, FeedService } from './feed';
 import { SignalHistoryChartComponent } from './history';
+import { EquipmentEvidenceComponent } from './equipment-evidence';
+import { EvidencePeriod } from './forecast-service';
 import { PmUpdateService } from './updates';
 
 const offset = 330 * 60000;
@@ -62,6 +64,7 @@ function validDate(value: string) {
     EmptyStateComponent,
     FeedControlComponent,
     SignalHistoryChartComponent,
+    EquipmentEvidenceComponent,
     BasisLabelComponent,
     MethodLabelComponent,
   ],
@@ -106,6 +109,11 @@ function validDate(value: string) {
           <h2>{{ asset.name }}</h2>
           <app-condition-badge [item]="asset" />
         </div>
+        @if (asset.reassessment_status) {
+          <p class="warning" role="status">
+            {{ asset.reassessment_status }}. Showing the last completed assessment.
+          </p>
+        }
         <p>
           {{ asset.site.name }} · {{ asset.group.name }} · {{ asset.equipment_type.name }} ·
           {{ asset.asset_class }}
@@ -148,7 +156,7 @@ function validDate(value: string) {
           <section id="component-detail" class="panel">
             <div class="line">
               <h2>{{ part.name }}</h2>
-              <app-method-label [method]="part.method" />
+              <span>Remaining life · <app-method-label [method]="part.method" /></span>
             </div>
             <p>Assessed · {{ part.assessed_at | siteDate }}</p>
             <app-coverage-notice [item]="part" />
@@ -202,12 +210,18 @@ function validDate(value: string) {
                 </tbody>
               </table>
             </app-data-table>
-            <ng-content select="[anomalies]" />
-            <ng-content select="[forecasts]" />
-            <ng-content select="[modelExplanation]" />
           </section>
+          @for (active of [part]; track active.id) {
+            <app-equipment-evidence
+              [part]="active"
+              [assetId]="asset.id"
+              [groupId]="asset.group.id"
+              [label]="asset.tag"
+              (inspect)="showEvidence($event)"
+            />
+          }
           <section class="panel">
-            <h2>Observations</h2>
+            <h2 #observations tabindex="-1">Observations</h2>
             <p>Times use Asia/Kolkata. Leave the range blank for the latest 24 synthetic hours.</p>
             <form [formGroup]="range" (ngSubmit)="applyRange()">
               <div class="columns">
@@ -246,6 +260,8 @@ function validDate(value: string) {
   `,
 })
 export class AssetDetailPageComponent {
+  private readonly evidence = viewChild(EquipmentEvidenceComponent);
+  private readonly observations = viewChild<ElementRef<HTMLElement>>('observations');
   readonly result = new ScopedQuery<Asset>();
   readonly history = new ScopedQuery<Types['HistoryView']>();
   readonly updates = inject(PmUpdateService);
@@ -308,6 +324,8 @@ export class AssetDetailPageComponent {
       );
       this.history.clear();
     }
+    const evidence = this.evidence();
+    if (!background && evidence?.part().id === this.selected()) void evidence.refresh();
     return this.selected() ? this.loadHistory(background) : true;
   }
   select(id: string) {
@@ -335,5 +353,19 @@ export class AssetDetailPageComponent {
     const t = Date.parse(at);
     this.range.setValue({ from: localTime(t - 3600000), to: localTime(t + 3600000) });
     this.applyRange();
+  }
+  showEvidence(period: EvidencePeriod) {
+    const start = Date.parse(period.from),
+      end = Date.parse(period.to);
+    // History cutoffs are inclusive. Expand a single reading into a visible
+    // interval and include its millisecond precision in the actual query.
+    if (start === end) this.inspect(period.from);
+    else {
+      this.range.setValue({ from: localTime(start), to: localTime(Math.ceil(end / 1000) * 1000) });
+      this.period = { ...period };
+      this.history.clear();
+      void this.loadHistory();
+    }
+    this.observations()?.nativeElement.focus();
   }
 }

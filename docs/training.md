@@ -1,0 +1,142 @@
+# Offline qualification for the synthetic V3.2 profiles
+
+## Operator workflow
+
+Run from the repository root in the locked Windows virtual environment. Start once to provision the catalogue and local accounts, then stop the demo. Keep the working directory on a local disk under operator control. Allow several minutes for preparation and evaluation on a two-core machine.
+
+```powershell
+aimi model generate --home runtime --seed 731904
+aimi model train --home runtime --seed 731904
+aimi model evaluate --home runtime --seed 731904
+```
+
+Generation creates the cohort manifest and checkpoint arrays under `runtime/cohorts/731904`. Training validates the manifest, fits the three estimators, freezes the decision policy and then opens calibration. Evaluation verifies the candidate, computes a sealed report and registers each revision in the installed database. Administrator activation is a separate decision. A blocked revision remains on the statistical path. Startup never fits a model.
+
+Use the same directory for all three commands. Repeating evaluation verifies the stored report and outcome digest. If an interrupted evaluation left only its reservation, retry the identical candidate. A changed estimator or decision policy needs a new seed and independent parents across every affected profile. Keep the old record and investigate any mismatch before proceeding. Never supply untrusted Joblib files.
+
+## Cohorts and provenance
+
+The V3.2 catalogue has 20 profile types. For each, the generator assigns parents to partitions before it extracts windows. Four main partitions use normal, primary and alternate patterns in proportions 40%, 30%, 30%. It rotates integer remainders over 7, 14, 30, 60 and 90 days. The split is independent of model scores.
+
+| Partition | Per profile | Total | Histories per duration and profile |
+| --- | ---: | ---: | ---: |
+| Training | 240 | 4,800 | 48 |
+| Validation | 40 | 800 | 8 |
+| Calibration | 40 | 800 | 8 |
+| Test | 80 | 1,600 | 16 |
+| Stress | 40 | 800 | 8 |
+
+NumPy SeedSequence gives every parent separate equipment, noise, load, wear, stress and sampling streams. The generation guard rejects presentation tags and variants, the June seed 20260601, shared lineages and matching trajectory fingerprints. The fingerprints cover raw values through the first observed crossing or cutoff, including actual gaps. Only checkpoint arrays and reconstruction metadata are cached. A bounded profile/partition batch is the largest unit written at once.
+
+Each parent has at least 72 steady warm-up samples. The running-hour generator shares the feed's keyed noise, baseline, limits and progression arithmetic. Startup affects usage and observed crossings. Stopped time contributes no operating hours. Synthetic utilization, load phase, onset, ambient temperature, context and severity vary. The predeclared short-follow-up subset ends at about 44% of the intended progression. These histories remain in warning evaluation. They provide no regression or coverage truth.
+
+- `dataset.json` records version, parent, partition, lineage, role, duration, perturbation, observed follow-up, censoring, trajectory checksum, checkpoint offsets, sampled peak RSS, array size and preparation time. Timings and memory are excluded from the deterministic data checksum.
+- `candidate.json` in the cohort folder fixes the estimator fingerprints, features, reference values, selected cutoffs, alternatives, versions, seeds, support envelope and training membership counts before calibration.
+- `calibration.json` records per-profile counts, exclusions and one actual and predicted pair for each retained parent.
+- `evaluation.lock.json` binds one candidate and calibration digest to the independent cohort. `outcomes.jsonl` retains parent-level warning times, abstentions, forecast pairs, signed errors and classification counts. The tuple of parent, profile revision, epoch and usage identifies a checkpoint.
+- `report.json` contains aggregate, profile, driver, duration and separate stress results. Its `digest` hashes canonical JSON excluding that field. The serving registry separately pins the complete file.
+
+## Features and decisions
+
+Feature schema `v3.2-progress-42.1` uses 42 finite float64 values. Before computing anything, the live builder filters by observation and receipt time, epoch and revision, aligns the configured slots, rejects conflicting duplicates and requires increasing usage. A missing configured channel is ineligible. A two-slot type has no third slot and its dependent products are structural zeros. A gap over two usage hours invalidates a steady window. Operating-load and unit matching use the frozen profile, including the shifted high-altitude L03 values.
+
+Compute signed progress as (raw − matched center) / (limit − matched center). For each of primary, alternate and context, emit presence, latest, distance to one, then mean, population standard deviation and centered change per 100 operating hours over each of 5, 24 and 72 aligned samples. Add the three means of 24 pairwise products in primary/alternate, primary/context and alternate/context order. Finish with low/high load encoded 0/1, ambient temperature in °C and cumulative usage in hours. The data generator, live builder and matched-healthy perturbation replay call the same NumPy calculation. The estimator sees no IDs, latent progress, future events, seeds or partition labels.
+
+Require 20 comparable observations for a trend, 72 for ML and at least eight additional operating hours for each subsequent model boundary. Select at most twelve training windows per parent across early, middle and late thirds. Retain all validation, calibration, test and stress checkpoints. Fit one 100-tree IsolationForest on uncontaminated healthy windows, one 100-iteration log-loss classifier on normal and single-driver examples from 15% wear, and one 100-iteration absolute-error regressor on pre-crossing degradation with observed targets. Training uses one CPU thread with internal early stopping disabled. The class order comes from the fitted classifier.
+
+Validation minimizes healthy episode burden, then maximizes known-pattern recall and median lead. Three consecutive scores are needed for confirmation. A known label requires consistent directional evidence. Novelty also requires sustained statistical deviation or an outlying healthy-reference product on at least two of the last three boundaries. The independent statistical method remains available. Predictions outside the lifetime training envelope are withheld.
+
+Calibration uses the first supported confirmed known checkpoint before crossing per independent parent, with a minimum of ten retained parents per profile. Negative predictions are abstentions. No later checkpoint replaces a failed first one. For n residuals use the one-based order statistic ceil(0.8 × (n + 1)), with no interpolation. The interval is [max(0, point − q), point, point + q] in operating hours. A zero early bound requires timing review. An observed threshold crossing is a separate fact. Marginal coverage relies on exchangeable eligible parents and does not guarantee coverage at every update, duration, profile or distribution shift.
+
+Evaluation uses one-hour reservations and adds one operating hour before a warning becomes visible. Lead uses the first visible pre-crossing confirmation on parents warned by both methods. First-checkpoint, all-update and later-update results are separate. An eligible abstention counts as a miss in the tolerance fraction. Numeric error comparisons require matching forecasts at the same usage. The independent forecast uses SciPy's axis-batched 80% Theil–Sen fits and the same directional bounds and driver selection as the application. Empty comparisons and ties on strict improvement fail qualification.
+
+## Measured offline record
+
+Seed 731904 on Python 3.14.11, NumPy 2.5.5, SciPy 1.18.1 and scikit-learn 1.10.0 produced the following independent service-level results. These synthetic measurements do not establish field performance.
+
+An early reduced smoke test reused some L01 and L03 seed coordinates from this first run. The full candidate used only its own training and validation cohorts for fitting and threshold selection. Development samples now have separate parent IDs and random streams. The [Wave 3 verification record](wave-3.md) reports the repeat on a fully separate seed and the replay results.
+
+- Preparation took 73.28 seconds. Arrays occupied 91,027,470 bytes and sampled process RSS peaked at 122,204,160 bytes. The three fits took 7.91 seconds, separately from threshold selection, calibration and evaluation. Evaluation took 133.73 seconds in the shared test environment.
+- Training retained 19,941 healthy forest examples, 44,111 classifier examples and 26,845 regressor examples. The chosen classifier cutoff was 0.55 and forest cutoff 0.6303791053478308.
+- Of 800 calibration parents, 320 were healthy, 37 were censored and one produced an invalid negative prediction. The remaining 442 independent residuals gave order 355 and q = 61.48860002956263 hours. Every profile had at least 21 eligible parents.
+- The main comparison had 960 true positives, 22 false-positive parents and no false negatives. There were 36 combined warning episodes in 301,070 healthy hours, or 0.1196 per thousand hours. First paired median lead was 266.5 hours versus 259.5 for the formula. Across 884 observed fault crossings, 858 first estimates paired, 26 were unavailable, and 666 of the 858 ML intervals included the observation. Another 76 fault parents were censored.
+- The separate stress challenge confirmed one unknown among 200 joint cases, with 200 matched healthy controls. Filtered novelty had 30 false episodes versus 36 unfiltered over 446,966 healthy hours across main and stress. The minimal shared gate passed. **382 stress parents with unsupported patterns were classified as known.** This result limits confidence in unfamiliar-pattern handling.
+
+### Revision 1 outcomes
+
+Every row below passed recall, paired sample count, healthy exposure, duration, driver and median error checks. The reasons column lists the failed thresholds without rounding a boundary into a pass.
+
+| Profile | Outcome | Failed checks |
+| --- | --- | --- |
+| L01 | Blocked | Precision, false episodes, coverage below 75% |
+| L02 | Qualified | None |
+| L03 | Blocked | Lead, coverage above 90% |
+| L04 | Blocked | Lead |
+| L05 | Blocked | Lead, coverage above 90% |
+| M01 | Qualified | None |
+| M02 | Blocked | False episodes, coverage below 75% |
+| M03 | Blocked | Coverage above 90% |
+| M04 | Qualified | None |
+| M05 | Blocked | Coverage below 75% |
+| A01 | Blocked | False episodes |
+| A02 | Blocked | Coverage above 90% |
+| A03 | Blocked | Lead, coverage above 90% |
+| A04 | Blocked | Lead |
+| A05 | Blocked | Lead, coverage above 90% |
+| N01 | Blocked | Coverage below 75% |
+| N02 | Blocked | False episodes, coverage below 75% |
+| N03 | Blocked | Coverage below 75% |
+| N04 | Blocked | Lead, coverage below 75% |
+| N05 | Blocked | Coverage below 75% |
+
+| Reproducibility key | SHA-256 |
+| --- | --- |
+| Data | `4ea264af88cc023eec6f42473db8e902d56b5b8bf73211a3027e8834943f91b4` |
+| Candidate | `86a444f935706f8d1c7674e99ac14c51cd8fc6ab05bbead004f521d67df557b5` |
+| Outcomes | `715155a2f3710a35a5638c56b93b729e06321a41111357fc749d2853318e9c21` |
+| Report body | `758924706fc5a66aa5bb6c470441ba1ed066cb8ac9c83eb074b927d3cb3a2eca` |
+
+Run `python -m pytest -q backend/tests/test_ml_features.py backend/tests/test_ml_offline.py` for independent hand calculations, feed parity, reduced-cohort replay and refusal cases. Reduced cohorts always fail full release checks. The outcome file contains only synthetic histories and remains local to the offline operator.
+
+
+## Independent repeat after development isolation
+
+The second cohort used seed 731905 for all five partitions. The catalogue and feature contract stayed fixed. The frozen training procedure selected its policy using that cohort’s own validation parents. The calibration set contributed 443 usable histories with rank 356 and q = 65.7342 hours. All three shared gates passed. Unfamiliar patterns remain a limitation, as documented in the [verification record](wave-3.md).
+
+| Revision | Decision | Failed gates |
+| --- | --- | --- |
+| L01 | Blocked | Precision, false episodes |
+| L02 | Qualified | None |
+| L03 | Blocked | Lead |
+| L04 | Blocked | Lead, coverage above 90% |
+| L05 | Blocked | Lead, coverage above 90% |
+| M01 | Blocked | Lead |
+| M02 | Blocked | False episodes, coverage below 75% |
+| M03 | Qualified | None |
+| M04 | Blocked | Lead |
+| M05 | Blocked | Coverage below 75% |
+| A01 | Blocked | False episodes |
+| A02 | Qualified | None |
+| A03 | Blocked | Lead, coverage above 90% |
+| A04 | Blocked | Lead, coverage above 90% |
+| A05 | Blocked | Lead, coverage above 90% |
+| N01 | Blocked | Coverage below 75% |
+| N02 | Blocked | False episodes |
+| N03 | Blocked | Coverage below 75% |
+| N04 | Blocked | Lead |
+| N05 | Blocked | Lead |
+
+| Profile | Matched forecasts | Median lead, model / formula (h) | Median absolute error, model / formula (h) | Coverage |
+| --- | ---: | ---: | ---: | ---: |
+| A02 | 42 | 136 / 130 | 8.50 / 1,137.87 | 88.10% |
+| L02 | 43 | 220.5 / 214 | 17.40 / 844.06 | 79.07% |
+| M03 | 43 | 186 / 185 | 9.68 / 906.69 | 88.37% |
+
+All three had 100% measured precision and recall with zero false episodes in their individual synthetic test partitions. The one-hour lead difference on M03 illustrates how a passing comparison can depend on the sample.
+
+| Reproducibility key | SHA-256 |
+| --- | --- |
+| Data | `e01be5b0305899d54d5504b5bf11601cf80bf9b4caadf1016631251a440179bf` |
+| Candidate | `b19eeb7d4a5bd56d1cd55ed28690df185ada6def38d59aea3c812423b49439a8` |
+| Report body | `d52db379220774f44463640b4e511f036aa8539a72e339c041c4fb3c55f00a38` |
+| Complete report file | `4cadd045cc1173d78c39334808d4aa632d506d18fcde9ac6139d7ee70abced1e` |

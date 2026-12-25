@@ -6,8 +6,10 @@ test('leader searches June equipment, inspects evidence and returns with filters
   page.on('request', (r) => calls.push(new URL(r.url()).pathname));
   await signIn(page, 'pm_leader');
   await page.goto('/pm/models');
-  await expect(page.getByRole('main')).toBeVisible();
-  expect(calls.filter((url) => url.startsWith('/api/v1/pm/'))).toEqual([]);
+  await expect(page.getByRole('heading', { name: 'Models', exact: true })).toBeVisible();
+  expect(
+    calls.filter((url) => url.startsWith('/api/v1/pm/') && !url.startsWith('/api/v1/pm/models')),
+  ).toEqual([]);
   await page.getByRole('link', { name: 'Equipment', exact: true }).press('Enter');
   await expect(page.getByText('12 total')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Simulation' })).toContainText('Asia/Kolkata');

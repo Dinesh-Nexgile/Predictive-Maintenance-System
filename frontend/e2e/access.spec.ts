@@ -49,6 +49,9 @@ test('all seven roles see only their own actions and can reload a protected rout
       await expect(page.getByRole('link', { name: 'Master data' })).toHaveCount(
         role === 'platform_admin' ? 1 : 0,
       );
+      await expect(page.getByRole('link', { name: 'Models' })).toHaveCount(
+        role.startsWith('pm_') || role === 'platform_admin' ? 1 : 0,
+      );
       await expect(page.getByRole('link', { name: 'Equipment', exact: true })).toHaveCount(
         role.startsWith('pm_') ? 1 : 0,
       );

@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import {test,expect,signIn,layout,accessibility} from './fixture';
+import { test, expect, signIn, layout, accessibility } from './fixture';
 
 test('sign-in, keyboard navigation, offline fonts, 200% reflow and authorization', async ({ page }) => {
   const calls: string[] = [];
   page.on('request', (r) => calls.push(new URL(r.url()).pathname));
   await signIn(page, 'platform_admin');
-  await expect(page.getByText('Method · Statistical fallback')).toBeVisible();
+  await expect(
+    page.getByText(/Method · (Statistical fallback|Verified bundle|Degraded bundle)/),
+  ).toBeVisible();
   await layout(page);
   await expect(page.getByRole('link', { name: 'Audit trail' })).toHaveCount(0);
   await page.goto('/admin/audit');
@@ -67,13 +69,13 @@ test('create and edit a user, grant and revoke a scoped role, disable the accoun
   await page.getByLabel('Temporary password').fill(randomUUID());
   await page.getByRole('button', { name: 'Create account' }).click();
   await page.getByRole('button', { name: 'Manage ' + name }).click();
-  await page.getByLabel('Display name').fill('Renamed '+name);
+  await page.getByLabel('Display name').fill('Renamed ' + name);
   await page.getByRole('button', { name: 'Save name' }).click();
-  await expect(page.getByText('Renamed '+name)).toBeVisible();
+  await expect(page.getByText('Renamed ' + name)).toBeVisible();
   await page.getByRole('button', { name: 'Grant role' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('combobox',{name:'Role'}).selectOption('PM_REVIEWER');
-  await dialog.getByRole('combobox',{name:'Asset group'}).selectOption({ index: 1 });
+  await dialog.getByRole('combobox', { name: 'Role' }).selectOption('PM_REVIEWER');
+  await dialog.getByRole('combobox', { name: 'Asset group' }).selectOption({ index: 1 });
   await dialog.getByRole('button', { name: 'Grant role' }).click();
   await page.getByRole('button', { name: 'Revoke' }).click();
   await dialog.getByLabel('Reason').fill('End of test');

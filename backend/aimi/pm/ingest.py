@@ -18,9 +18,7 @@ from aimi.core.clock import parse_instant
 from aimi.core.errors import Problem
 from aimi.core.identity import CREATE, requires
 from aimi.core.wire import Input, Output
-from aimi.worker.queue import current_run, enqueue
 
-from .condition import input_version
 from .equipment_api import now as cutoff
 from .equipment_api import routes, transact
 
@@ -142,8 +140,19 @@ def _same_context(a, b):
 
 
 def matching_condition(context, conditions):
+    def matches(key, expected):
+        # Flat master rules can constrain measured temperature to an inclusive
+        # interval. Preserve exact matching for state, load and other fields.
+        field, _, bound = key.rpartition("_")
+        if field in {"temperature", "operating_temperature", "ambient"} and bound in {"min", "max"}:
+            value = context.get(field)
+            if type(value) not in (int, float) or type(expected) not in (int, float):
+                return False
+            return value >= expected if bound == "min" else value <= expected
+        return key in context and _same_context(context[key], expected)
+
     for key, rule in conditions.items():
-        if all(k in context and _same_context(context[k], v) for k, v in rule.items()):
+        if all(matches(k, v) for k, v in rule.items()):
             return key
     return None
 
@@ -278,18 +287,18 @@ def _notify(c, uid, affected, import_id, queue, actor):
         actor = replace(history.system(), uid=uid, roles=permissions.roles_for(c, uid))
     for aid, group in sorted(affected.items()):
         history.record(
-            c, actor, "equipment.import", "asset", aid, group=group, after={"import_id": import_id}
+            c,
+            actor,
+            "equipment.import",
+            "asset",
+            aid,
+            group=group,
+            after={"import_id": import_id, "manual": queue},
         )
         if queue:
-            data = {"asset_id": aid}
-            enqueue(
-                c,
-                "pm.reassess_component",
-                data,
-                version=input_version(c, data),
-                run_id=current_run(c),
-                dedupe_key=aid,
-            )
+            from .pipeline import enqueue_asset
+
+            enqueue_asset(c, aid)
 
 
 def import_rows(

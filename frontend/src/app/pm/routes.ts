@@ -29,5 +29,7 @@ export const pmRoutes: Routes = [
       ? () => import('./asset-list').then((m) => m.AssetListPageComponent)
       : path === 'assets/:aid'
         ? () => import('./asset-detail').then((m) => m.AssetDetailPageComponent)
-        : () => import('../shared/slot').then((m) => m.SlotComponent),
+        : path === 'models'
+          ? () => import('./models').then((m) => m.ModelPageComponent)
+          : () => import('../shared/slot').then((m) => m.SlotComponent),
 }));

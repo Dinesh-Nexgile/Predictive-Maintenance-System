@@ -48,6 +48,9 @@ export function compact(values: Record<string, string>) {
   );
 }
 export class ScopedQuery<T> extends LoadState<T> {
+  constructor(private readonly permission = 'pm.asset.read') {
+    super();
+  }
   private controller?: AbortController;
   private readonly session = inject(SessionStore);
   private readonly errors = inject(ProblemHandler);
@@ -62,7 +65,7 @@ export class ScopedQuery<T> extends LoadState<T> {
     return this.load(
       () => fetch(controller.signal),
       (error) => this.errors.parse(error),
-      () => !controller.signal.aborted && this.session.epoch() === epoch && this.session.can('pm.asset.read'),
+      () => !controller.signal.aborted && this.session.epoch() === epoch && this.session.can(this.permission),
     );
   }
 }

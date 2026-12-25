@@ -334,8 +334,8 @@ def warmup(c: Connection, manifest: dict, uid: str) -> dict:
 
 def seed(conn: Connection, fixture: str, run_id: str, seed: int = DEFAULT_SEED) -> dict:
     """Operate only on a fresh, isolated candidate, before the supervisor swaps it in."""
-    from .condition import rebuild
     from .ingest import import_rows
+    from .pipeline import prepare, publish
 
     current = conn.exec_driver_sql("SELECT id,fixture,seed FROM demo_run").first()
     if current:
@@ -400,7 +400,8 @@ def seed(conn: Connection, fixture: str, run_id: str, seed: int = DEFAULT_SEED) 
     conn.exec_driver_sql(
         "UPDATE demo_run SET manifest_json=? WHERE id=?", (canonical(manifest), run_id)
     )
-    rebuild(conn, START)
+    # Publish one opening snapshot, without replaying the entire historical seed.
+    publish(conn, prepare(conn, [START]))
     history.record(
         conn,
         ctx,

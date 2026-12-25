@@ -351,6 +351,7 @@ def generate_slice(
                 "load": load,
                 "environment": environment,
                 "epoch": epoch,
+                "ambient": round(27 + 5 * math.sin(math.tau * (offset / DAY - 0.3)), 3),
                 "usage_increment": _usage(origin, at, min(at + HOUR, end_at), hours, periods),
             }
             for signal in comp["signals"]:

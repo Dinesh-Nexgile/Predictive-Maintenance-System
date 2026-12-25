@@ -16,8 +16,8 @@ from .queue import Worker, cleanup
 def run(home: Path, stop: Path):
     logs.configure(home / "logs", "worker")
     worker = Worker(home / "aimi.db")
-    worker.register("pm.batch", batch_handler())
-    worker.register("pm.reassess_component", handler())
+    worker.register("pm.batch", batch_handler(worker.path))
+    worker.register("pm.reassess_component", handler(worker.path))
     lock = FileLock(str(home / "worker.lock"), timeout=0)
     pulse = home / "worker.pulse"
     next_cleanup = 0

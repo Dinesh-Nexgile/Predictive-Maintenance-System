@@ -498,14 +498,13 @@ def _holds(c, cp, end):
 
 
 def processed(c, data, slices):
-    from .condition import rebuild
+    from .pipeline import Prepared, prepare, publish
 
     run = runs.current(c)
     cp = runs.checkpoint(run)
     if cp.get("processed_seq") != data["seq"] - 1:
         raise Problem(409, "VERSION_CONFLICT")
-    for end in slices:
-        rebuild(c, end)
+    publish(c, slices if isinstance(slices, Prepared) else prepare(c, slices))
     cp["processed_seq"] = data["seq"]
     ctx = history.Actor(
         data["uid"], permissions.roles_for(c, data["uid"]), now_ms(), str(uuid4()), None
@@ -517,9 +516,15 @@ def processed(c, data, slices):
     runs.notice(c, "condition", run["id"])
 
 
-def batch_handler():
+def batch_handler(path=None):
+    def compute(d):
+        from .pipeline import snapshot
+
+        slices = [min(t + runs.HOUR, d["end"]) for t in range(d["start"], d["end"], runs.HOUR)]
+        return snapshot(path, slices) if path else slices
+
     return Handler(
         lambda c, data: runs.feed_row(c)["batch_no"],
-        lambda d: [min(t + runs.HOUR, d["end"]) for t in range(d["start"], d["end"], runs.HOUR)],
+        compute,
         processed,
     )

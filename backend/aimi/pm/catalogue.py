@@ -352,7 +352,12 @@ def verified(c: Connection, profile_id: str) -> dict:
     return profile
 
 
-def _view(profile, profile_id, type_id):
+def _view(c, profile, profile_id, type_id):
+    status = c.exec_driver_sql(
+        """SELECT CASE WHEN targets_met=1 THEN 'qualified' ELSE 'blocked' END
+        FROM pm_model_version WHERE profile_id=? ORDER BY (status='active') DESC, version_no DESC LIMIT 1""",
+        (profile_id,),
+    ).scalar()
     return ProfileView(
         profile_id=profile_id,
         type_id=type_id,
@@ -360,7 +365,7 @@ def _view(profile, profile_id, type_id):
         revision=profile["revision"],
         domain=profile["domain"],
         digest=digest(profile),
-        ml_status="pending",
+        ml_status=status or "pending",
         signals=profile["signals"],
         hours_per_day=profile["hours_per_day"],
     )
@@ -403,7 +408,7 @@ def publish(
                     "Publish a new profile revision.",
                     current_version=existing[0].revision,
                 )
-            return _view(config, pk, type_id)
+            return _view(c, config, pk, type_id)
     if rev != (existing[0].revision + 1 if existing else 1):
         raise Problem(
             409, "VERSION_CONFLICT", current_version=existing[0].revision if existing else 0
@@ -520,7 +525,7 @@ def publish(
         pk,
         after={"code": code, "digest": digest(config), "revision": rev, "ml_status": "pending"},
     )
-    return _view(config, pk, type_id)
+    return _view(c, config, pk, type_id)
 
 
 router = routes("Profile catalogue")
@@ -561,7 +566,7 @@ def profiles(
             "SELECT count(*) FROM demo_profile WHERE type_id=?", (type_id,)
         ).scalar_one()
         return Page[ProfileView](
-            items=[_view(verified(c, r.id), r.id, type_id) for r in rows[:limit]],
+            items=[_view(c, verified(c, r.id), r.id, type_id) for r in rows[:limit]],
             total=total,
             next_cursor=str(rows[limit - 1].revision) if len(rows) > limit else None,
         )

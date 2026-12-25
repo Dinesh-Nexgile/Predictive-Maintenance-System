@@ -17,7 +17,7 @@ class Health(Output):
     oldest_wait_ms: int | None
     synthetic_at: str | None
     failed_tasks: int
-    model_status: Literal["statistical_fallback"] = "statistical_fallback"
+    model_status: Literal["statistical_fallback", "verified", "degraded"] = "statistical_fallback"
 
 
 def alive(home: Path, service: str, now: int) -> bool:

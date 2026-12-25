@@ -34,7 +34,46 @@ def age(now, at):
 
 
 def _view(c, asset, now, config):
+    status = c.exec_driver_sql(
+        """SELECT status FROM core_task
+        WHERE run_id IS (SELECT id FROM demo_run) AND (kind IN ('pm.batch','pm.sweep') OR
+          (kind='pm.reassess_component' AND json_extract(payload_json,'$.input.asset_id')=?))
+        ORDER BY rowid DESC LIMIT 1""",
+        (asset.id,),
+    ).scalar()
+    notice = {
+        "failed": "Reassessment failed",
+        "queued": "Reassessment pending",
+        "running": "Reassessment pending",
+    }.get(status)
     projection, components = condition.calculate(c, asset, now, config)
+    if notice:
+        # Same-time, delayed inputs may be visible already. Use the actual
+        # committed snapshot rather than recomputing it from newly-arrived data.
+        saved = (
+            c.exec_driver_sql("SELECT * FROM pm_asset_state WHERE asset_id=?", (asset.id,))
+            .mappings()
+            .first()
+        )
+        if saved:
+            projection = {k: v for k, v in saved.items() if k != "asset_id"}
+            projection["is_incomplete"] = bool(projection["is_incomplete"])
+            for item in components:
+                row = c.exec_driver_sql(
+                    """SELECT * FROM pm_assessment WHERE component_id=?
+                    ORDER BY assessed_at DESC,rowid DESC LIMIT 1""",
+                    (item["id"],),
+                ).first()
+                snapshot = json.loads(row.signals_json) if row else {}
+                if isinstance(snapshot, dict) and "signals" in snapshot:
+                    item.update(
+                        condition=row.condition,
+                        basis=row.basis,
+                        is_incomplete=bool(row.is_incomplete),
+                        assessed_at=row.assessed_at,
+                        snapshot=snapshot,
+                        signals=snapshot["signals"],
+                    )
     basis = "current"
     evidence_at = None
     for item in components:
@@ -54,6 +93,7 @@ def _view(c, asset, now, config):
         projection[key] = _iso(projection[key])
     return dict(
         id=asset.id,
+        reassessment_status=notice,
         name=asset.name,
         tag=asset.tag,
         asset_class=asset.asset_class,

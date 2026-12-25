@@ -64,6 +64,10 @@ export class PmUpdateService {
       document.addEventListener('visibilitychange', this.visibility);
       this.visibility();
     }
+    return () => {
+      this.targets.delete(target);
+      if (!this.targets.size) this.stop();
+    };
   }
   acknowledge(id: string) {
     this.edited.update((previous) => {

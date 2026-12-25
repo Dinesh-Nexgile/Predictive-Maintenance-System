@@ -109,7 +109,12 @@ import { PmUpdateService } from './updates';
                     <td>
                       {{ row.site.name }}<small>{{ row.group.name }}</small>
                     </td>
-                    <td><app-condition-badge [item]="row" /></td>
+                    <td>
+                      <app-condition-badge [item]="row" />
+                      @if (row.reassessment_status) {
+                        <small class="warning">{{ row.reassessment_status }}</small>
+                      }
+                    </td>
                     <td>{{ driver(row) }}</td>
                     <td>{{ row.assessed_at | siteDate }}</td>
                     <td>

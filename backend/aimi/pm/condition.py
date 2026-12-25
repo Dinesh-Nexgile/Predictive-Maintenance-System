@@ -3,8 +3,6 @@
 import json
 from uuid import uuid4
 
-from aimi.worker.queue import Handler
-
 from .assessment import (
     RANK,
     Component,
@@ -16,7 +14,6 @@ from .assessment import (
     freshness,
     limit_minutes,
 )
-from .equipment_api import now as cutoff
 
 PROFILE_JOIN = """LEFT JOIN demo_profile d ON d.id=COALESCE(
    (SELECT json_extract(j.value,'$.profile_id') FROM demo_run r,json_each(r.manifest_json,'$.profiles') j
@@ -31,12 +28,10 @@ def input_version(c, data):
     ).scalar()
 
 
-def handler():
-    return Handler(
-        input_version,
-        lambda data: data["asset_id"],
-        lambda c, data, aid: rebuild(c, cutoff(c), asset_ids=[aid]),
-    )
+def handler(path=None):
+    from .pipeline import handler as reassessment
+
+    return reassessment(path)
 
 
 def configuration(c):
@@ -244,11 +239,17 @@ def calculate(c, asset, now, config, warnings=None):
 
 
 def rebuild(
-    c, now: int, *, check=False, asset_ids=None, warnings: tuple[WarningEvidence, ...] | None = None
+    c,
+    now: int,
+    *,
+    check=False,
+    asset_ids=None,
+    warnings: tuple[WarningEvidence, ...] | None = None,
+    config=None,
 ):
     """Return mismatching assets. --check is strictly read-only even when history is missing."""
     changed = []
-    config = configuration(c)
+    config = config or configuration(c)
     sql = "SELECT id,asset_class FROM pm_asset"
     args = ()
     if asset_ids is not None:

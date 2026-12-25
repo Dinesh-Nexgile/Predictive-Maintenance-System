@@ -12,11 +12,14 @@ MODULES = (
     "pm/assessment",
     "pm/detection",
     "pm/forecasting",
+    "pm/calendar",
     "pm/scheduling",
     "pm/readiness",
     "pm/costs",
     "ml/inputs",
+    "ml/features",
     "ml/explanations",
+    "ml/hybrid",
 )
 REVIEWERS = (
     "Planner",

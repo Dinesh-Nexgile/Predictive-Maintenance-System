@@ -93,6 +93,7 @@ def test_reference_crossings_and_observed_context_only():
             "epoch",
             "environment",
             "load",
+            "ambient",
             "usage_increment",
         }
     # End of shift on June 8 and 9. No overnight increment or secondary change.

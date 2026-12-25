@@ -118,6 +118,16 @@ def _candidate(path, archive, actor, receipt, new_id):
                     for group in sorted(selected - previous):
                         permissions.grant(c, actor, uid, role, group)
         fixtures.seed(c, target, new_id, receipt["seed"])
+        # Only frozen revisions identically installed in the destination can serve results.
+        with backup._snapshot(archive) as src:
+            catalogue = dict(c.exec_driver_sql("SELECT id,digest FROM demo_profile").all())
+            for version in src.execute("""SELECT v.*,p.digest FROM pm_model_version v
+                    JOIN demo_profile p ON v.profile_id=p.id"""):
+                if catalogue.get(version[-2]) == version[-1]:
+                    columns = ",".join("?" for _ in version[:-1])
+                    c.exec_driver_sql(
+                        f"INSERT INTO pm_model_version VALUES({columns})", tuple(version[:-1])
+                    )
         c.exec_driver_sql("UPDATE core_feed SET run_no=?", (receipt["run_no"],))
         if selected != runs.groups(c):
             raise ValueError("FIXTURE_SCOPE")

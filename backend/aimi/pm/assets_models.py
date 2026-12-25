@@ -41,6 +41,7 @@ class ComponentView(Input):
 
 
 class AssetView(Output):
+    reassessment_status: str | None = None
     id: str
     tag: str
     name: str

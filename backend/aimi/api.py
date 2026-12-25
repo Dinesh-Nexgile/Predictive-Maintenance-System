@@ -198,7 +198,18 @@ def create_app(path, static_dir=None):
 
     from aimi.core.auth import COOKIE, MissingAccounts
     from aimi.core.identity import router
-    from aimi.pm import assets, catalogue, ingest, ledger, master, reset, runs, updates
+    from aimi.pm import (
+        assets,
+        catalogue,
+        forecasts,
+        ingest,
+        ledger,
+        master,
+        models,
+        reset,
+        runs,
+        updates,
+    )
 
     root = Path(static_dir).resolve() if static_dir else None
     app = FastAPI(
@@ -239,17 +250,32 @@ def create_app(path, static_dir=None):
 
     @app.get("/health")
     def health() -> Health:
-        return inspect_health(app.state.db_path)
+        from aimi.pm.registry import status
+
+        result = inspect_health(app.state.db_path)
+        result.model_status = status(app.state.db_path)
+        return result
 
     problems = {
         code: {"model": ProblemBody, "description": "Application problem"}
         for code in (400, 401, 403, 404, 409, 413, 415, 422, 429, 500, 503)
     }
     app.include_router(router, prefix="/api/v1", responses=problems)
-    for module in (master, assets, catalogue, ingest, runs, ledger, reset, updates):
+    for module in (
+        master,
+        assets,
+        catalogue,
+        ingest,
+        runs,
+        ledger,
+        reset,
+        updates,
+        forecasts,
+        models,
+    ):
         dependencies = (
             []
-            if module in (master, assets, catalogue, ingest)
+            if module in (master, assets, catalogue, ingest, forecasts, models)
             else [Depends(APIKeyCookie(name=COOKIE, auto_error=False))]
         )
         app.include_router(

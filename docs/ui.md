@@ -37,6 +37,28 @@ Only the security auditor can open **Audit trail**. Filter by actor username or 
 
 Open equipment pages check for scoped changes every three real seconds. Hidden tabs suspend checks and catch up on return. A failed check shows the last successful status time when available. Use **Refresh status** or **Refresh** to retry. A change of run, sign-out or loss of authorization clears the protected view. Automatic checks do not extend the idle session. No pages make requests to remote services.
 
+## Review warnings, forecasts and usage
+
+Open **Equipment**, choose a tag and select a component. The last completed assessment stays visible if a reassessment is pending or failed. Check the assessment time before acting.
+
+1. **Detection timeline** shows when a change began, when it first became visible, and any later changes in severity, confirmation, inactivity, reactivation or service epoch. Each issue retains its original detection method. **Open readings** takes keyboard focus to **Observations** and opens the hour either side of the selected event. Check the raw units and operating context in the readings table.
+2. **Remaining life** shows the issue time, revision time, operating hours at issue, hours consumed since issue and the selected method. Early, expected and late hours each have a separate date. A missing date can mean that the plan ended or was unreliable. The hours remain visible. Formula ranges describe trend sensitivity. Calibrated model ranges have a separate calibration radius.
+3. Check the threshold direction, unit, version, preparation lead, act-by date and conservative finish. An earlier statistical constraint can require review even when the model supplies the displayed range. A zero early estimate requests a timing review. An observed limit crossing explicitly requires immediate inspection. Do not treat an unconfirmed deadline as permission to postpone work. Earlier overdue obligations remain flagged.
+4. **Compare versions** shows the current record alongside an earlier issue. Select the earlier version and compare the change cause, assumptions, hours and dates. **Load older versions** retrieves additional records. **Open original readings** opens the scoped evidence period below. **Forecast Unavailable** gives a reason and review action instead of a zero estimate.
+5. **Planned usage** covers the entire asset. Expand **Usage periods** to inspect existing plans. A planner with rights over that asset group can choose **New usage plan**, enter inclusive start and end dates, supply 0 through 24 hours per day, and declare reliability. Zero means no scheduled use. Overlapping dates cannot be saved. If another plan changes while the dialog is open, review the updated list and acknowledge it. Your draft remains intact. **Save plan** submits the period for reassessment. The displayed calculations change only when the service publishes a result. **Cancel** or **Escape** closes the dialog without saving.
+
+### Interpret decision evidence
+
+**Decision evidence** is available only for equipment in your scope. Choose an assessment to see the detection origin and remaining-life method separately. A trained detector may accompany a formula result. Review the fallback reason and compare the independent level, threshold, direction, usage and slope estimates. Missing scores do not indicate a normal reading.
+
+Rank the signed signal effects by novelty, original winning-class score or remaining hours. Positive values mean the original result exceeded the score after replacing that signal with its healthy reference. Context stays fixed. The effects can be correlated and are not additive. They do not establish a cause. Expand **Decision references and evidence** to inspect the assessment time, model version, inputs, class scores, diagnostics and statistical comparison.
+
+## Review and activate models
+
+Open **Models** as a PM user or platform administrator. This page refreshes profile metadata while visible. It has no equipment, feed or component-result requests. Qualification, artifact verification and activation are separate checks. Pending means there is no evaluation yet. A blocked revision or missing artifact cannot be activated. Older versions stay listed for rollback. **Inspect** opens an individual revision, including observed metrics alongside the formula, unavailable predictions, sample counts, calibration, thresholds, training data and limitations. The trained model is only eligible for supported inputs.
+
+Only a platform administrator can change the release. Select qualified revisions from one verified bundle and include every profile that should remain active. **Review activation** or **Review rollback** shows the complete selection and displaced versions. Enter a reason. **Cancel** leaves the active set untouched. Confirmation replaces the active selection atomically. Profiles outside the new selection fall back to statistical methods. A failed check leaves the previous release active. After a conflict compare the refreshed status with your proposal, check the reason again and use **Use current digest** only when the selected versions are still appropriate. To roll back, select qualified retained versions from a previous bundle and repeat the review.
+
 ## Control the simulation
 
 The control bar shows the current fixture, running or paused state, synthetic clock, speed and real times of the last update and feed contact. **Feed not responding** means a running feed has had no contact for ten seconds. Check the local process and refresh. Pausing deliberately does not trigger this warning.
@@ -82,9 +104,24 @@ try {
 
 Playwright's Firefox build is a separate target from Firefox ESR. Run the manual browser checklist below on the specified installed browsers before recording independent acceptance.
 
+The separate activation and rollback test requires a disposable home containing two registered releases with verified, qualified revisions and at least one blocked version. The test discovers each release’s eligible revisions and checks the exact active IDs after switching and rolling back. It changes the active selection in that home. Set `AIMI_TEST_HOME` and `AIMI_TEST_PORT` to that home and its loopback port. Set `AIMI_TEST_MODEL_ACTIVATION=yes` only for that isolated test, then run `node_modules/.bin/playwright.cmd test analysis.spec.ts -g "administrator activates"` in `frontend`. Unset the flag afterwards. A clean demo home without evaluated releases exercises pending status in the regular suite.
+
 ## Independent browser checklist
 
 Record browser version, display size, role, fixture version, result and tester in the phase round. Use keyboard only through sign-in, navigation, each form, dialog cancellation, confirmation and sign-out. Check visible focus and readable warnings at 100% and 200% browser zoom and at a 320 CSS pixel width. Repeat with reduced motion. Inspect the network panel for outside origins and the console for unexpected errors. Trigger a failed first load and a failed refresh. Confirm no protected data remains after sign-out, group removal or switching to a different identity. Exercise inaccessible direct addresses, invalid fields and stale submissions, and verify successful changes as auditor. Do not include credentials in screenshots.
+
+## Wave 3 focused browser checks · 25 December 2026
+
+The focused checks used a disposable June home on loopback, the production build and the service's normal authenticated routes. The controlled activation fixture contained two registered bundles with qualified L01 and L02 revisions and eighteen blocked profiles in each. The fixture verifies release handling. The follow-up run repeated the administrator checks in all three browsers with two independently evaluated releases containing different qualified subsets. Each browser also confirmed that keyboard review retains the planner’s zero-hour draft and that the API accepts the edited period. See the [qualification results](wave-3.md#qualification-and-independent-replay) for measured model performance.
+
+| Browser and role | Observed result |
+| --- | --- |
+| Chrome 159.0.8154.113, platform administrator | A failed first metadata load showed an error with no rows. A failed refresh retained the authorized metadata with its timestamp. Inspecting a profile issued no operational calls. The Models page passed the automated accessibility scan and reflow checks. |
+| Chrome 159.0.8154.113, PM reviewer | Models showed no activation controls. The selected component exposed authorized evidence without a usage editor. Interrupted first and subsequent forecast loads showed the expected empty and stale states. |
+| Chrome 159.0.8154.113, PM planner | Enter opened the plan dialog. The form rejected missing fields, a reversed range, an overlap and 25 hours per day. Escape cancelled the draft. A second submitted plan generated a live warning while the dialog retained its dates and zero hours. After review, the saved period matched the API response. |
+| Chrome 159.0.8154.113, Edge 159.0.4402.78 and Playwright Firefox 162.0.1, platform administrator | Inspected the failed checks on a blocked profile. Selected both qualified profiles, checked that versions from another bundle could not be selected, rejected an empty reason, then activated version 1, switched to version 2 and rolled back to version 1. A fresh metadata request verified both active rows after each change. |
+
+All workflows used keyboard sign-in with Tab and Enter, reduced motion and a 1366 × 768 viewport. The Models page and planner dialog were also checked at 683 × 384 and 320 × 768. The checks rejected unexpected console errors, page exceptions and requests outside loopback. Deliberately interrupted requests exercised the error paths. No local or session storage entries remained. Playwright Firefox and the reflow checks are separate from independent Firefox ESR and desktop zoom checks.
 
 ## Wave 2 focused browser checks · 25 December 2026
 

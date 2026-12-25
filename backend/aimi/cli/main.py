@@ -10,7 +10,15 @@ from filelock import FileLock
 def arguments():
     parser = argparse.ArgumentParser(prog="aimi")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "migrate", "backup", "restore", "create-admin", "rebuild-projections"):
+    for name in (
+        "demo",
+        "model",
+        "migrate",
+        "backup",
+        "restore",
+        "create-admin",
+        "rebuild-projections",
+    ):
         task = commands.add_parser(name)
         task.add_argument("--home", type=Path, default=Path("runtime"))
         if name == "demo":
@@ -24,6 +32,9 @@ def arguments():
             task.add_argument("--confirm", action="store_true")
             task.add_argument("--username")
             task.add_argument("--port", type=int, default=8765)
+        if name == "model":
+            task.add_argument("action", choices=["generate", "train", "evaluate"])
+            task.add_argument("--seed", type=int, default=731904)
         if name == "create-admin":
             task.add_argument("username")
         if name == "rebuild-projections":
@@ -99,6 +110,11 @@ def main():
                 return 0
             if demo.owned(demo.read_state(home)):
                 raise RuntimeError("Programs running")
+            if args.command == "model":
+                from .model import run_model
+
+                print(json.dumps(run_model(home, args.action, args.seed), allow_nan=False))
+                return 0
             if args.command == "rebuild-projections":
                 from aimi.core import db
                 from aimi.pm.condition import rebuild

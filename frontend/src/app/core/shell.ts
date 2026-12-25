@@ -84,6 +84,12 @@ export class ShellComponent {
       icon: 'M4 3h16v18H4zM7 8h3l2-3 2 6 1-3h2M7 15h10m-10 3h6',
     },
     {
+      path: '/pm/models',
+      label: 'Models',
+      permission: 'pm.model.read',
+      icon: 'M3 19h18M5 16V9h3v7zM11 16V4h3v12zM17 16v-5h3v5z',
+    },
+    {
       path: '/admin/master-data',
       label: 'Master data',
       permission: 'pm.master.manage',

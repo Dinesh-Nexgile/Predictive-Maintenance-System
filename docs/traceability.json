@@ -1,0 +1,1072 @@
+{
+  "cases": {
+    "PM-F01": {
+      "kind": "feature",
+      "phase": "P4",
+      "exercise": "Complete all listed requirements and examples in the UI.",
+      "reviewer": "Planner",
+      "status": "not run"
+    },
+    "PM-F02": {
+      "kind": "feature",
+      "phase": "P4",
+      "exercise": "Complete all listed requirements and examples in the UI.",
+      "reviewer": "Planner",
+      "status": "not run"
+    },
+    "PM-F03": {
+      "kind": "feature",
+      "phase": "P4",
+      "exercise": "Complete all listed requirements and examples in the UI.",
+      "reviewer": "Planner",
+      "status": "not run"
+    },
+    "PM-F04": {
+      "kind": "feature",
+      "phase": "P6",
+      "exercise": "Complete all listed requirements and examples in the UI.",
+      "reviewer": "Planner",
+      "status": "not run"
+    },
+    "PM-F05": {
+      "kind": "feature",
+      "phase": "P7",
+      "exercise": "Complete all listed requirements and examples in the UI.",
+      "reviewer": "Planner",
+      "status": "not run"
+    },
+    "PM-F06": {
+      "kind": "feature",
+      "phase": "P7",
+      "exercise": "Complete all listed requirements and examples in the UI.",
+      "reviewer": "Planner",
+      "status": "not run"
+    },
+    "PM-F07": {
+      "kind": "feature",
+      "phase": "P7",
+      "exercise": "Complete all listed requirements and examples in the UI.",
+      "reviewer": "Technician",
+      "status": "not run"
+    },
+    "PM-F08": {
+      "kind": "feature",
+      "phase": "P8",
+      "exercise": "Complete all listed requirements and examples in the UI.",
+      "reviewer": "Leader",
+      "status": "not run"
+    },
+    "PM-F09": {
+      "kind": "feature",
+      "phase": "P8",
+      "exercise": "Complete all listed requirements and examples in the UI.",
+      "reviewer": "Leader and planner",
+      "status": "not run"
+    },
+    "PM-F10": {
+      "kind": "feature",
+      "phase": "P11",
+      "exercise": "Complete all listed requirements and examples in the UI.",
+      "reviewer": "Planner",
+      "status": "not run"
+    },
+    "PM-F11": {
+      "kind": "feature",
+      "phase": "P11",
+      "exercise": "Complete all listed requirements and examples in the UI.",
+      "reviewer": "Planner",
+      "status": "not run"
+    },
+    "PM-F12": {
+      "kind": "feature",
+      "phase": "P11",
+      "exercise": "Complete all listed requirements and examples in the UI.",
+      "reviewer": "Planner",
+      "status": "not run"
+    },
+    "PM-F13": {
+      "kind": "feature",
+      "phase": "P11",
+      "exercise": "Complete all listed requirements and examples in the UI.",
+      "reviewer": "Reviewer",
+      "status": "not run"
+    },
+    "PM-F14": {
+      "kind": "feature",
+      "phase": "P11",
+      "exercise": "Complete all listed requirements and examples in the UI.",
+      "reviewer": "Planner",
+      "status": "not run"
+    },
+    "PM-F15": {
+      "kind": "feature",
+      "phase": "P11",
+      "exercise": "Complete all listed requirements and examples in the UI.",
+      "reviewer": "Security auditor and technician",
+      "status": "not run"
+    },
+    "PM-F01.1": {
+      "kind": "requirement",
+      "phase": "2, 4",
+      "exercise": "Find assets; condition, driver, time",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`GET /assets`, `pm_asset_state`"
+    },
+    "PM-F01.2": {
+      "kind": "requirement",
+      "phase": "2, 4",
+      "exercise": "Readings with units, ranges and events",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`SignalHistoryChartComponent`"
+    },
+    "PM-F01.3": {
+      "kind": "requirement",
+      "phase": "2, 4",
+      "exercise": "Current, stale, missing; what is assessable",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm_freshness_rule`, `CoverageNoticeComponent`"
+    },
+    "PM-F02.1": {
+      "kind": "requirement",
+      "phase": "4, 5",
+      "exercise": "Judge against comparable conditions",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm_expected_profile`, `pm.detection`, trained model (5.17)"
+    },
+    "PM-F02.2": {
+      "kind": "requirement",
+      "phase": "4, 5",
+      "exercise": "Start, detection, signals, severity",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm_anomaly`"
+    },
+    "PM-F02.3": {
+      "kind": "requirement",
+      "phase": "4, 5",
+      "exercise": "One warning per issue; history",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`ux_anomaly_unresolved`, `pm_anomaly_history`"
+    },
+    "PM-F03.1": {
+      "kind": "requirement",
+      "phase": "4, 5",
+      "exercise": "Range, threshold, assumption, uncertainty",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm_forecast`, `ForecastPanelComponent`, trained model (5.17)"
+    },
+    "PM-F03.2": {
+      "kind": "requirement",
+      "phase": "4, 5",
+      "exercise": "Dates only with reliable usage",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm_usage_plan`"
+    },
+    "PM-F03.3": {
+      "kind": "requirement",
+      "phase": "4, 5",
+      "exercise": "Update, keep, explain; unavailable",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`change_cause`, `next_review_action`"
+    },
+    "PM-F04.1": {
+      "kind": "requirement",
+      "phase": "6",
+      "exercise": "What changed, verifiable",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm_recommendation_evidence`, `ModelExplanationComponent`"
+    },
+    "PM-F04.2": {
+      "kind": "requirement",
+      "phase": "6",
+      "exercise": "Provisional condition; check; gaps",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm_failure_mode`"
+    },
+    "PM-F04.3": {
+      "kind": "requirement",
+      "phase": "6",
+      "exercise": "Action, timing, options; preserved",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm_action_decision.snapshot_json`"
+    },
+    "PM-F05.1": {
+      "kind": "requirement",
+      "phase": "6",
+      "exercise": "Rank with reasons; filters",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`urgency_reasons_json`, `AlertWorklistPageComponent`"
+    },
+    "PM-F05.2": {
+      "kind": "requirement",
+      "phase": "6",
+      "exercise": "States, owner, action, closure reason",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm_alert`"
+    },
+    "PM-F05.3": {
+      "kind": "requirement",
+      "phase": "6",
+      "exercise": "Overdue and rising flags; stay visible",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm.sweep`, worklist default"
+    },
+    "PM-F06.1": {
+      "kind": "requirement",
+      "phase": "7",
+      "exercise": "Compare windows with all constraints",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm.scheduling` checks"
+    },
+    "PM-F06.2": {
+      "kind": "requirement",
+      "phase": "7",
+      "exercise": "Explain; unconfirmed; unresolved plan",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm_schedule_evaluation`"
+    },
+    "PM-F06.3": {
+      "kind": "requirement",
+      "phase": "7",
+      "exercise": "Named planner; exceptions; review flag",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm_booking`, `pm_booking_revision`"
+    },
+    "PM-F06.4": {
+      "kind": "requirement",
+      "phase": "7",
+      "exercise": "Shared stop",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm_shared_stop`"
+    },
+    "PM-F07.1": {
+      "kind": "requirement",
+      "phase": "7",
+      "exercise": "Job states and links",
+      "reviewer": "Technician",
+      "status": "not run",
+      "implementation": "`pm_job`"
+    },
+    "PM-F07.2": {
+      "kind": "requirement",
+      "phase": "7",
+      "exercise": "Finding, work, downtime, cost",
+      "reviewer": "Technician",
+      "status": "not run",
+      "implementation": "`pm_job_completion`, `pm_cost_line`"
+    },
+    "PM-F07.3": {
+      "kind": "requirement",
+      "phase": "7",
+      "exercise": "Before and after; separate outcome",
+      "reviewer": "Technician",
+      "status": "not run",
+      "implementation": "`pm_outcome`, `BeforeAfterChartComponent`"
+    },
+    "PM-F08.1": {
+      "kind": "requirement",
+      "phase": "6, 8",
+      "exercise": "Counts, percentage, empty group",
+      "reviewer": "Leader",
+      "status": "not run",
+      "implementation": "`GET /readiness`"
+    },
+    "PM-F08.2": {
+      "kind": "requirement",
+      "phase": "6, 8",
+      "exercise": "Condition separate; traceable; timestamps",
+      "reviewer": "Leader",
+      "status": "not run",
+      "implementation": "`AvailabilitySummaryComponent`"
+    },
+    "PM-F08.3": {
+      "kind": "requirement",
+      "phase": "6, 8",
+      "exercise": "Period exposure, shortfall, separate categories",
+      "reviewer": "Leader",
+      "status": "not run",
+      "implementation": "`GET /readiness/projection`"
+    },
+    "PM-F08.4": {
+      "kind": "requirement",
+      "phase": "6, 8",
+      "exercise": "Contributors; count once",
+      "reviewer": "Leader",
+      "status": "not run",
+      "implementation": "`ShortfallContributorsComponent`"
+    },
+    "PM-F09.1": {
+      "kind": "requirement",
+      "phase": "8",
+      "exercise": "Stated alternative; visible assumptions",
+      "reviewer": "Leader and planner",
+      "status": "not run",
+      "implementation": "`pm_cost_assumption_set`"
+    },
+    "PM-F09.2": {
+      "kind": "requirement",
+      "phase": "8",
+      "exercise": "Difference; recorded where available; estimates",
+      "reviewer": "Leader and planner",
+      "status": "not run",
+      "implementation": "`pm.costs`, `CostBreakdownComponent`"
+    },
+    "PM-F09.3": {
+      "kind": "requirement",
+      "phase": "8",
+      "exercise": "Adjust; negatives; shared once; missing inputs",
+      "reviewer": "Leader and planner",
+      "status": "not run",
+      "implementation": "Interval merge, versioned sets"
+    },
+    "PM-F10.1": {
+      "kind": "requirement",
+      "phase": "11",
+      "exercise": "Alternative plan with four change types",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm_plan_option`"
+    },
+    "PM-F10.2": {
+      "kind": "requirement",
+      "phase": "11",
+      "exercise": "Same measures and assumptions",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "Overlay on PM-F06, F08, F09"
+    },
+    "PM-F10.3": {
+      "kind": "requirement",
+      "phase": "11",
+      "exercise": "Save; apply only through scheduling",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`POST /plan-options/{id}/apply`"
+    },
+    "PM-F11.1": {
+      "kind": "requirement",
+      "phase": "11",
+      "exercise": "Group, period, affected, assessed",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm_comparison_group`"
+    },
+    "PM-F11.2": {
+      "kind": "requirement",
+      "phase": "11",
+      "exercise": "Pattern, evidence, finding, follow-up",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm_shared_finding`, `pm_group_followup`"
+    },
+    "PM-F12.1": {
+      "kind": "requirement",
+      "phase": "7, 11",
+      "exercise": "Confirmed and potential demand; supply",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`GET /resources/demand`"
+    },
+    "PM-F12.2": {
+      "kind": "requirement",
+      "phase": "7, 11",
+      "exercise": "Competing jobs; latest date; resolutions",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`GET /resources/conflicts`"
+    },
+    "PM-F12.3": {
+      "kind": "requirement",
+      "phase": "7, 11",
+      "exercise": "Allocations; changes flag jobs",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm_part_allocation`, `pm_crew_allocation`"
+    },
+    "PM-F13.1": {
+      "kind": "requirement",
+      "phase": "11",
+      "exercise": "Preserve as issued; link; independent faults",
+      "reviewer": "Reviewer",
+      "status": "not run",
+      "implementation": "`pm_prediction_review`, `pm_independent_fault`"
+    },
+    "PM-F13.2": {
+      "kind": "requirement",
+      "phase": "11",
+      "exercise": "Warning outcomes and confirmation rate",
+      "reviewer": "Reviewer",
+      "status": "not run",
+      "implementation": "`GET /reviews/warnings`, `/missed`"
+    },
+    "PM-F13.3": {
+      "kind": "requirement",
+      "phase": "11",
+      "exercise": "Life results only with observed crossing",
+      "reviewer": "Reviewer",
+      "status": "not run",
+      "implementation": "`GET /reviews/forecasts`"
+    },
+    "PM-F14.1": {
+      "kind": "requirement",
+      "phase": "11",
+      "exercise": "Last contact, latest observation, affected",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`GET /reporting-groups`"
+    },
+    "PM-F14.2": {
+      "kind": "requirement",
+      "phase": "11",
+      "exercise": "Original and central times",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm_local_record`, `TimePairComponent`"
+    },
+    "PM-F14.3": {
+      "kind": "requirement",
+      "phase": "11",
+      "exercise": "Reassess; flag plans",
+      "reviewer": "Planner",
+      "status": "not run",
+      "implementation": "`pm.reassess_component`"
+    },
+    "PM-F15.1": {
+      "kind": "requirement",
+      "phase": "1, 8, 11",
+      "exercise": "Roles and scopes",
+      "reviewer": "Security auditor and technician",
+      "status": "not run",
+      "implementation": "`core_role_assignment`, `AccessScope`"
+    },
+    "PM-F15.2": {
+      "kind": "requirement",
+      "phase": "1, 8, 11",
+      "exercise": "Same restriction on totals and history",
+      "reviewer": "Security auditor and technician",
+      "status": "not run",
+      "implementation": "Scope inside every query, leakage test"
+    },
+    "PM-F15.3": {
+      "kind": "requirement",
+      "phase": "1, 8, 11",
+      "exercise": "Previous and new values, actor, time, reason",
+      "reviewer": "Security auditor and technician",
+      "status": "not run",
+      "implementation": "`core_audit_event`, `HistoryPageComponent`"
+    },
+    "DR-01": {
+      "kind": "demo",
+      "phase": "0–12",
+      "exercise": "Local processes, `aimi demo start`, no sample data in the frontend",
+      "reviewer": "Independent presenter",
+      "status": "not run",
+      "checks": "\"Real data\" and \"No network\" rows in 10.2"
+    },
+    "DR-02": {
+      "kind": "demo",
+      "phase": "3, 7",
+      "exercise": "`aimi.feed`, `core_feed`, `FeedControlComponent`",
+      "reviewer": "Independent presenter",
+      "status": "not run",
+      "checks": "DR-02.T1 to T5"
+    },
+    "DR-03": {
+      "kind": "demo",
+      "phase": "3–11",
+      "exercise": "`core_change_event`, `GET /api/v1/pm/updates`, §8.4",
+      "reviewer": "Independent presenter",
+      "status": "not run",
+      "checks": "DR-03.T1"
+    },
+    "DR-04": {
+      "kind": "demo",
+      "phase": "5, 9, 10, 12",
+      "exercise": "Three estimators, profile eligibility and shared calibration",
+      "reviewer": "Independent presenter",
+      "status": "not run",
+      "checks": "DR-04.T1–T15, AT-14"
+    },
+    "DR-05": {
+      "kind": "demo",
+      "phase": "8–12",
+      "exercise": "Four guided journeys and supplementary land fixture",
+      "reviewer": "Independent presenter",
+      "status": "not run",
+      "checks": "DR-05.T1/T2, AT-15 and AT-16"
+    },
+    "DR-06": {
+      "kind": "demo",
+      "phase": "1, 12",
+      "exercise": "Sections 4, 11 and 13.2",
+      "reviewer": "Independent presenter",
+      "status": "not run",
+      "checks": "\"Access\" row in 10.2"
+    },
+    "DR-07": {
+      "kind": "demo",
+      "phase": "0",
+      "exercise": "Section 14",
+      "reviewer": "Independent presenter",
+      "status": "not run",
+      "checks": "Review"
+    },
+    "DR-08": {
+      "kind": "demo",
+      "phase": "0–12",
+      "exercise": "Section 12.2",
+      "reviewer": "Independent presenter",
+      "status": "not run",
+      "checks": "Phase exits"
+    },
+    "DR-09": {
+      "kind": "demo",
+      "phase": "1–12",
+      "exercise": "Section 10",
+      "reviewer": "Independent presenter",
+      "status": "not run",
+      "checks": "Round reports"
+    },
+    "DR-10": {
+      "kind": "demo",
+      "phase": "0–12",
+      "exercise": "`data_origin` columns, `SyntheticBannerComponent`",
+      "reviewer": "Independent presenter",
+      "status": "not run",
+      "checks": "DR-10.T1"
+    },
+    "AT-01": {
+      "kind": "extension",
+      "phase": "P4/P7",
+      "exercise": "P4/P7 run every worked and boundary case and reject impossible times",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-01"
+    },
+    "AT-02": {
+      "kind": "extension",
+      "phase": "P3/P9",
+      "exercise": "P3/P9 run all S01–S14, require 118+2, reject overlapping writers and replay identical digests",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-02"
+    },
+    "AT-03": {
+      "kind": "extension",
+      "phase": "P9",
+      "exercise": "P9 pass five cases for each of 20 profiles, reject invalid units and class mismatches",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-03"
+    },
+    "AT-04": {
+      "kind": "extension",
+      "phase": "P9",
+      "exercise": "P9 replay five horizons at three speeds, compare digests and report misses separately",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-04"
+    },
+    "AT-05": {
+      "kind": "extension",
+      "phase": "P5/P12",
+      "exercise": "P5/P12 test 19–72 boundaries, metric examples, missing model and rejected activation. Block full pass on failure",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-05"
+    },
+    "AT-06": {
+      "kind": "extension",
+      "phase": "P10",
+      "exercise": "P10 run all three scripts twice each within ±20% excluding manual pauses. Stop on revoked actor and resume without duplicate action",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-06"
+    },
+    "AT-07": {
+      "kind": "extension",
+      "phase": "P10",
+      "exercise": "P10 verify all thirteen kinds in both formats including empty sets, CSV escaping, checksum and revoked scope",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-07"
+    },
+    "AT-08": {
+      "kind": "extension",
+      "phase": "P3/P12",
+      "exercise": "P3/P12 inject every failure point. Verify committed counts, stale rejection and unchanged historical actions",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-08"
+    },
+    "AT-09": {
+      "kind": "extension",
+      "phase": "P12",
+      "exercise": "P12 inspect each earlier gate against delivered routes. No forward prerequisite",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-09"
+    },
+    "AT-10": {
+      "kind": "extension",
+      "phase": "P8",
+      "exercise": "P8 two users race for one kit. Exactly one confirmed reservation, no double downtime, unknown never counted available",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-10"
+    },
+    "AT-11": {
+      "kind": "extension",
+      "phase": "P10/P12",
+      "exercise": "P10/P12 run route matrix, verify synthetic headers on files and metadata on errors",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-11"
+    },
+    "AT-12": {
+      "kind": "extension",
+      "phase": "P12",
+      "exercise": "P12 record all budgets offline on the same build and compare against thresholds",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-12"
+    },
+    "AT-13": {
+      "kind": "extension",
+      "phase": "P2/P9/P11",
+      "exercise": "P2/P9/P11 check JSON against 20 profiles, 40 mode mappings, five fixture counts, contexts, quality and file cases",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-13"
+    },
+    "AT-14": {
+      "kind": "extension",
+      "phase": "P5/P9/P12",
+      "exercise": "P5/P9/P12 verify 42 features, one artifact, one radius and 20 eligibility rows. Block one profile in a negative test and verify the others keep their approved status.",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-14"
+    },
+    "AT-15": {
+      "kind": "extension",
+      "phase": "P6/P8",
+      "exercise": "P6/P8 test both alert orders, one alert, no claimed early temperature rise and preserved recommendation versions",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-15"
+    },
+    "AT-16": {
+      "kind": "extension",
+      "phase": "P9/P10/P12",
+      "exercise": "P9/P10/P12 test both paths, technician outcomes, exact denominators and scoped summary exports",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-16"
+    },
+    "AT-17": {
+      "kind": "extension",
+      "phase": "P1/P5/P11",
+      "exercise": "P1/P5/P11 test admin-only activation, reviewer denial, no asset access and scoped reset",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-17"
+    },
+    "AT-18": {
+      "kind": "extension",
+      "phase": "P3/P10/P12",
+      "exercise": "P3/P10/P12 check canonical PM paths, ISO instants, planned dependencies, legacy seed upgrade and all relevant release evidence",
+      "reviewer": "Independent reviewer",
+      "status": "not run",
+      "source": "V3-18"
+    },
+    "PM-F01.A1": {
+      "kind": "acceptance",
+      "phase": "P4",
+      "exercise": "two signals on one component display over the same period. A late signal keeps its original observation time and shows Stale.",
+      "reviewer": "Planner",
+      "status": "not run",
+      "automated": "test_pm_f01_a1",
+      "manual": "not run"
+    },
+    "PM-F01.A2": {
+      "kind": "acceptance",
+      "phase": "P4",
+      "exercise": "Critical plus missing gives Critical with incomplete coverage. Healthy plus a missing required component gives Unassessed.",
+      "reviewer": "Planner",
+      "status": "not run",
+      "automated": "test_pm_f01_a2",
+      "manual": "not run"
+    },
+    "PM-F02.A1": {
+      "kind": "acceptance",
+      "phase": "P4",
+      "exercise": "a startup fixture creates no alert. Sustained vibration and temperature deviation in steady operation creates one.",
+      "reviewer": "Planner",
+      "status": "not run",
+      "automated": "test_pm_f02_a1",
+      "manual": "not run"
+    },
+    "PM-F02.A2": {
+      "kind": "acceptance",
+      "phase": "P4",
+      "exercise": "further deterioration changes the severity on the same anomaly and keeps its first-identified time.",
+      "reviewer": "Planner",
+      "status": "not run",
+      "automated": "test_pm_f02_a2",
+      "manual": "not run"
+    },
+    "PM-F03.A1": {
+      "kind": "acceptance",
+      "phase": "P4",
+      "exercise": "doubling daily use keeps 120–180 hours and moves the dates earlier, as shown above.",
+      "reviewer": "Planner",
+      "status": "not run",
+      "automated": "test_pm_f03_a1",
+      "manual": "not run"
+    },
+    "PM-F03.A2": {
+      "kind": "acceptance",
+      "phase": "P4",
+      "exercise": "a component with too little history shows Forecast Unavailable and a review action. A past act-by date is shown as overdue.",
+      "reviewer": "Planner",
+      "status": "not run",
+      "automated": "test_pm_f03_a2",
+      "manual": "not run"
+    },
+    "PM-F04.A1": {
+      "kind": "acceptance",
+      "phase": "P6",
+      "exercise": "a pump inspection recommendation links to its vibration and temperature readings and shows the suspected cause and confirmation check.",
+      "reviewer": "Planner",
+      "status": "not run",
+      "automated": "test_pm_f04_a1",
+      "manual": "not run"
+    },
+    "PM-F04.A2": {
+      "kind": "acceptance",
+      "phase": "P6",
+      "exercise": "after later evidence changes the action, both the revised recommendation and the one behind the decision are visible.",
+      "reviewer": "Planner",
+      "status": "not run",
+      "automated": "test_pm_f04_a2",
+      "manual": "not run"
+    },
+    "PM-F05.A1": {
+      "kind": "acceptance",
+      "phase": "P7",
+      "exercise": "two alerts with T=2 and I=2 and availability effects of 3 and 1 score 14 (High) and 10 (Medium). The first ranks higher and shows its reason, owner and review date.",
+      "reviewer": "Planner",
+      "status": "not run",
+      "automated": "test_pm_f05_a1",
+      "manual": "not run"
+    },
+    "PM-F05.A2": {
+      "kind": "acceptance",
+      "phase": "P7",
+      "exercise": "a planned alert stays in the list. Deterioration raises its level, and the alert count does not change.",
+      "reviewer": "Planner",
+      "status": "not run",
+      "automated": "test_pm_f05_a2",
+      "manual": "not run"
+    },
+    "PM-F06.A1": {
+      "kind": "acceptance",
+      "phase": "P7",
+      "exercise": "of three windows, the feasible one is recommended; the others show the capacity conflict and the act-by conflict.",
+      "reviewer": "Planner",
+      "status": "not run",
+      "automated": "test_pm_f06_a1",
+      "manual": "not run"
+    },
+    "PM-F06.A2": {
+      "kind": "acceptance",
+      "phase": "P7",
+      "exercise": "a shorter forecast leaves the booking in place and flags it. A reschedule records the planner and reason.",
+      "reviewer": "Planner",
+      "status": "not run",
+      "automated": "test_pm_f06_a2",
+      "manual": "not run"
+    },
+    "PM-F07.A1": {
+      "kind": "acceptance",
+      "phase": "P7",
+      "exercise": "a completed job returns its warning, decision, actual downtime and finding.",
+      "reviewer": "Technician",
+      "status": "not run",
+      "automated": "test_pm_f07_a1",
+      "manual": "not run"
+    },
+    "PM-F07.A2": {
+      "kind": "acceptance",
+      "phase": "P7",
+      "exercise": "abnormal readings after work give Follow-up Required; none give Awaiting Evidence.",
+      "reviewer": "Technician",
+      "status": "not run",
+      "automated": "test_pm_f07_a2",
+      "manual": "not run"
+    },
+    "PM-F08.A1": {
+      "kind": "acceptance",
+      "phase": "P8",
+      "exercise": "7, 2 and 1 give 70% and one unknown, and the counts reconcile with the asset list.",
+      "reviewer": "Leader",
+      "status": "not run",
+      "automated": "test_pm_f08_a1",
+      "manual": "not run"
+    },
+    "PM-F08.A2": {
+      "kind": "acceptance",
+      "phase": "P8",
+      "exercise": "an asset with two jobs counts once. Moving a job changes the projection only.",
+      "reviewer": "Leader",
+      "status": "not run",
+      "automated": "test_pm_f08_a2",
+      "manual": "not run"
+    },
+    "PM-F09.A1": {
+      "kind": "acceptance",
+      "phase": "P8",
+      "exercise": "2 hours recorded against 8 hours assumed gives 6 hours avoided, with the values labelled Observed and Estimate.",
+      "reviewer": "Leader and planner",
+      "status": "not run",
+      "automated": "test_pm_f09_a1",
+      "manual": "not run"
+    },
+    "PM-F09.A2": {
+      "kind": "acceptance",
+      "phase": "P8",
+      "exercise": "changing the hourly cost changes cost and not downtime. Two jobs in one two-hour stop count two hours.",
+      "reviewer": "Leader and planner",
+      "status": "not run",
+      "automated": "test_pm_f09_a2",
+      "manual": "not run"
+    },
+    "PM-F10.A1": {
+      "kind": "acceptance",
+      "phase": "P11",
+      "exercise": "the earlier stop shows a near-term shortfall, the later stop shows work beyond its act-by date, and bookings are unchanged after both evaluations.",
+      "reviewer": "Planner",
+      "status": "not run",
+      "automated": "test_pm_f10_a1",
+      "manual": "not run"
+    },
+    "PM-F11.A1": {
+      "kind": "acceptance",
+      "phase": "P11",
+      "exercise": "a group of ten pumps with eight assessed and three affected shows 3, 8 and 2, and the finding lists the three pumps and their signals.",
+      "reviewer": "Planner",
+      "status": "not run",
+      "automated": "test_pm_f11_a1",
+      "manual": "not run"
+    },
+    "PM-F12.A1": {
+      "kind": "acceptance",
+      "phase": "P11",
+      "exercise": "with one spare and two jobs, simultaneous allocation requests give one success and one `409 INSUFFICIENT_STOCK`. A delayed delivery flags the other job and shows its earliest feasible window.",
+      "reviewer": "Planner",
+      "status": "not run",
+      "automated": "test_pm_f12_a1",
+      "manual": "not run"
+    },
+    "PM-F13.A1": {
+      "kind": "acceptance",
+      "phase": "P11",
+      "exercise": "confirmed wear counts in warning confirmation. The same component, replaced before the threshold, is unverified and outside the remaining-life denominator.",
+      "reviewer": "Reviewer",
+      "status": "not run",
+      "automated": "test_pm_f13_a1",
+      "manual": "not run"
+    },
+    "PM-F13.A2": {
+      "kind": "acceptance",
+      "phase": "P11",
+      "exercise": "a breakdown with no warning appears in missed warnings. A group with no eligible observations shows 0 and no percentage.",
+      "reviewer": "Reviewer",
+      "status": "not run",
+      "automated": "test_pm_f13_a2",
+      "manual": "not run"
+    },
+    "PM-F14.A1": {
+      "kind": "acceptance",
+      "phase": "P11",
+      "exercise": "a gap makes an assessment stale. A later import keeps both times, updates the alert and flags the affected booking.",
+      "reviewer": "Planner",
+      "status": "not run",
+      "automated": "test_pm_f14_a1",
+      "manual": "not run"
+    },
+    "PM-F15.A1": {
+      "kind": "acceptance",
+      "phase": "P11",
+      "exercise": "a technician records a finding on an assigned job. Assets outside scope are absent from every record and total returned to that user.",
+      "reviewer": "Security auditor and technician",
+      "status": "not run",
+      "automated": "test_pm_f15_a1",
+      "manual": "not run"
+    },
+    "PM-F15.A2": {
+      "kind": "acceptance",
+      "phase": "P11",
+      "exercise": "a reviewer sees a rescheduled job's original date, revised date, approver and reason.",
+      "reviewer": "Security auditor and technician",
+      "status": "not run",
+      "automated": "test_pm_f15_a2",
+      "manual": "not run"
+    }
+  },
+  "screens": {
+    "Sign-in and password change": {
+      "exercise": "Lockout, expired session, same message for every failure",
+      "reviewer": "All roles"
+    },
+    "AssetListPageComponent": {
+      "exercise": "Filters, search, condition driver",
+      "reviewer": "PM planner, leader"
+    },
+    "AssetDetailPageComponent": {
+      "exercise": "Chart units, ranges, events; incomplete coverage; forecast unavailable",
+      "reviewer": "PM planner"
+    },
+    "AlertWorklistPageComponent": {
+      "exercise": "Ranking and its reasons; overdue; planned alerts still listed",
+      "reviewer": "PM planner"
+    },
+    "AlertDetailPageComponent": {
+      "exercise": "Evidence links; original and revised recommendation; closing rules",
+      "reviewer": "PM planner"
+    },
+    "SchedulePageComponent": {
+      "exercise": "Every conflict explained; exception reason; review flag; shared stop",
+      "reviewer": "PM planner"
+    },
+    "PlanningInputsPageComponent": {
+      "exercise": "Overlaps rejected; a change flags affected bookings",
+      "reviewer": "PM planner"
+    },
+    "MyJobsPageComponent": {
+      "exercise": "Only assigned jobs can be changed",
+      "reviewer": "Technician"
+    },
+    "JobDetailPageComponent": {
+      "exercise": "Start, complete, correct; missing cost; each outcome",
+      "reviewer": "Technician, PM planner"
+    },
+    "ReadinessPageComponent": {
+      "exercise": "Counts reconcile; empty group; asset with two jobs counted once",
+      "reviewer": "Leader"
+    },
+    "CostImpactPageComponent": {
+      "exercise": "Negative result; missing input; shared stop counted once",
+      "reviewer": "Leader, PM planner"
+    },
+    "WhatIfPageComponent": {
+      "exercise": "Approved plan unchanged; out-of-date option cannot be applied",
+      "reviewer": "PM planner"
+    },
+    "RecurringIssuesPageComponent": {
+      "exercise": "Affected, assessed and unassessed counts",
+      "reviewer": "PM planner"
+    },
+    "SharedFindingPageComponent": {
+      "exercise": "Evidence for each asset; follow-up owner and date",
+      "reviewer": "PM planner"
+    },
+    "ResourcesPageComponent": {
+      "exercise": "Last spare allocated once; delayed delivery; crew shortage",
+      "reviewer": "PM planner"
+    },
+    "ForecastReviewPageComponent": {
+      "exercise": "Rates exclude awaiting and unverified cases; zero eligible",
+      "reviewer": "PM reviewer"
+    },
+    "ContinuityPageComponent": {
+      "exercise": "Both times shown; effects of a late import",
+      "reviewer": "PM planner"
+    },
+    "HistoryPageComponent": {
+      "exercise": "Previous and new values, actor, reason; other groups absent",
+      "reviewer": "PM reviewer"
+    },
+    "ModelPageComponent": {
+      "exercise": "Administrator-only access, qualification by profile, real and fallback methods, failed activation, atomic rollback, no asset calls",
+      "reviewer": "PM planner, administrator"
+    },
+    "UserAdminPageComponent": {
+      "exercise": "Granting and revoking a role ends sessions",
+      "reviewer": "Administrator"
+    },
+    "SettingsPageComponent": {
+      "exercise": "Invalid values rejected; change audited",
+      "reviewer": "Administrator"
+    },
+    "MasterDataPageComponent": {
+      "exercise": "Records in use cannot be broken by an edit",
+      "reviewer": "Administrator"
+    },
+    "AuditPageComponent": {
+      "exercise": "Search; read-only; complete; first entry after a reset",
+      "reviewer": "Security auditor"
+    }
+  },
+  "phases": {
+    "P0 · Foundation": "Verify fresh creation, V2 upgrade and V3.1 compatibility. Measure startup.",
+    "P1 · Identity and scope": "Test grant differences and existing routes. Repeat on new routes as they arrive.",
+    "P2 · Equipment and ingestion": "AT-13 validates the catalogue. Check scope, units and gap counts. Complete F01 anomaly-dependent checks in P4.",
+    "P3 · Simulation": "Verify clock, replay, pause, slot accounting and restart using ingestion only. Defer service responses to P7",
+    "P4 · Detection and forecasts": "F01–03 formula checks, declining trend and calendar boundary tests pass",
+    "P5 · Model qualification": "Run DR-04.T1–T14 at service level using controlled fixtures, including the administrator-only account. Record qualification or blocked status for every profile. Complete report reconciliation in P10.",
+    "P6 · Recommendations and alerts": "Verify first-alert order and evidence updates. Complete booking-dependent F05.A2 in P7.",
+    "P7 · Resources and work": "Pass F05.A2, F06–07, last-kit race, DR-02.T5, inspection, replacement and evidence correction tests.",
+    "P8 · Readiness and cost": "Check all totals, overlapping stops, both June warning orders and the manual and browser walkthrough with available methods.",
+    "P9 · Domain journeys": "Run all profile, driver, horizon and speed checks, S01–S14 and four domain walkthroughs. Defer facility exchange to P11.",
+    "P10 · Playback and exports": "Test all journeys, three June timing modes, actor interruption and 26 report combinations. Finish DR-04.T15 on model reports and repeat affected checks in P11.",
+    "P11 · Advanced analysis": "Check all baseline acceptance criteria, §6.3, fictional facility files, full role matrix and outcome reports.",
+    "P12 · Release review": "State rehearsal or full release. Attach §10.6 evidence, timing logs, known limitations, reviewer decision and verified restore."
+  },
+  "routes": {
+    "/account": "routes.ts",
+    "/account/password": "routes.ts",
+    "/admin/audit": "admin/routes.ts",
+    "/admin/master-data": "admin/routes.ts",
+    "/admin/settings": "admin/routes.ts",
+    "/admin/users": "admin/routes.ts",
+    "/denied": "routes.ts",
+    "/login": "routes.ts",
+    "/pm/alerts": "pm/routes.ts",
+    "/pm/alerts/:id": "pm/routes.ts",
+    "/pm/assets": "pm/routes.ts",
+    "/pm/assets/:aid": "pm/routes.ts",
+    "/pm/continuity": "pm/routes.ts",
+    "/pm/costs": "pm/routes.ts",
+    "/pm/forecast-review": "pm/routes.ts",
+    "/pm/history": "pm/routes.ts",
+    "/pm/jobs": "pm/routes.ts",
+    "/pm/jobs/:jid": "pm/routes.ts",
+    "/pm/models": "pm/routes.ts",
+    "/pm/planning-inputs": "pm/routes.ts",
+    "/pm/readiness": "pm/routes.ts",
+    "/pm/recurring": "pm/routes.ts",
+    "/pm/recurring/:id": "pm/routes.ts",
+    "/pm/resources": "pm/routes.ts",
+    "/pm/schedule": "pm/routes.ts",
+    "/pm/what-if": "pm/routes.ts"
+  }
+}

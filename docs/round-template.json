@@ -1,0 +1,12 @@
+{
+  "build": "", "phase": "", "required": [], "results": [
+    {"case":"","phase":"","screen":"","feature":"","build":"","fixture":"","digest":"","run":"",
+     "method":"","reviewer":"","steps":"","expected":"","observed":"","evidence":"","screenshot":"",
+     "correlation_id":"","status":"not run","manual":"not run","blocked_reason":"","deferred_until":""}
+  ],
+  "findings": [
+    {"issue":"","severity":"","status":"open","developer":"","regression":"","retester":"",
+     "retested":false,"dependents":[],"disposition":""}
+  ],
+  "change_requests": [], "clean_rerun":false, "sign_off":null
+}

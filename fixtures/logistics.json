@@ -1,0 +1,13 @@
+{
+  "origin": "synthetic",
+  "purpose": "test-only",
+  "seed": 417,
+  "timezone": "Asia/Kolkata",
+  "cases": [
+    {"id":"wear","asset":"QA-101","context":"steady","unit":"mm/s","hours":[0,1,2,3,4],"values":[2.1,2.6,3.3,4.5,5.4],"expected":"developing issue"},
+    {"id":"load","asset":"QA-102","context":"heavy","unit":"deg C","range":[63,78],"hours":[0,1,2],"values":[65,71,75],"expected":"expected load change"},
+    {"id":"gap","asset":"QA-103","unit":"deg C","hours":[0,1,2,3,4],"values":[52,53,null,null,null],"expected":"evidence gap"},
+    {"id":"conflict","asset":"QA-104","kit":"QA-P1","available":1,"requests":[{"job":"left","qty":1},{"job":"right","qty":1}],"expected":"one reservation only"},
+    {"id":"completion","asset":"QA-105","job":"QA-5","finding":"loose coupling","action":"tightened","downtime_minutes":45,"basis":"recorded","observations":[1.5,1.4,1.6,1.5,1.6],"expected":"recorded outcome"}
+  ]
+}

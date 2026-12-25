@@ -1,0 +1,622 @@
+{
+  "date": "2026-12-25",
+  "build": "3.2.0",
+  "commits": [
+    "e11ca6e",
+    "04a5f25",
+    "7187b47"
+  ],
+  "runner": "scripts/verify.py",
+  "method": "automated, local Windows x64, offline npm and previously staged Python environment",
+  "reviewer": "implementation team automation",
+  "independent_sign_off": "not run",
+  "browser_run": {
+    "run_id": "c60e208a-2100-4e84-83db-d7e8e80a5838",
+    "manifest": {
+      "fixture": "june",
+      "provider": "platform",
+      "assets_loaded": false
+    },
+    "manifest_sha256": "ae9a9397651b55333f36936cd3a9e8b30e9254aedde3207472b9460b2ef9d64a",
+    "state": "paused",
+    "audit_events": 153,
+    "distinct_correlations": 134,
+    "integrity_check": "ok",
+    "foreign_key_violations": 0,
+    "stopped": true
+  },
+  "locked_packages": {
+    "Vera.ttf": "c4c45690b345435b2cba52ecabe275f05e49b389b39fe68ad03afbb551288d3d",
+    "backend": "2f66d619896ba0be571c140bd39ebf7b5a5bd5daa3cd5dbef15552f4a68dc9f0",
+    "frontend": "cbe32bcb4bd6504859ba2289751bd25ebd19153b532b5fe1ef8487ab4b97b23d",
+    "sqlite3.dll": "0ecd7af1c47ee00d113d9ae096882bbe491e6de15e2c136e1e46edac68eb2b15"
+  },
+  "schema": "3",
+  "sqlite": "3.55.0",
+  "production_bundle": "main-Z5SRHERG.js",
+  "startup_milliseconds": [
+    7671,
+    5203,
+    6039
+  ],
+  "python": [
+    {
+      "suite": "test_architecture",
+      "test": "test_architecture",
+      "elapsed_s": 0.165,
+      "status": "passed"
+    },
+    {
+      "suite": "test_architecture",
+      "test": "test_reject_banned_imports[core-from ..pm import x]",
+      "elapsed_s": 0.002,
+      "status": "passed"
+    },
+    {
+      "suite": "test_architecture",
+      "test": "test_reject_banned_imports[core-from aimi import pm]",
+      "elapsed_s": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_architecture",
+      "test": "test_reject_banned_imports[feed-from aimi.core.db import connect]",
+      "elapsed_s": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_architecture",
+      "test": "test_reject_banned_imports[feed-import sqlite3 as sql]",
+      "elapsed_s": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_architecture",
+      "test": "test_reject_banned_imports[feed-from sqlalchemy import create_engine]",
+      "elapsed_s": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_openapi",
+      "elapsed_s": 1.19,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_time_and_nullable_units",
+      "elapsed_s": 0.007,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_utc_preserves_milliseconds",
+      "elapsed_s": 0.101,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_bad_time[2026-06-01T12:00:00]",
+      "elapsed_s": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_bad_time[2026-06-01]",
+      "elapsed_s": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_bad_time[1780000000]",
+      "elapsed_s": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_bad_time[2026-06-01T12:00:00+00:66]",
+      "elapsed_s": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_error_and_binary_contract",
+      "elapsed_s": 0.438,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_loopback_is_enforced_before_auth",
+      "elapsed_s": 0.152,
+      "status": "passed"
+    },
+    {
+      "suite": "test_contract",
+      "test": "test_atomic_replay_and_run_fencing",
+      "elapsed_s": 0.286,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_current_schema_and_session_settings",
+      "elapsed_s": 0.207,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_rejects_loaded_library[version0]",
+      "elapsed_s": 0.003,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_rejects_loaded_library[version1]",
+      "elapsed_s": 0.004,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_rejects_loaded_library[version2]",
+      "elapsed_s": 0.003,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_rejects_nonlocal[\\\\\\\\server\\\\drive\\\\aimi.db]",
+      "elapsed_s": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_rejects_nonlocal[//host/share]",
+      "elapsed_s": 0.001,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_rejects_nonlocal[file:foo]",
+      "elapsed_s": 0.0,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_rejects_nonlocal[:memory:]",
+      "elapsed_s": 0.0,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_discard_partial_transaction",
+      "elapsed_s": 0.133,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_concurrent_writers_and_bounded_busy",
+      "elapsed_s": 0.668,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_all_table_constraints_and_immutable_rows",
+      "elapsed_s": 0.192,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db",
+      "test": "test_classes_bounds_partial_indexes_and_transitions",
+      "elapsed_s": 0.263,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_from_legacy_to_current_and_second_open",
+      "elapsed_s": 0.779,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_v31_permission_upgrade_retires_old_grant_and_session",
+      "elapsed_s": 0.515,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_invalid_triples_preserved_for_review",
+      "elapsed_s": 0.288,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_bad_signature_and_mid_migration_sql_failure",
+      "elapsed_s": 0.613,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_post_commit_reopen_failure_restores_pre_migration_file",
+      "elapsed_s": 0.355,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_concurrent_backups_and_atomic_restore_failure",
+      "elapsed_s": 1.134,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_online_wal_archive_and_restore",
+      "elapsed_s": 0.676,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_retention_damage_and_full_disk",
+      "elapsed_s": 1.085,
+      "status": "passed"
+    },
+    {
+      "suite": "test_db_maintenance",
+      "test": "test_archived_scope_uses_live_grants",
+      "elapsed_s": 0.348,
+      "status": "passed"
+    },
+    {
+      "suite": "test_demo",
+      "test": "test_busy_port_is_untouched",
+      "elapsed_s": 0.008,
+      "status": "passed"
+    },
+    {
+      "suite": "test_demo",
+      "test": "test_launch_rollback_on_timeout",
+      "elapsed_s": 4.122,
+      "status": "passed"
+    },
+    {
+      "suite": "test_demo",
+      "test": "test_cli_start_stop_reopen",
+      "elapsed_s": 23.766,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_seed_repeat_admin_creation_and_hashes",
+      "elapsed_s": 1.609,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_login_lockout_equivalent_failures_extension_and_csrf",
+      "elapsed_s": 2.316,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_real_idle_absolute_boundaries_and_revocation_survive_restart",
+      "elapsed_s": 1.358,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_create_user_password_required_and_revocation",
+      "elapsed_s": 1.948,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_edit_disable_replay_and_groups",
+      "elapsed_s": 1.108,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_every_protected_route_rejects_anonymous_and_unauthorized_before_parsing",
+      "elapsed_s": 1.254,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_permission_seed_drift_retires_admin_feed_and_invalidates_only_affected_users",
+      "elapsed_s": 0.696,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_grants_revoke_mixed_scopes_and_session_invalidation",
+      "elapsed_s": 1.492,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_sql_scope_precedes_aggregate_filtered_history_and_snapshot_visibility",
+      "elapsed_s": 1.332,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_settings_invalid_stale_replay_and_injected_audit_failure",
+      "elapsed_s": 1.081,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_concurrent_admin_commands_have_one_effect[setting]",
+      "elapsed_s": 0.609,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_concurrent_admin_commands_have_one_effect[user]",
+      "elapsed_s": 0.6,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_concurrent_admin_commands_have_one_effect[grant]",
+      "elapsed_s": 0.598,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_concurrent_admin_commands_have_one_effect[revoke]",
+      "elapsed_s": 0.633,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_concurrent_admin_commands_have_one_effect[create]",
+      "elapsed_s": 0.74,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_security_events_correlated_without_credentials",
+      "elapsed_s": 1.134,
+      "status": "passed"
+    },
+    {
+      "suite": "test_identity",
+      "test": "test_technician_write_scope_requires_both_group_and_current_assignment",
+      "elapsed_s": 0.382,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_traceability_and_fixture",
+      "elapsed_s": 0.011,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_skipped_or_missing_cannot_pass",
+      "elapsed_s": 0.01,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_branch_threshold_per_module",
+      "elapsed_s": 0.006,
+      "status": "passed"
+    },
+    {
+      "suite": "test_quality",
+      "test": "test_property_oracle_detects_double_counting",
+      "elapsed_s": 0.215,
+      "status": "passed"
+    },
+    {
+      "suite": "test_worker",
+      "test": "test_expired_lease_and_crash",
+      "elapsed_s": 0.312,
+      "status": "passed"
+    },
+    {
+      "suite": "test_worker",
+      "test": "test_worker_process_exit_releases_one_result",
+      "elapsed_s": 1.931,
+      "status": "passed"
+    },
+    {
+      "suite": "test_worker",
+      "test": "test_active_dedupe_and_newer_checkpoint",
+      "elapsed_s": 0.212,
+      "status": "passed"
+    },
+    {
+      "suite": "test_worker",
+      "test": "test_exhausted_lease_logged",
+      "elapsed_s": 0.281,
+      "status": "passed"
+    },
+    {
+      "suite": "test_worker",
+      "test": "test_run_replacement_and_input_revision",
+      "elapsed_s": 0.245,
+      "status": "passed"
+    },
+    {
+      "suite": "test_worker",
+      "test": "test_three_failures_and_expiry",
+      "elapsed_s": 0.395,
+      "status": "passed"
+    },
+    {
+      "suite": "test_worker",
+      "test": "test_cleanup_and_invalid_run",
+      "elapsed_s": 0.15,
+      "status": "passed"
+    }
+  ],
+  "coverage": {
+    "covered_lines": 1509,
+    "num_statements": 1757,
+    "percent_covered": 82.68131868131869,
+    "percent_covered_display": "83",
+    "missing_lines": 248,
+    "excluded_lines": 0,
+    "percent_statements_covered": 85.88503130335799,
+    "percent_statements_covered_display": "86",
+    "num_branches": 518,
+    "num_partial_branches": 78,
+    "covered_branches": 372,
+    "missing_branches": 146,
+    "percent_branches_covered": 71.81467181467181,
+    "percent_branches_covered_display": "72"
+  },
+  "angular_tests_passed": 10,
+  "guard_tests_passed": 2,
+  "playwright": [
+    {
+      "project": "chrome",
+      "scenario": "all seven roles see only their own actions and can reload a protected route",
+      "elapsed_s": 13.1,
+      "status": "passed"
+    },
+    {
+      "project": "chrome",
+      "scenario": "idle warning, expiry, re-authentication, CSRF rejection and protected draft recovery",
+      "elapsed_s": 3.7,
+      "status": "passed"
+    },
+    {
+      "project": "chrome",
+      "scenario": "must-change account, password reset and revoked credentials",
+      "elapsed_s": 2.7,
+      "status": "passed"
+    },
+    {
+      "project": "chrome",
+      "scenario": "a newer settings version requires review and an administrator grant revokes the old browser session",
+      "elapsed_s": 3.5,
+      "status": "passed"
+    },
+    {
+      "project": "chrome",
+      "scenario": "sign-in, keyboard navigation, offline fonts, 200% reflow and authorization",
+      "elapsed_s": 2.9,
+      "status": "passed"
+    },
+    {
+      "project": "chrome",
+      "scenario": "administrator edits settings, keeps invalid text, and auditor sees before and after",
+      "elapsed_s": 7.0,
+      "status": "passed"
+    },
+    {
+      "project": "chrome",
+      "scenario": "create and edit a user, grant and revoke a scoped role, disable the account",
+      "elapsed_s": 6.5,
+      "status": "passed"
+    },
+    {
+      "project": "chrome",
+      "scenario": "transient loss keeps previous data only after a successful refresh",
+      "elapsed_s": 1.5,
+      "status": "passed"
+    },
+    {
+      "project": "edge",
+      "scenario": "all seven roles see only their own actions and can reload a protected route",
+      "elapsed_s": 14.4,
+      "status": "passed"
+    },
+    {
+      "project": "edge",
+      "scenario": "idle warning, expiry, re-authentication, CSRF rejection and protected draft recovery",
+      "elapsed_s": 4.6,
+      "status": "passed"
+    },
+    {
+      "project": "edge",
+      "scenario": "must-change account, password reset and revoked credentials",
+      "elapsed_s": 2.4,
+      "status": "passed"
+    },
+    {
+      "project": "edge",
+      "scenario": "a newer settings version requires review and an administrator grant revokes the old browser session",
+      "elapsed_s": 3.4,
+      "status": "passed"
+    },
+    {
+      "project": "edge",
+      "scenario": "sign-in, keyboard navigation, offline fonts, 200% reflow and authorization",
+      "elapsed_s": 2.4,
+      "status": "passed"
+    },
+    {
+      "project": "edge",
+      "scenario": "administrator edits settings, keeps invalid text, and auditor sees before and after",
+      "elapsed_s": 4.9,
+      "status": "passed"
+    },
+    {
+      "project": "edge",
+      "scenario": "create and edit a user, grant and revoke a scoped role, disable the account",
+      "elapsed_s": 2.7,
+      "status": "passed"
+    },
+    {
+      "project": "edge",
+      "scenario": "transient loss keeps previous data only after a successful refresh",
+      "elapsed_s": 1.5,
+      "status": "passed"
+    },
+    {
+      "project": "firefox",
+      "scenario": "all seven roles see only their own actions and can reload a protected route",
+      "elapsed_s": 27.0,
+      "status": "passed"
+    },
+    {
+      "project": "firefox",
+      "scenario": "idle warning, expiry, re-authentication, CSRF rejection and protected draft recovery",
+      "elapsed_s": 5.9,
+      "status": "passed"
+    },
+    {
+      "project": "firefox",
+      "scenario": "must-change account, password reset and revoked credentials",
+      "elapsed_s": 4.2,
+      "status": "passed"
+    },
+    {
+      "project": "firefox",
+      "scenario": "a newer settings version requires review and an administrator grant revokes the old browser session",
+      "elapsed_s": 6.5,
+      "status": "passed"
+    },
+    {
+      "project": "firefox",
+      "scenario": "sign-in, keyboard navigation, offline fonts, 200% reflow and authorization",
+      "elapsed_s": 4.7,
+      "status": "passed"
+    },
+    {
+      "project": "firefox",
+      "scenario": "administrator edits settings, keeps invalid text, and auditor sees before and after",
+      "elapsed_s": 7.0,
+      "status": "passed"
+    },
+    {
+      "project": "firefox",
+      "scenario": "create and edit a user, grant and revoke a scoped role, disable the account",
+      "elapsed_s": 5.1,
+      "status": "passed"
+    },
+    {
+      "project": "firefox",
+      "scenario": "transient loss keeps previous data only after a successful refresh",
+      "elapsed_s": 3.3,
+      "status": "passed"
+    }
+  ],
+  "open_checks": [
+    "Independent human review",
+    "Firefox ESR",
+    "Native browser zoom at 200%",
+    "Dependent integrations and release hardware verification per wave-1.md"
+  ]
+}

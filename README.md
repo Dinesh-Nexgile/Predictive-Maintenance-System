@@ -1,0 +1,38 @@
+# AIMI · Predictive maintenance
+
+Wave 1 provides a Windows x64, loopback-only platform for the V3.2 synthetic demonstration. It includes the SQLite schema, local identity, administration, audit, a supervised background worker and an Angular client. The application starts with a paused June clock. Equipment records, operational controls and model inference arrive in subsequent waves. No site data or external services are required.
+
+## Run on the prepared laptop
+
+From the repository root in PowerShell, use the existing environment and production bundle.
+
+```powershell
+.\.venv\Scripts\aimi.exe demo start
+```
+
+Wait for the address and open it in the browser. It defaults to `http://127.0.0.1:8765/`. Initial account details are generated in `runtime/demo-accounts.txt` on the first run. The administrator can manage users, roles and scoring settings. Use the separate auditor account to inspect decisions. Keep the file private, even when sharing a screenshot or test report.
+
+```powershell
+.\.venv\Scripts\aimi.exe demo stop
+```
+
+Use `--home <local-directory>` on each command to isolate a demonstration and `--port <number>` on start to select another loopback port. Reopening an active home is refused. Stopping preserves the run, history and checkpoint. See the [screen guide](docs/ui.md), [accounts and permissions](docs/identity.md) and [backup, recovery and migration instructions](docs/database.md).
+
+## Prepare a new laptop
+
+Use Windows x64, Python 3.12 or later to run the bootstrap, Node 26.15.0 with npm 11.21.3, Git, and local storage. Allow four physical cores, 16 GB memory and 10 GB free disk for up to five simultaneous sessions. Check [measured versions and resources](docs/runtime.json) for the test host. Use a private writable folder. The application refuses network database paths.
+
+1. On a connected staging machine, install uv 0.14.0 and run `python scripts/bootstrap.py --stage`. This provisions CPython 3.14.11, the Windows wheels from the hashed lock, and the npm cache. Stage browser test engines separately using `frontend\node_modules\.bin\playwright.cmd install firefox` alongside installed Chrome and Edge. Keep the Playwright browser cache with the testing kit.
+2. Transfer the reviewed source, the complete `.offline` directory and matching Node/browser prerequisites to the offline laptop. Keep the platform-specific cache outside Git. No virtual environment or credentials need to be copied.
+3. Run `python scripts/bootstrap.py` to create an editable Python installation and build Angular using only the staged packages. Use `--environment .venv-clean` for a separate Python environment. Run this with the demo stopped, since `npm ci` replaces frontend dependencies.
+4. Run `.\.venv\Scripts\python.exe scripts/verify.py` for the complete local automated pass. It builds the client first, exercises disposable databases and creates an isolated browser test home under `.artifacts`. Use `--port` to change its port. Test accounts, databases and raw logs stay private. Real browser tests require the staged browser engines.
+
+The runtime smoke check tests the loaded SQLite version, installed packages, a small numerical fit, and text extraction from an offline PDF using the bundled Vera font. It does not train a product model.
+
+## Development and verification
+
+- Read the [wave guide](Documentation/WAVE_EXECUTION_GUIDE.md) and [Wave 1 verification record](docs/wave-1.md). The [source plan](Documentation/IMPLEMENTATION_PLAN_Predictive_Maintenance_V3.2_FINAL.md) and [equipment catalogue](Documentation/PIMS_V3.2_Equipment_Catalogue.json) retain the original requirements.
+- `backend/aimi/core` owns the platform. The product may import it. The reverse import fails architecture tests. `feed` is a separate HTTP client. Keep model, CLI and worker changes in `ml`, `cli` and `worker` respectively. Use the single Alembic revision chain in `backend/migrations`.
+- The [API and worker contract](docs/platform.md) describes concurrency, replay and failure handling. To change a reviewed wire contract, regenerate it using `.\.venv\Scripts\python.exe scripts/openapi.py`, inspect the diff, then run `npm.cmd run generate` from `frontend`. Commit the contract and generated client together. The Python tests and Angular build check both directions.
+- The [quality procedure](docs/quality.md) defines the review and retest gates. [Machine-readable traceability](docs/traceability.json) distinguishes planned checks from measured results.
+- For a library upgrade, change the input, regenerate the Python lock with the uv command at the top of `backend/requirements.lock` or update `frontend/package-lock.json` using npm. Rebuild a separate staging kit. Recheck the runtime and SQLite rules, client generation and all tests before promotion. A numerical-stack change requires fresh training, evaluation and registration before a trained demonstration. Keep the last verified kit and database archive until recovery is proven.

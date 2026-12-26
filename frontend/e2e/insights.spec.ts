@@ -139,10 +139,21 @@ test("planner imports a delayed local finding once with file errors, retry and l
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(envelope)),
   });
-  await page.getByLabel("Expected SHA-256 (optional)").fill("0".repeat(64));
-  await expect(button(page, "Submit file")).toBeDisabled();
-  await page.getByLabel("Expected SHA-256 (optional)").fill("");
-  await button(page, "Submit file").press("Enter");
+  const checksum = page.getByLabel("Expected SHA-256 (optional)");
+  const submit = button(page, "Submit file");
+  await checksum.fill("0".repeat(64));
+  await expect(page.getByText(/The checksum does not match/)).toBeVisible();
+  await expect(submit).toBeDisabled();
+  await checksum.fill("");
+  // A key press can reach a still-disabled button before Angular updates it.
+  await expect(submit).toBeEnabled();
+  const uploaded = page.waitForResponse((r) =>
+    r.url().endsWith("/pm/site-imports") && r.request().method() === "POST"
+  );
+  await submit.press("Enter");
+  const imported = await uploaded;
+  expect(imported.ok()).toBeTruthy();
+  expect(await imported.json()).toMatchObject({ accepted_count: 1 });
   const results = page.getByRole("region", { name: "Import results" });
   await expect(results.getByText(/1 accepted/)).toBeVisible();
   await expect(results.getByText(/Visible centrally/)).toBeVisible();
@@ -152,7 +163,8 @@ test("planner imports a delayed local finding once with file errors, retry and l
   const retry = page.waitForResponse((r) =>
     r.url().endsWith("/pm/site-imports") && r.request().method() === "POST"
   );
-  await button(page, "Submit file").press("Enter");
+  await expect(submit).toBeEnabled();
+  await submit.press("Enter");
   expect(await (await retry).json()).toMatchObject({ id: first, accepted_count: 1 });
   await expect(results.locator("code").first()).toHaveText(first!);
   await page

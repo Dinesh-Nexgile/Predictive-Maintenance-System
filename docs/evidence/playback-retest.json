@@ -1,0 +1,591 @@
+{
+  "date": "2026-12-26",
+  "version": "3.2.0",
+  "build": "663f93eb9325fd015b82343d066d23196a9a6d07a3d24b1c479db3a171057673",
+  "frozen_at": "2026-12-26T03:21:22+05:30",
+  "reviewer": "Automated independent read-only reconciliation",
+  "independent_presenter": "not run",
+  "approval": "hold",
+  "scope": "Archived development results for #64, #65, #82, #83 and #85. No live replay, physical network attestation or human approval. Later interface and guide edits require a new frozen round.",
+  "matched_files": [
+    "backend/aimi/pm/playback.py",
+    "backend/aimi/pm/playback_control.py",
+    "backend/aimi/pm/playback_driver.py",
+    "backend/openapi.json",
+    "backend/tests/playback_matrix.py",
+    "backend/tests/playback_trial.py",
+    "backend/tests/test_playback.py",
+    "backend/tests/test_playback_fences.py",
+    "backend/tests/test_route_matrix.py",
+    "frontend/e2e/fixture.ts",
+    "frontend/e2e/playback.spec.ts",
+    "frontend/e2e/round.spec.ts",
+    "frontend/src/app/pm/playback.html",
+    "frontend/src/app/pm/playback.spec.ts",
+    "frontend/src/app/pm/playback.ts"
+  ],
+  "source_changes_before_guide_corrections": [
+    "frontend/src/app/core/account.ts",
+    "frontend/src/app/core/login.css"
+  ],
+  "test_sources": {
+    "w678b-backend": {
+      "sha256": "9da5a1aa2ef836fdb52adb541e96caaab1a0fc1eef5408f98f090b5d62380916",
+      "selected_passed": 15,
+      "selected_by_file": {
+        "backend.tests.test_playback": 7,
+        "backend.tests.test_playback_fences": 5,
+        "backend.tests.test_release_recovery": 1,
+        "backend.tests.test_route_matrix": 2
+      }
+    },
+    "w678d-browser": {
+      "sha256": "26dadff91fea6f79d2f5ef3c14c02a51ac89aa2a2410b71ff93502a92f23ed83",
+      "selected_passed": 27,
+      "selected_by_file": {
+        "playback.spec.ts": 6,
+        "round.spec.ts": 21
+      }
+    },
+    "w678-angular": {
+      "sha256": "c1d261b42e532036ef93b215791c45b675bd177eec2090c9cbeb85b1a10d6f31",
+      "selected_passed": 3,
+      "selected_by_file": {
+        "src/app/pm/playback.spec.ts": 3
+      }
+    },
+    "wave-recheck-261226": {
+      "sha256": "1ed9898e14ff45a2ea5d7bb87d906bf4f59fb8a69238e3d20bcc7f1763643804",
+      "selected_passed": 7,
+      "selected_by_file": {
+        "backend.tests.test_route_matrix": 2,
+        "backend.tests.test_playback_fences": 5
+      }
+    }
+  },
+  "access": {
+    "route": "/pm/playback",
+    "permitted": [
+      "PM_PLANNER with permission across the run"
+    ],
+    "denied": [
+      "PM_TECHNICIAN",
+      "PM_LEADER",
+      "PM_REVIEWER",
+      "PLATFORM_ADMIN",
+      "SECURITY_AUDITOR",
+      "INGEST_SERVICE"
+    ],
+    "checks": "Recorded seven-role cold access tests on Chrome, Edge and Playwright Firefox. Reviewer link denial, planner cold error and refresh recovery, keyboard, viewport reflow and accessibility checks. API tests cover anonymous access, scope loss, actor revocation, concurrent keys, stale versions, interrupted transport, authority after restart and restore.",
+    "limits": "Firefox ESR, manual keyboard comfort and independent review pending."
+  },
+  "qualification": {
+    "731905": {
+      "report_sha256": "4cadd045cc1173d78c39334808d4aa632d506d18fcde9ac6139d7ee70abced1e",
+      "qualified": [
+        "A02",
+        "L02",
+        "M03"
+      ],
+      "journey_gates": {
+        "L01": {
+          "revision": 1,
+          "qualified": false,
+          "failed": [
+            "precision",
+            "false_per_1000h"
+          ]
+        },
+        "M01": {
+          "revision": 1,
+          "qualified": false,
+          "failed": [
+            "lead"
+          ]
+        },
+        "A04": {
+          "revision": 1,
+          "qualified": false,
+          "failed": [
+            "lead",
+            "coverage_high"
+          ]
+        },
+        "N03": {
+          "revision": 1,
+          "qualified": false,
+          "failed": [
+            "coverage_low"
+          ]
+        }
+      }
+    },
+    "731904": {
+      "report_sha256": "03cbeff100fe37daed6293ac15d73a5169c52156c9897c7e9faf22c00c7070b1",
+      "qualified": [
+        "L02",
+        "M01",
+        "M04"
+      ],
+      "journey_gates": {
+        "L01": {
+          "revision": 1,
+          "qualified": false,
+          "failed": [
+            "precision",
+            "false_per_1000h",
+            "coverage_low"
+          ]
+        },
+        "M01": {
+          "revision": 1,
+          "qualified": true,
+          "failed": []
+        },
+        "A04": {
+          "revision": 1,
+          "qualified": false,
+          "failed": [
+            "lead"
+          ]
+        },
+        "N03": {
+          "revision": 1,
+          "qualified": false,
+          "failed": [
+            "coverage_low"
+          ]
+        }
+      }
+    }
+  },
+  "trained_coverage": {
+    "result": "blocked",
+    "rows": 8,
+    "reason": "Seed 731905 qualifies none of the four target profiles. Seed 731904 is a separate campaign. M01 passed its qualification gates there but no trained pair on that seed is established here."
+  },
+  "verification": [
+    "Joined each trial to its immutable SQLite copy by run UUID, required empty WAL and checked archived copy SHA-256, fixture and script bindings.",
+    "Matched each step to an ordered event, actor, presenter, expected version and idempotency key. Recomputed command receipt keys for each named action and checked that each business mutation occurred once.",
+    "Recomputed readiness from recorded status for the target group at service start and return. Cross-checked the assigned actor, approval, reservation, work interval, five healthy observation groups, evidence epoch, outcome and closure.",
+    "Reconciled recorded downtime, assumed breakdown minutes and estimated savings. Checked scoped summary snapshot, synthetic label, exact requester and PDF digest. Compared business results and action trace across each repeat."
+  ],
+  "runs": [
+    {
+      "pair": "J3",
+      "trial": 1,
+      "run_id": "b77e54bc-443e-4995-ae7d-4f8f4530766e",
+      "fixture": "air",
+      "mode": "standard",
+      "source_sha256": "b1564e705ada7e87bdbcc1bc436193e1e13d542b3f7d20324f2bc9f1e418ca64",
+      "result": "passed",
+      "event_count": 45,
+      "verified_command_receipts": 15,
+      "work_minutes": 180,
+      "estimated_minutes_saved": 420,
+      "during": "2/3",
+      "after": "3/3",
+      "business_digest": "7dd215eef31e9c561a281e4bf7787db56d125d4b54e3704a21b10c9d344342f6",
+      "report_sha256": "56871da660bc66bb141ac9b43aa05d5aa02313c93394024176ed217d0e437aab",
+      "timed": true,
+      "elapsed_seconds": 138.158,
+      "held_seconds": 0.0
+    },
+    {
+      "pair": "J3",
+      "trial": 2,
+      "run_id": "3e6f329d-4707-4c81-a5d8-2f5568d43d1d",
+      "fixture": "air",
+      "mode": "standard",
+      "source_sha256": "7d44e380f13d070a53a33bfb324fc07ab8684a9d653da7e4a9c9b5954b07bd61",
+      "result": "passed",
+      "event_count": 45,
+      "verified_command_receipts": 15,
+      "work_minutes": 180,
+      "estimated_minutes_saved": 420,
+      "during": "2/3",
+      "after": "3/3",
+      "business_digest": "7dd215eef31e9c561a281e4bf7787db56d125d4b54e3704a21b10c9d344342f6",
+      "report_sha256": "d82f417fa60e6dd7037db8866eb5859994d0d8956a679e8e80e792d9d9c47d99",
+      "timed": true,
+      "elapsed_seconds": 138.224,
+      "held_seconds": 0.0
+    },
+    {
+      "pair": "J2",
+      "trial": 1,
+      "run_id": "95489e3b-feb3-4548-b28d-f4a7ecae550f",
+      "fixture": "factory",
+      "mode": "standard",
+      "source_sha256": "5cfeb29ad87f3a80a7c06c1183c9a2b3e8ebe21ecf14c9a1e5db755c9da80d21",
+      "result": "passed",
+      "event_count": 33,
+      "verified_command_receipts": 14,
+      "work_minutes": 240,
+      "estimated_minutes_saved": 360,
+      "during": "4/5",
+      "after": "5/5",
+      "business_digest": "865abb7294a4742de76f8f8905e3086cfeee6afe17564604d07c424f11ef7bd2",
+      "report_sha256": "58db5eb83e8a63d3a5b2ba2314a4c5f9e8cc5ecc8da145c1a86a4705aaa62c29",
+      "timed": true,
+      "elapsed_seconds": 107.763,
+      "held_seconds": 0.0
+    },
+    {
+      "pair": "J2",
+      "trial": 2,
+      "run_id": "606d391b-702f-409e-bdf3-7fe622935e9b",
+      "fixture": "factory",
+      "mode": "standard",
+      "source_sha256": "d12f445740da85cc1c3d5096bb25055efbc66bbc2a40e35d2fdf8bb1e2abd455",
+      "result": "passed",
+      "event_count": 33,
+      "verified_command_receipts": 14,
+      "work_minutes": 240,
+      "estimated_minutes_saved": 360,
+      "during": "4/5",
+      "after": "5/5",
+      "business_digest": "865abb7294a4742de76f8f8905e3086cfeee6afe17564604d07c424f11ef7bd2",
+      "report_sha256": "fce1959cbf0cefd8d06c28bac5847e0a9b89aea45a7cbd3b8e5206dc9780dc66",
+      "timed": true,
+      "elapsed_seconds": 107.631,
+      "held_seconds": 0.0
+    },
+    {
+      "pair": "J1",
+      "trial": 1,
+      "run_id": "8f11c761-95dd-4a1a-bddd-cab410c35f27",
+      "fixture": "june",
+      "mode": "standard",
+      "source_sha256": "c986b3d6983830a8b956341ad0936b92bdc59d06621e18cb6cd1ae8c0a3687d9",
+      "result": "passed",
+      "event_count": 33,
+      "verified_command_receipts": 12,
+      "work_minutes": 180,
+      "estimated_minutes_saved": 420,
+      "during": "8/10",
+      "after": "9/10",
+      "business_digest": "76213964397237597dac7de15c6accdd0551a64e99544baa3a1dc4245613e6c0",
+      "report_sha256": "5d260bd54f7d5d326e03f8e5aa52282a0f99e3afba19d44c8c242e0234eab6ae",
+      "timed": false,
+      "elapsed_seconds": 78.86,
+      "held_seconds": 0.0
+    },
+    {
+      "pair": "J1",
+      "trial": 2,
+      "run_id": "869286f9-807a-44a8-b65c-b8b6005932f2",
+      "fixture": "june",
+      "mode": "standard",
+      "source_sha256": "c59d3b3b6082bf0ed81961ecd92efd0bd32709335cedf0c9b4d97b289a78eeb9",
+      "result": "passed",
+      "event_count": 33,
+      "verified_command_receipts": 12,
+      "work_minutes": 180,
+      "estimated_minutes_saved": 420,
+      "during": "8/10",
+      "after": "9/10",
+      "business_digest": "76213964397237597dac7de15c6accdd0551a64e99544baa3a1dc4245613e6c0",
+      "report_sha256": "777187c051f85471bb8e726e8b392774bda57fbcfb05203cbb3caa34a030d235",
+      "timed": false,
+      "elapsed_seconds": 78.374,
+      "held_seconds": 0.0
+    },
+    {
+      "pair": "J4",
+      "trial": 1,
+      "run_id": "26fe75bf-b037-4db6-97d2-fe82c9cac5d3",
+      "fixture": "marine",
+      "mode": "standard",
+      "source_sha256": "18de5f8ef9ff68c4575cb4780a991f3a812731d8a6a12c6077fac3898b056404",
+      "result": "passed",
+      "event_count": 33,
+      "verified_command_receipts": 14,
+      "work_minutes": 240,
+      "estimated_minutes_saved": 360,
+      "during": "2/3",
+      "after": "3/3",
+      "business_digest": "0e55644774f240f2b7caad7fa8c1c644034567143bceedfba6e9a0b9eefed8ee",
+      "report_sha256": "aa600ea8cf522cb82a7ed427677082ff41905c54712943d33533f079d24cd74c",
+      "timed": true,
+      "elapsed_seconds": 88.748,
+      "held_seconds": 0.0
+    },
+    {
+      "pair": "J4",
+      "trial": 2,
+      "run_id": "754dacd4-4c02-4105-aecd-56402a108978",
+      "fixture": "marine",
+      "mode": "standard",
+      "source_sha256": "2688ae717587fb1b07e6672a26fcfc491781cf4f4f150bf44fa64ababfc32180",
+      "result": "passed",
+      "event_count": 33,
+      "verified_command_receipts": 14,
+      "work_minutes": 240,
+      "estimated_minutes_saved": 360,
+      "during": "2/3",
+      "after": "3/3",
+      "business_digest": "0e55644774f240f2b7caad7fa8c1c644034567143bceedfba6e9a0b9eefed8ee",
+      "report_sha256": "26313d27dc1d67a1a940b5899364dd7a2531371b65c291dd970be3d54332276e",
+      "timed": true,
+      "elapsed_seconds": 88.948,
+      "held_seconds": 0.0
+    },
+    {
+      "pair": "Interruption",
+      "trial": 1,
+      "run_id": "bf6f5734-d2d2-41b9-83ce-ce083248403a",
+      "fixture": "factory",
+      "mode": "standard",
+      "source_sha256": "4fc5b2e7cee179a1b97fa5e4b940c906f9ac67b21bc702ccbaafb68704700699",
+      "result": "passed",
+      "event_count": 35,
+      "verified_command_receipts": 14,
+      "work_minutes": 240,
+      "estimated_minutes_saved": 360,
+      "during": "4/5",
+      "after": "5/5",
+      "business_digest": "865abb7294a4742de76f8f8905e3086cfeee6afe17564604d07c424f11ef7bd2",
+      "report_sha256": "53bb4cd97f4a0ce42513f8c1261fb211c4868717cbd9e36cb6588a4fe73dfb97",
+      "timed": false,
+      "elapsed_seconds": 37.969,
+      "held_seconds": 0.821
+    },
+    {
+      "pair": "Interruption",
+      "trial": 2,
+      "run_id": "2d5947de-f5ac-4b8a-8ae4-db53686b2a0c",
+      "fixture": "factory",
+      "mode": "standard",
+      "source_sha256": "5fef6ebd68d80757861c6b1e3522ba3dd3fc7dcc82d19522a90bd3bcabe9cb2d",
+      "result": "passed",
+      "event_count": 33,
+      "verified_command_receipts": 14,
+      "work_minutes": 240,
+      "estimated_minutes_saved": 360,
+      "during": "4/5",
+      "after": "5/5",
+      "business_digest": "865abb7294a4742de76f8f8905e3086cfeee6afe17564604d07c424f11ef7bd2",
+      "report_sha256": "000ce844740b3959c0ccdcdd2fea1443f898e51c6177d074660d6230768ddb7a",
+      "timed": false,
+      "elapsed_seconds": 26.638,
+      "held_seconds": 0.0
+    },
+    {
+      "pair": "Chrome quick",
+      "trial": 1,
+      "run_id": "a52d25f2-de08-4005-a2b3-ceb6b4b6b442",
+      "fixture": "june",
+      "mode": "quick",
+      "source_sha256": "47cccec486d1026a0fa6fd13f9fe0e3bed77c069b9b3749f48a8b043860b4f5f",
+      "result": "passed",
+      "event_count": 33,
+      "verified_command_receipts": 12,
+      "work_minutes": 180,
+      "estimated_minutes_saved": 420,
+      "during": "8/10",
+      "after": "9/10",
+      "business_digest": "6d18adc80ce9fada01a239773dc9ee669d165017585a03ac1efa47c19e0cced0",
+      "report_sha256": "c6cc5f4c8e2392fe7400c3a7c6cb3b6786b0806b476b19c266d5c21bf1efd8a2",
+      "elapsed_seconds": 179.515,
+      "reset_seconds": 10.05,
+      "target_seconds": 180,
+      "browser": "159.0.8154.113",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "timed": true
+    },
+    {
+      "pair": "Chrome quick",
+      "trial": 2,
+      "run_id": "ef71edfc-dc77-4ea1-a639-49e707986fe0",
+      "fixture": "june",
+      "mode": "quick",
+      "source_sha256": "47cccec486d1026a0fa6fd13f9fe0e3bed77c069b9b3749f48a8b043860b4f5f",
+      "result": "passed",
+      "event_count": 33,
+      "verified_command_receipts": 12,
+      "work_minutes": 180,
+      "estimated_minutes_saved": 420,
+      "during": "8/10",
+      "after": "9/10",
+      "business_digest": "6d18adc80ce9fada01a239773dc9ee669d165017585a03ac1efa47c19e0cced0",
+      "report_sha256": "1fd9a8350036b6807d5faf37da9ec53d449c109a3d47f93d506075ef81905053",
+      "elapsed_seconds": 179.718,
+      "reset_seconds": 12.516,
+      "target_seconds": 180,
+      "browser": "159.0.8154.113",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "timed": true
+    },
+    {
+      "pair": "Chrome standard",
+      "trial": 1,
+      "run_id": "ea47e099-6b02-4aea-a123-12e7c675d827",
+      "fixture": "june",
+      "mode": "standard",
+      "source_sha256": "80f427386444688b6f12656ef1e9dbf9822d93b533897b12f62bd4eeb64a5109",
+      "result": "passed",
+      "event_count": 33,
+      "verified_command_receipts": 12,
+      "work_minutes": 180,
+      "estimated_minutes_saved": 420,
+      "during": "8/10",
+      "after": "9/10",
+      "business_digest": "76213964397237597dac7de15c6accdd0551a64e99544baa3a1dc4245613e6c0",
+      "report_sha256": "64b25b7b76b8c487a843c28818bdae70f097e1e2850ff91b2f0ca4c423e8e265",
+      "elapsed_seconds": 300.357,
+      "reset_seconds": 10.392,
+      "target_seconds": 300,
+      "browser": "159.0.8154.113",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "timed": true
+    },
+    {
+      "pair": "Chrome standard",
+      "trial": 2,
+      "run_id": "8a69d99a-7b8f-4477-8263-5f4cb12a04c8",
+      "fixture": "june",
+      "mode": "standard",
+      "source_sha256": "80f427386444688b6f12656ef1e9dbf9822d93b533897b12f62bd4eeb64a5109",
+      "result": "passed",
+      "event_count": 33,
+      "verified_command_receipts": 12,
+      "work_minutes": 180,
+      "estimated_minutes_saved": 420,
+      "during": "8/10",
+      "after": "9/10",
+      "business_digest": "76213964397237597dac7de15c6accdd0551a64e99544baa3a1dc4245613e6c0",
+      "report_sha256": "b950bf9d8019fd1f504bafe770ec1307eed8b90b7a440ab3dc2e622c65d7ece1",
+      "elapsed_seconds": 299.664,
+      "reset_seconds": 12.266,
+      "target_seconds": 300,
+      "browser": "159.0.8154.113",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "timed": true
+    },
+    {
+      "pair": "Chrome technical",
+      "trial": 1,
+      "run_id": "f85b9983-9c40-4db0-b291-344505509d4e",
+      "fixture": "june",
+      "mode": "technical",
+      "source_sha256": "2298e605ddcca2fe8b6a45aac5a71f15f842c70a03a8c4c10bc3cd80e3ee775e",
+      "result": "passed",
+      "event_count": 33,
+      "verified_command_receipts": 12,
+      "work_minutes": 180,
+      "estimated_minutes_saved": 420,
+      "during": "8/10",
+      "after": "9/10",
+      "business_digest": "3202e2485a3e010002740fbe18b507b57448edfc2b0ee6c419cbfe270f01f89e",
+      "report_sha256": "280b0e5f7b468a5d5eb66d85a089c1053a882653e886556cd7c56e242a8b4358",
+      "elapsed_seconds": 900.267,
+      "reset_seconds": 10.759,
+      "target_seconds": 900,
+      "browser": "159.0.8154.113",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "timed": true
+    },
+    {
+      "pair": "Chrome technical",
+      "trial": 2,
+      "run_id": "878f5189-10d0-4bb5-8187-207004887dd4",
+      "fixture": "june",
+      "mode": "technical",
+      "source_sha256": "2298e605ddcca2fe8b6a45aac5a71f15f842c70a03a8c4c10bc3cd80e3ee775e",
+      "result": "passed",
+      "event_count": 33,
+      "verified_command_receipts": 12,
+      "work_minutes": 180,
+      "estimated_minutes_saved": 420,
+      "during": "8/10",
+      "after": "9/10",
+      "business_digest": "3202e2485a3e010002740fbe18b507b57448edfc2b0ee6c419cbfe270f01f89e",
+      "report_sha256": "cc82fe6f2197d6776f1d7cee9b869e17c80d8735c379e1c2551b4bc4bc09e512",
+      "elapsed_seconds": 900.296,
+      "reset_seconds": 14.019,
+      "target_seconds": 900,
+      "browser": "159.0.8154.113",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "timed": true
+    }
+  ],
+  "summary": {
+    "verified_database_runs": 16,
+    "paired_formula_journeys": 4,
+    "timed_browser_runs": 6,
+    "interruption_runs": 2,
+    "trained_rows_blocked": 8,
+    "authorized_command_receipts": 210
+  },
+  "recovery": {
+    "status": "blocked",
+    "scope": "Reconciled archived XML and browser records, including digests. The original recovery database was not re-examined.",
+    "passed_service_cases": 48,
+    "fault_cases": 10,
+    "service_sha256": "79a882831a59308ea2c7483692eb3f0673c32d6c8f245a22dc6794a6238c1e49",
+    "browser_sha256": "1735f576f88162cc35406074b5846f0ce8474798e370e6ab1d37df66341ac9e8",
+    "browser": "159.0.8154.113",
+    "same_origin_requests": 137,
+    "outcome": "resolved",
+    "method": "formula",
+    "restored_original_history": true,
+    "new_run_id_after_restore": true,
+    "restored_observations": 84960,
+    "restored_sessions": 0,
+    "physical_disconnect": "blocked"
+  },
+  "baseline": {
+    "source_sha256": "826fd723b4639899aa1c57881558e2219cf735a3e1062ff178e16124ee4cfe01",
+    "database_sha256": "985a77c9899a731c66a063da3d48bb5e5bf112f7bda566ce27eb8421eea03cc8",
+    "speed": 1,
+    "pause_points": false,
+    "run_id": "55195f8e-0954-4981-b4cb-be88de5ccb93",
+    "seconds": 360.1854669000022,
+    "intervals": 120,
+    "simulated_days": 10.0,
+    "observations": 14160,
+    "explicit_gaps": 240
+  },
+  "feed_smoke": {
+    "run_id": "5882a804-df65-43a3-bb21-ab19e7959cfa",
+    "startup_ms": 13208,
+    "reopen_ms": 5853,
+    "commits_60s": 20,
+    "verified_batches_including_resume": 21,
+    "observations": 2478,
+    "explicit_gaps": 42,
+    "lost_feed_verified": true,
+    "paused_clock_verified": true,
+    "integrity_check": "ok",
+    "foreign_key_violations": 0
+  },
+  "performance": {
+    "mode": "smoke",
+    "status": "blocked",
+    "failed": [
+      "cores",
+      "ram",
+      "session_1.duration"
+    ],
+    "full_round": "blocked"
+  }
+}

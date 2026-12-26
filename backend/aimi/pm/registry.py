@@ -18,16 +18,13 @@ def home(c):
 
 
 def register(c, manifest, report):
+    from aimi.ml.qualification import approvals
+
     meta = manifest["metadata"]
     bundle = meta["candidate_digest"]
-    if (
-        manifest["report_sha256"] != digest(report)
-        or set(report["profiles"]) != set(meta["revisions"])
-        or report["candidate_digest"] != bundle
-        or report["data_sha256"] != meta["data_sha256"]
-        or report["digest"] != digest({k: v for k, v in report.items() if k != "digest"})
-    ):
+    if manifest["report_sha256"] != digest(report):
         raise ValueError("incomplete report")
+    qualified = approvals(meta, report)
     previous = c.exec_driver_sql(
         """SELECT training_json FROM pm_model_version
         WHERE json_extract(training_json,'$.candidate_digest')=?""",
@@ -42,8 +39,6 @@ def register(c, manifest, report):
     trained = now_ms()
     for code, item in sorted(report["profiles"].items()):
         rev = meta["revisions"][code]
-        if item["revision"] != rev:
-            raise ValueError("wrong revision")
         profile = c.exec_driver_sql(
             """SELECT p.* FROM demo_profile p JOIN pm_component_type t
             ON t.id=p.type_id WHERE t.code=? AND p.revision=?""",
@@ -54,33 +49,7 @@ def register(c, manifest, report):
             WHERE component_type_id=?""",
             (profile.type_id,),
         ).scalar()
-        passed = bool(
-            item["targets_met"]
-            and item["status"] == "Qualified"
-            and not item["reasons"]
-            and meta["calibration"]["valid"]
-            and report["shared"]["passed"]
-            and all(
-                report["shared"]["gates"].get(g, {}).get("passed")
-                for g in ("integrity", "calibration", "novelty")
-            )
-            and all(
-                item["gates"].get(g, {}).get("passed")
-                for g in (
-                    "recall",
-                    "precision",
-                    "false_per_1000h",
-                    "lead",
-                    "error",
-                    "coverage_low",
-                    "coverage_high",
-                    "paired",
-                    "healthy_hours",
-                    "durations",
-                    "drivers",
-                )
-            )
-        )
+        passed = qualified[code]
         info = {
             k: meta[k]
             for k in (

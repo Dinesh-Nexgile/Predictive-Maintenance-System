@@ -1,0 +1,2944 @@
+{
+  "version": "3.2.0",
+  "date": "2026-12-26",
+  "reviewer": "automated",
+  "independent_review": "pending",
+  "scope": "Synthetic development diagnostics. No approval or physical network attestation.",
+  "probes": [
+    {
+      "timestamp": "2026-12-25T21:15:59.286018+00:00",
+      "build": "d1dc7d8e6c141e02c152294d24267fdf1a0e90df8641707066468ff135bdb9c9",
+      "status": "blocked",
+      "mode": "smoke",
+      "fixture": "june",
+      "method": "formula",
+      "starts": [
+        {
+          "run_id": "13c486d6-6894-4698-a348-7ea5649af907",
+          "seconds": 7.057145999977365,
+          "preparation_seconds": 7.134691199986264
+        }
+      ],
+      "resets": [
+        {
+          "seconds": 9.887654399999999,
+          "from_run": "13c486d6-6894-4698-a348-7ea5649af907",
+          "run_id": "3498b4fc-91ef-4c7d-925f-109f33340d25"
+        }
+      ],
+      "exports": [
+        {
+          "seconds": 1.0774726000090595,
+          "rows": 1000,
+          "verified": true,
+          "sha256": "a918e09edd033c5fae5c1c89e93ea9087018ee385aa1c011bb4cbb687efb75f4",
+          "report_id": "d4239e04-1c86-4c06-82ff-db0d71b03eb2",
+          "run_id": "3498b4fc-91ef-4c7d-925f-109f33340d25"
+        }
+      ],
+      "gates": {
+        "cores": "failed",
+        "ram": "failed",
+        "disk": "passed",
+        "browser": "passed",
+        "measurements": "passed",
+        "full_round": "blocked",
+        "starts": "blocked",
+        "resets": "blocked",
+        "exports": "blocked",
+        "export_rows": "blocked",
+        "distinct_runs": "blocked",
+        "fixture": "blocked",
+        "session_1.duration": "failed",
+        "session_1.ledger": "passed",
+        "session_1.memory": "passed",
+        "session_1.queue": "passed",
+        "session_1.completion_seconds": "failed",
+        "session_1.visibility_seconds": "passed"
+      },
+      "errors": [],
+      "sha256": "ea2dd78d7c360d2183616d83dd9810a55089a5d7a0eedbc5c64d0203d3317f3e",
+      "environment": {
+        "browser": "159.0.8154.113",
+        "physical_cores": 2,
+        "logical_cores": 4,
+        "ram_bytes": 8379490304,
+        "free_disk_bytes": 21147172864,
+        "python": "3.14.11",
+        "sqlite": "3.55.0",
+        "node": "v26.15.0"
+      },
+      "sessions": [
+        {
+          "run_id": "3498b4fc-91ef-4c7d-925f-109f33340d25",
+          "digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+          "duration_s": 15.038929900008952,
+          "slots": 2400,
+          "ledger_ok": true,
+          "drained": true,
+          "completion_seconds": {
+            "count": 5,
+            "p95": 5.157964999991236,
+            "max": 5.157964999991236
+          },
+          "visibility_seconds": {
+            "count": 5,
+            "p95": 2.138046999985818,
+            "max": 2.138046999985818
+          },
+          "memory_bytes": {
+            "count": 16,
+            "p95": 1196797952,
+            "max": 1196797952
+          },
+          "queue_depth": {
+            "count": 16,
+            "p95": 1,
+            "max": 1
+          },
+          "batches": [
+            {
+              "seq": 1,
+              "start_at": 1780273800000,
+              "end_at": 1780302600000,
+              "expected": 480,
+              "received": 472,
+              "missing": 8,
+              "slots_ok": true,
+              "ordered": true,
+              "correlations": [
+                "b9d09e9b-488b-42bb-9890-53a9c6dc1b45",
+                "ef3c7f05-8e70-4b46-854a-7227787488b4"
+              ],
+              "commit_s": [
+                0.9520154999918304,
+                1.0075440999935381
+              ],
+              "processed_s": [
+                6.057870499993442,
+                6.109980499983067
+              ],
+              "completion_s": 5.157964999991236,
+              "visibility_s": {
+                "equipment": 1.7587297999998555,
+                "readiness": 0.10494459999608807
+              }
+            },
+            {
+              "seq": 2,
+              "start_at": 1780302600000,
+              "end_at": 1780331400000,
+              "expected": 480,
+              "received": 472,
+              "missing": 8,
+              "slots_ok": true,
+              "ordered": true,
+              "correlations": [
+                "fd616131-46bd-43f0-9290-2dbb168e14fa",
+                "2caa97aa-9f6b-4e4c-8710-5278b5d6c091"
+              ],
+              "commit_s": [
+                6.480732700001681,
+                6.531701599975349
+              ],
+              "processed_s": [
+                7.613583599973936,
+                7.664754500001436
+              ],
+              "completion_s": 1.1840217999997549,
+              "visibility_s": {
+                "equipment": 0.20301670001936145,
+                "readiness": 1.2782731000042986
+              }
+            },
+            {
+              "seq": 3,
+              "start_at": 1780331400000,
+              "end_at": 1780360200000,
+              "expected": 480,
+              "received": 472,
+              "missing": 8,
+              "slots_ok": true,
+              "ordered": true,
+              "correlations": [
+                "de58ba64-21d5-497d-a420-8d6b3515eb8a",
+                "49af695a-3762-4b0b-bc8f-00682a60536b"
+              ],
+              "commit_s": [
+                8.800285899982555,
+                8.851351599994814
+              ],
+              "processed_s": [
+                9.841237099986756,
+                9.892277499980992
+              ],
+              "completion_s": 1.0919915999984369,
+              "visibility_s": {
+                "equipment": 0.556865899998229,
+                "readiness": 2.1015768999932334
+              }
+            },
+            {
+              "seq": 4,
+              "start_at": 1780360200000,
+              "end_at": 1780389000000,
+              "expected": 480,
+              "received": 472,
+              "missing": 8,
+              "slots_ok": true,
+              "ordered": true,
+              "correlations": [
+                "92050e24-658a-4057-8f3a-771ff0e05c08",
+                "e0d8e629-640a-443f-b4a2-c75ae2b84691"
+              ],
+              "commit_s": [
+                11.853148299996974,
+                11.904375399986748
+              ],
+              "processed_s": [
+                13.038269799988484,
+                13.089159199997084
+              ],
+              "completion_s": 1.2360109000001103,
+              "visibility_s": {
+                "equipment": 0.3306587999977637,
+                "readiness": 1.871146299992688
+              }
+            },
+            {
+              "seq": 5,
+              "start_at": 1780389000000,
+              "end_at": 1780417800000,
+              "expected": 480,
+              "received": 472,
+              "missing": 8,
+              "slots_ok": true,
+              "ordered": true,
+              "correlations": [
+                "11c7853a-02a0-476e-9a1a-972cf051bccd",
+                "dae74605-c799-43f8-bca5-d910f6926aeb"
+              ],
+              "commit_s": [
+                14.793917599978158,
+                14.845082899992121
+              ],
+              "processed_s": [
+                15.751926500000991,
+                15.803327000001445
+              ],
+              "completion_s": 1.0094094000232872,
+              "visibility_s": {
+                "equipment": 0.6581529999966733,
+                "readiness": 2.138046999985818
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T21:18:15.407021+00:00",
+      "build": "f0b2a66b99a6515a6cf0b3e6d6567e1f2c9d5008b06101554fcd69f2c1881e99",
+      "status": "blocked",
+      "mode": "smoke",
+      "fixture": "june",
+      "method": "formula",
+      "starts": [
+        {
+          "run_id": "cc462381-3661-443a-94a8-c9ac0b03e446",
+          "seconds": 7.054907799989451,
+          "preparation_seconds": 6.919871799997054
+        }
+      ],
+      "resets": [
+        {
+          "seconds": 10.425691500000001,
+          "from_run": "cc462381-3661-443a-94a8-c9ac0b03e446",
+          "run_id": "a2ac4037-3706-424f-847a-12bac45b6564"
+        }
+      ],
+      "exports": [
+        {
+          "seconds": 1.10408930000267,
+          "rows": 1000,
+          "verified": true,
+          "sha256": "75439bf10c3d47e88bbe7c71041a6e3b8c4190451fca2e46a25972ec304330b5",
+          "report_id": "a6a06467-b056-40a5-a18a-9e6a2cc26f06",
+          "run_id": "a2ac4037-3706-424f-847a-12bac45b6564"
+        }
+      ],
+      "gates": {
+        "cores": "failed",
+        "ram": "failed",
+        "disk": "passed",
+        "browser": "passed",
+        "measurements": "passed",
+        "full_round": "blocked",
+        "starts": "blocked",
+        "resets": "blocked",
+        "exports": "blocked",
+        "export_rows": "blocked",
+        "distinct_runs": "blocked",
+        "fixture": "blocked",
+        "session_1.duration": "failed",
+        "session_1.ledger": "passed",
+        "session_1.memory": "passed",
+        "session_1.queue": "passed",
+        "session_1.completion_seconds": "passed",
+        "session_1.visibility_seconds": "passed"
+      },
+      "errors": [],
+      "sha256": "b79b95611dcaa8516e5750e4adfa235a311d5c867a06336f9af93c5aa84f9572",
+      "environment": {
+        "browser": "159.0.8154.113",
+        "physical_cores": 2,
+        "logical_cores": 4,
+        "ram_bytes": 8379490304,
+        "free_disk_bytes": 21195132928,
+        "python": "3.14.11",
+        "sqlite": "3.55.0",
+        "node": "v26.15.0"
+      },
+      "sessions": [
+        {
+          "run_id": "a2ac4037-3706-424f-847a-12bac45b6564",
+          "digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+          "duration_s": 15.028988899983233,
+          "slots": 2400,
+          "ledger_ok": true,
+          "drained": true,
+          "completion_seconds": {
+            "count": 5,
+            "p95": 1.4534649999986868,
+            "max": 1.4534649999986868
+          },
+          "visibility_seconds": {
+            "count": 5,
+            "p95": 2.7481961000012234,
+            "max": 2.7481961000012234
+          },
+          "memory_bytes": {
+            "count": 15,
+            "p95": 1136488448,
+            "max": 1136488448
+          },
+          "queue_depth": {
+            "count": 15,
+            "p95": 1,
+            "max": 1
+          },
+          "batches": [
+            {
+              "seq": 1,
+              "start_at": 1780273800000,
+              "end_at": 1780302600000,
+              "expected": 480,
+              "received": 472,
+              "missing": 8,
+              "slots_ok": true,
+              "ordered": true,
+              "correlations": [
+                "c5aae55b-6e2b-430f-adc4-8c761e227d7b",
+                "5b32b906-4ac1-46d1-8b2d-dcae3b9490df"
+              ],
+              "commit_s": [
+                0.9090812999929767,
+                0.9599348999909125
+              ],
+              "processed_s": [
+                2.3110382000159007,
+                2.3625462999916635
+              ],
+              "completion_s": 1.4534649999986868,
+              "visibility_s": {
+                "equipment": 2.508153199974913,
+                "readiness": 0.5914131999888923
+              }
+            },
+            {
+              "seq": 2,
+              "start_at": 1780302600000,
+              "end_at": 1780331400000,
+              "expected": 480,
+              "received": 472,
+              "missing": 8,
+              "slots_ok": true,
+              "ordered": true,
+              "correlations": [
+                "399c37df-a8df-4132-a723-44a169d26cdb",
+                "63396f8d-3ead-4e02-9a8b-3e0f9f9c5b62"
+              ],
+              "commit_s": [
+                3.8567158000078052,
+                3.9075185999972746
+              ],
+              "processed_s": [
+                4.729997899994487,
+                4.780978299997514
+              ],
+              "completion_s": 0.9242624999897089,
+              "visibility_s": {
+                "equipment": 0.08919349999632686,
+                "readiness": 1.1575228000001516
+              }
+            },
+            {
+              "seq": 3,
+              "start_at": 1780331400000,
+              "end_at": 1780360200000,
+              "expected": 480,
+              "received": 472,
+              "missing": 8,
+              "slots_ok": true,
+              "ordered": true,
+              "correlations": [
+                "13b76fd8-22aa-4bef-8a08-e6217b1f5c79",
+                "83fa0661-df0c-4348-86a6-2dcf6593576a"
+              ],
+              "commit_s": [
+                6.794666900008451,
+                6.845868100004736
+              ],
+              "processed_s": [
+                7.516702699998859,
+                7.567533599998569
+              ],
+              "completion_s": 0.7728666999901179,
+              "visibility_s": {
+                "equipment": 0.1683830000110902,
+                "readiness": 1.3679087999917101
+              }
+            },
+            {
+              "seq": 4,
+              "start_at": 1780360200000,
+              "end_at": 1780389000000,
+              "expected": 480,
+              "received": 472,
+              "missing": 8,
+              "slots_ok": true,
+              "ordered": true,
+              "correlations": [
+                "8b0bffd7-9bd0-4943-87ae-b6bc5bd957ab",
+                "f6d144cd-2ab4-4168-a4a1-9e87827565b7"
+              ],
+              "commit_s": [
+                9.779362600005697,
+                9.830471099994611
+              ],
+              "processed_s": [
+                11.02696200000355,
+                11.07823610000196
+              ],
+              "completion_s": 1.2988734999962617,
+              "visibility_s": {
+                "equipment": 2.7481961000012234,
+                "readiness": 0.8743559999857098
+              }
+            },
+            {
+              "seq": 5,
+              "start_at": 1780389000000,
+              "end_at": 1780417800000,
+              "expected": 480,
+              "received": 472,
+              "missing": 8,
+              "slots_ok": true,
+              "ordered": true,
+              "correlations": [
+                "002e94b5-2568-4bbd-8091-ae2f1fee300e",
+                "437799e6-3923-4a16-8307-b6f4b33b150e"
+              ],
+              "commit_s": [
+                12.781683200009866,
+                12.836761999991722
+              ],
+              "processed_s": [
+                13.665417500014883,
+                13.716705300001195
+              ],
+              "completion_s": 0.935022099991329,
+              "visibility_s": {
+                "equipment": 0.10974059998989105,
+                "readiness": 1.2213486999971792
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "timestamp": "2026-12-25T23:10:59.411338+00:00",
+      "build": "663f93eb9325fd015b82343d066d23196a9a6d07a3d24b1c479db3a171057673",
+      "status": "blocked",
+      "mode": "smoke",
+      "fixture": "june",
+      "method": "formula",
+      "starts": [
+        {
+          "run_id": "555b63c2-072e-4444-abdb-927584d30c30",
+          "seconds": 7.137407500005793,
+          "preparation_seconds": 7.411833499994827
+        }
+      ],
+      "resets": [
+        {
+          "seconds": 9.6194604,
+          "from_run": "555b63c2-072e-4444-abdb-927584d30c30",
+          "run_id": "7804efd5-3b38-481d-99f0-7a9134a3af90"
+        }
+      ],
+      "exports": [
+        {
+          "seconds": 0.867439599998761,
+          "rows": 1000,
+          "verified": true,
+          "sha256": "a9a82d13c99a8179deaa6716ddc16c772f24fa8c8c5d92cd9a930989c0d276d4",
+          "report_id": "124d0f5c-1d38-4cad-a5c6-bc4974c86171",
+          "run_id": "7804efd5-3b38-481d-99f0-7a9134a3af90"
+        }
+      ],
+      "gates": {
+        "cores": "failed",
+        "ram": "failed",
+        "disk": "passed",
+        "browser": "passed",
+        "measurements": "passed",
+        "full_round": "blocked",
+        "starts": "blocked",
+        "resets": "blocked",
+        "exports": "blocked",
+        "export_rows": "blocked",
+        "distinct_runs": "blocked",
+        "fixture": "blocked",
+        "session_1.duration": "failed",
+        "session_1.ledger": "passed",
+        "session_1.memory": "passed",
+        "session_1.queue": "passed",
+        "session_1.completion_seconds": "passed",
+        "session_1.visibility_seconds": "passed"
+      },
+      "errors": [],
+      "sha256": "3a84c2135afb72a5b7394937e36209412dd7e18e3343bc6f9da8678a9a413e7c",
+      "environment": {
+        "browser": "159.0.8154.113",
+        "physical_cores": 2,
+        "logical_cores": 4,
+        "ram_bytes": 8379490304,
+        "free_disk_bytes": 15843246080,
+        "python": "3.14.11",
+        "sqlite": "3.55.0",
+        "node": "v26.15.0"
+      },
+      "sessions": [
+        {
+          "run_id": "7804efd5-3b38-481d-99f0-7a9134a3af90",
+          "digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+          "duration_s": 15.022976999985985,
+          "slots": 2400,
+          "ledger_ok": true,
+          "drained": true,
+          "completion_seconds": {
+            "count": 5,
+            "p95": 1.2271143999823835,
+            "max": 1.2271143999823835
+          },
+          "visibility_seconds": {
+            "count": 5,
+            "p95": 1.8167890000040643,
+            "max": 1.8167890000040643
+          },
+          "memory_bytes": {
+            "count": 15,
+            "p95": 1144655872,
+            "max": 1144655872
+          },
+          "queue_depth": {
+            "count": 15,
+            "p95": 1,
+            "max": 1
+          },
+          "batches": [
+            {
+              "seq": 1,
+              "start_at": 1780273800000,
+              "end_at": 1780302600000,
+              "expected": 480,
+              "received": 472,
+              "missing": 8,
+              "slots_ok": true,
+              "ordered": true,
+              "correlations": [
+                "a572eef7-e720-441c-b29c-aefe2e942987",
+                "cc85381f-8e08-4f69-95bc-6e2277ea8e4c"
+              ],
+              "commit_s": [
+                0.5762944000016432,
+                0.6277507999911904
+              ],
+              "processed_s": [
+                1.7522659999958705,
+                1.8034087999840267
+              ],
+              "completion_s": 1.2271143999823835,
+              "visibility_s": {
+                "equipment": 0.13161099998978898,
+                "readiness": 1.1532414999965113
+              }
+            },
+            {
+              "seq": 2,
+              "start_at": 1780302600000,
+              "end_at": 1780331400000,
+              "expected": 480,
+              "received": 472,
+              "missing": 8,
+              "slots_ok": true,
+              "ordered": true,
+              "correlations": [
+                "d93fcda6-e8a5-40ab-b12c-40f080ffaf96",
+                "d7b1573a-5c7d-4a3a-88f9-23917414b7f0"
+              ],
+              "commit_s": [
+                3.53599309999845,
+                3.5870398999832105
+              ],
+              "processed_s": [
+                4.304895999986911,
+                4.355767799977912
+              ],
+              "completion_s": 0.8197746999794617,
+              "visibility_s": {
+                "equipment": 0.2623461000039242,
+                "readiness": 1.5961362000089139
+              }
+            },
+            {
+              "seq": 3,
+              "start_at": 1780331400000,
+              "end_at": 1780360200000,
+              "expected": 480,
+              "received": 472,
+              "missing": 8,
+              "slots_ok": true,
+              "ordered": true,
+              "correlations": [
+                "49687642-7820-441c-a53d-44d7a33e4103",
+                "c6dda5f2-8f85-4656-a9ef-9dfb63ee18f9"
+              ],
+              "commit_s": [
+                6.427190699992934,
+                6.478214000002481
+              ],
+              "processed_s": [
+                7.084944699978223,
+                7.13570990000153
+              ],
+              "completion_s": 0.7085192000085954,
+              "visibility_s": {
+                "equipment": 0.5117019000172149,
+                "readiness": 1.8167890000040643
+              }
+            },
+            {
+              "seq": 4,
+              "start_at": 1780360200000,
+              "end_at": 1780389000000,
+              "expected": 480,
+              "received": 472,
+              "missing": 8,
+              "slots_ok": true,
+              "ordered": true,
+              "correlations": [
+                "5142322c-9820-4f4a-891b-0479595aef35",
+                "442b5cae-e720-4c67-bff2-5d7d6bfc7139"
+              ],
+              "commit_s": [
+                9.463375999999698,
+                9.515944899991155
+              ],
+              "processed_s": [
+                10.377465900004609,
+                10.42848299999605
+              ],
+              "completion_s": 0.9651069999963511,
+              "visibility_s": {
+                "equipment": 0.20661379999364726,
+                "readiness": 1.5276832999952603
+              }
+            },
+            {
+              "seq": 5,
+              "start_at": 1780389000000,
+              "end_at": 1780417800000,
+              "expected": 480,
+              "received": 472,
+              "missing": 8,
+              "slots_ok": true,
+              "ordered": true,
+              "correlations": [
+                "5f4d560e-de5d-4304-92d8-d9a6656373af",
+                "9d45b1e5-ee87-401d-970a-fdddccb2905c"
+              ],
+              "commit_s": [
+                12.437274500000058,
+                12.488096399989445
+              ],
+              "processed_s": [
+                13.204338599985931,
+                13.255347300000722
+              ],
+              "completion_s": 0.8180728000006638,
+              "visibility_s": {
+                "equipment": 0.37913190000108443,
+                "readiness": 1.6963890000188258
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "journeys": {
+    "build": "663f93eb9325fd015b82343d066d23196a9a6d07a3d24b1c479db3a171057673",
+    "latest_matrix": "playbacks.json",
+    "latest_matrix_build": "663f93eb9325fd015b82343d066d23196a9a6d07a3d24b1c479db3a171057673",
+    "baseline": {
+      "wall_seconds": 360.1854669000022,
+      "intervals": 120,
+      "feed": {
+        "data_origin": "synthetic",
+        "state": "running",
+        "run_id": "55195f8e-0954-4981-b4cb-be88de5ccb93",
+        "version": 124,
+        "clock": "2026-06-11T00:30:00.000Z",
+        "speed": 1,
+        "pause_points": false,
+        "last_contact": "2026-12-25T23:40:26.176Z",
+        "last_update_at": "2026-12-25T23:40:26.176Z",
+        "fixture": "june",
+        "can_control": true,
+        "can_reset": true,
+        "fixtures": [
+          "june"
+        ],
+        "committed_seq": 120,
+        "processed_seq": 120
+      }
+    },
+    "service_feed": {
+      "run_id": "5882a804-df65-43a3-bb21-ab19e7959cfa",
+      "startup_ms": 13208,
+      "reopen_ms": 5853,
+      "commits_60s": 20,
+      "samples": [
+        {
+          "seq": 1,
+          "seconds": 0.932
+        },
+        {
+          "seq": 2,
+          "seconds": 4.032
+        },
+        {
+          "seq": 3,
+          "seconds": 7.017
+        },
+        {
+          "seq": 4,
+          "seconds": 9.799
+        },
+        {
+          "seq": 5,
+          "seconds": 12.942
+        },
+        {
+          "seq": 6,
+          "seconds": 16.373
+        },
+        {
+          "seq": 7,
+          "seconds": 18.856
+        },
+        {
+          "seq": 8,
+          "seconds": 21.889
+        },
+        {
+          "seq": 9,
+          "seconds": 24.819
+        },
+        {
+          "seq": 10,
+          "seconds": 28.061
+        },
+        {
+          "seq": 11,
+          "seconds": 30.796
+        },
+        {
+          "seq": 12,
+          "seconds": 33.928
+        },
+        {
+          "seq": 13,
+          "seconds": 36.689
+        },
+        {
+          "seq": 14,
+          "seconds": 39.85
+        },
+        {
+          "seq": 15,
+          "seconds": 42.737
+        },
+        {
+          "seq": 16,
+          "seconds": 45.931
+        },
+        {
+          "seq": 17,
+          "seconds": 48.849
+        },
+        {
+          "seq": 18,
+          "seconds": 52.216
+        },
+        {
+          "seq": 19,
+          "seconds": 55.2
+        },
+        {
+          "seq": 20,
+          "seconds": 57.675
+        }
+      ],
+      "verified_batches_including_resume": 21,
+      "observations": 2478,
+      "explicit_gaps": 42,
+      "lost_feed_verified": true,
+      "paused_clock_verified": true,
+      "integrity_check": "ok",
+      "foreign_key_violations": 0
+    },
+    "interruption": [
+      {
+        "run_id": "bf6f5734-d2d2-41b9-83ce-ce083248403a",
+        "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+        "profile_revision": 1,
+        "script_digest": "d92ed732b7fe1e9ae85daa60ddd80fa50aca1aa8e7e8b405f968b13c4858a1a1",
+        "forecast_method": "formula",
+        "state": "done",
+        "outcome": "resolved",
+        "stop_readiness": "4/5",
+        "readiness": "5/5",
+        "result_digest": "865abb7294a4742de76f8f8905e3086cfeee6afe17564604d07c424f11ef7bd2",
+        "report_id": "169c29c6-4ff3-4cb4-b5e6-2b4011c7da7f",
+        "matches_previous": null,
+        "recovered": true,
+        "holds": [
+          {
+            "event": "pause",
+            "at": "2026-12-25T23:33:17.648Z"
+          },
+          {
+            "event": "resume",
+            "at": "2026-12-25T23:33:18.469Z"
+          }
+        ],
+        "sha256": "4fc5b2e7cee179a1b97fa5e4b940c906f9ac67b21bc702ccbaafb68704700699"
+      },
+      {
+        "run_id": "2d5947de-f5ac-4b8a-8ae4-db53686b2a0c",
+        "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+        "profile_revision": 1,
+        "script_digest": "d92ed732b7fe1e9ae85daa60ddd80fa50aca1aa8e7e8b405f968b13c4858a1a1",
+        "forecast_method": "formula",
+        "state": "done",
+        "outcome": "resolved",
+        "stop_readiness": "4/5",
+        "readiness": "5/5",
+        "result_digest": "865abb7294a4742de76f8f8905e3086cfeee6afe17564604d07c424f11ef7bd2",
+        "report_id": "07d97305-3fc3-4360-b565-71b5b7bcbd0b",
+        "matches_previous": true,
+        "recovered": false,
+        "holds": [],
+        "sha256": "5fef6ebd68d80757861c6b1e3522ba3dd3fc7dcc82d19522a90bd3bcabe9cb2d"
+      }
+    ]
+  },
+  "recovery": [
+    {
+      "issue": 83,
+      "build": "f0b2a66b99a6515a6cf0b3e6d6567e1f2c9d5008b06101554fcd69f2c1881e99",
+      "reviewer": null,
+      "status": "blocked",
+      "started_at": "2026-12-25T21:33:02.641536+00:00",
+      "sqlite": "3.55.0",
+      "python": "3.14.11",
+      "checks": {
+        "services": {
+          "status": "passed",
+          "cases": [
+            {
+              "case": "test_restart_at_publication_boundary[before-stage-reserved]",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 14.921,
+              "status": "passed"
+            },
+            {
+              "case": "test_restart_at_publication_boundary[before-commit-staged]",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 9.236,
+              "status": "passed"
+            },
+            {
+              "case": "test_restart_at_publication_boundary[lost-ack-committed]",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 8.39,
+              "status": "passed"
+            },
+            {
+              "case": "test_reset_interruption_then_verified_replacement_and_fencing",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 27.669,
+              "status": "passed"
+            },
+            {
+              "case": "test_storage_failure_and_damaged_archive_keep_paused_source",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 16.497,
+              "status": "passed"
+            },
+            {
+              "case": "test_reverse_arrival_reproduces_ordered_business_values",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 3.728,
+              "status": "passed"
+            },
+            {
+              "case": "test_restore_retains_newest_revision_without_lease",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 0.667,
+              "status": "passed"
+            },
+            {
+              "case": "test_restore_resumes_claimed_batch_and_frozen_report",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 15.668,
+              "status": "passed"
+            },
+            {
+              "case": "test_restore_discards_unpublished_stage_and_queued_control",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 15.301,
+              "status": "passed"
+            },
+            {
+              "case": "test_restore_pauses_playback_until_new_consent",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 13.4,
+              "status": "passed"
+            },
+            {
+              "case": "test_unsealed_or_incomplete_archive_rejected[missing-null]",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.398,
+              "status": "passed"
+            },
+            {
+              "case": "test_unsealed_or_incomplete_archive_rejected[number-type]",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.371,
+              "status": "passed"
+            },
+            {
+              "case": "test_unsealed_or_incomplete_archive_rejected[sidecar]",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.394,
+              "status": "passed"
+            },
+            {
+              "case": "test_unrecognized_database_cannot_rotate_good_copies",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 1.411,
+              "status": "passed"
+            },
+            {
+              "case": "test_metadata_and_restored_clock_use_last_confirmed_period",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 1.042,
+              "status": "passed"
+            },
+            {
+              "case": "test_changed_checkpoint_in_staged_restore_cannot_replace_live_file",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.577,
+              "status": "passed"
+            },
+            {
+              "case": "test_failure_during_restore_preserves_selected_archive_and_retention",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 1.547,
+              "status": "passed"
+            },
+            {
+              "case": "test_unknown_or_partial_signature_does_not_change_the_source[0]",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.209,
+              "status": "passed"
+            },
+            {
+              "case": "test_unknown_or_partial_signature_does_not_change_the_source[2]",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.194,
+              "status": "passed"
+            },
+            {
+              "case": "test_unknown_or_partial_signature_does_not_change_the_source[3]",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.174,
+              "status": "passed"
+            },
+            {
+              "case": "test_unknown_or_partial_signature_does_not_change_the_source[99]",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.241,
+              "status": "passed"
+            },
+            {
+              "case": "test_empty_unversioned_file_accepts_fresh_migration",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.27,
+              "status": "passed"
+            },
+            {
+              "case": "test_unmarked_baseline_preserves_original_version_in_report",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.627,
+              "status": "passed"
+            },
+            {
+              "case": "test_from_legacy_to_current_and_second_open",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 1.041,
+              "status": "passed"
+            },
+            {
+              "case": "test_v31_permission_upgrade_retires_old_grant_and_session",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 0.737,
+              "status": "passed"
+            },
+            {
+              "case": "test_invalid_triples_preserved_for_review",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 0.412,
+              "status": "passed"
+            },
+            {
+              "case": "test_bad_signature_and_mid_migration_sql_failure",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 1.213,
+              "status": "passed"
+            },
+            {
+              "case": "test_post_commit_reopen_failure_restores_pre_migration_file",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 0.558,
+              "status": "passed"
+            },
+            {
+              "case": "test_concurrent_backups_and_atomic_restore_failure",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 1.7,
+              "status": "passed"
+            },
+            {
+              "case": "test_online_wal_archive_and_restore",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 1.01,
+              "status": "passed"
+            },
+            {
+              "case": "test_retention_damage_and_full_disk",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 1.359,
+              "status": "passed"
+            },
+            {
+              "case": "test_archived_scope_uses_live_grants",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 0.447,
+              "status": "passed"
+            },
+            {
+              "case": "test_worker_ready_includes_cold_formula_dependencies",
+              "suite": "backend.tests.test_worker",
+              "seconds": 4.522,
+              "status": "passed"
+            },
+            {
+              "case": "test_expired_lease_and_crash",
+              "suite": "backend.tests.test_worker",
+              "seconds": 0.263,
+              "status": "passed"
+            },
+            {
+              "case": "test_worker_process_exit_releases_one_result",
+              "suite": "backend.tests.test_worker",
+              "seconds": 1.855,
+              "status": "passed"
+            },
+            {
+              "case": "test_active_dedupe_and_newer_checkpoint",
+              "suite": "backend.tests.test_worker",
+              "seconds": 0.199,
+              "status": "passed"
+            },
+            {
+              "case": "test_exhausted_lease_logged",
+              "suite": "backend.tests.test_worker",
+              "seconds": 0.238,
+              "status": "passed"
+            },
+            {
+              "case": "test_run_replacement_and_input_revision",
+              "suite": "backend.tests.test_worker",
+              "seconds": 0.195,
+              "status": "passed"
+            },
+            {
+              "case": "test_three_failures_and_expiry",
+              "suite": "backend.tests.test_worker",
+              "seconds": 0.471,
+              "status": "passed"
+            },
+            {
+              "case": "test_cleanup_and_invalid_run",
+              "suite": "backend.tests.test_worker",
+              "seconds": 0.151,
+              "status": "passed"
+            },
+            {
+              "case": "test_integrity_and_lost_file",
+              "suite": "backend.tests.test_model_serving",
+              "seconds": 11.235,
+              "status": "passed"
+            },
+            {
+              "case": "test_decision_and_evidence",
+              "suite": "backend.tests.test_model_serving",
+              "seconds": 2.136,
+              "status": "passed"
+            },
+            {
+              "case": "test_pm_f12_a1_last_resource_race_no_partial_writes[allocations-True]",
+              "suite": "backend.tests.test_scheduling",
+              "seconds": 1.875,
+              "status": "passed"
+            },
+            {
+              "case": "test_pm_f12_a1_last_resource_race_no_partial_writes[allocations-False]",
+              "suite": "backend.tests.test_scheduling",
+              "seconds": 0.92,
+              "status": "passed"
+            },
+            {
+              "case": "test_pm_f12_a1_last_resource_race_no_partial_writes[booking-True]",
+              "suite": "backend.tests.test_scheduling",
+              "seconds": 1.227,
+              "status": "passed"
+            },
+            {
+              "case": "test_pre_service_reading_keeps_epoch_and_review_denominator",
+              "suite": "backend.tests.test_insights",
+              "seconds": 3.335,
+              "status": "passed"
+            },
+            {
+              "case": "test_pm_f14_a1_delayed_conflicting_evidence_retains_approval_and_schedule",
+              "suite": "backend.tests.test_insights",
+              "seconds": 1.173,
+              "status": "passed"
+            }
+          ],
+          "faults": {
+            "before-stage": {
+              "case": "test_restart_at_publication_boundary[before-stage-reserved]",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 14.921,
+              "status": "passed",
+              "expected": "Retain reservation. Publish one complete interval after restart.",
+              "observed": {
+                "after": {
+                  "clock": "2026-06-01T02:30:00.000Z",
+                  "commits": 1,
+                  "confirmed": 1,
+                  "decisions": [],
+                  "digest": "a60f53e3c4800adfb3f0db99a2869c0089fc58bb94100a24df37eab795b33880",
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 20,
+                  "integrity": "ok",
+                  "missing": 2,
+                  "processed": 1,
+                  "projection": "96fe49bca4cc0f749b61a0ba41e9afe4fb7029f3758d2645ead6de93c4da0a46",
+                  "publications": 1,
+                  "readings": 85078,
+                  "rebuild_checked": true,
+                  "received": 118,
+                  "run_id": "0776d737-f289-47fa-b336-6b3782a16f93",
+                  "run_no": 1,
+                  "sessions": 3,
+                  "slots": 120,
+                  "state": "running"
+                },
+                "before": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "0776d737-f289-47fa-b336-6b3782a16f93",
+                  "run_no": 1,
+                  "sessions": 1,
+                  "state": "paused"
+                },
+                "interrupted": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": false,
+                  "run_id": "0776d737-f289-47fa-b336-6b3782a16f93",
+                  "run_no": 1,
+                  "sessions": 2,
+                  "state": "running"
+                },
+                "seconds": 3.392
+              }
+            },
+            "before-commit": {
+              "case": "test_restart_at_publication_boundary[before-commit-staged]",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 9.236,
+              "status": "passed",
+              "expected": "Roll back the open transaction. Publish the saved stage once.",
+              "observed": {
+                "after": {
+                  "clock": "2026-06-01T02:30:00.000Z",
+                  "commits": 1,
+                  "confirmed": 1,
+                  "decisions": [],
+                  "digest": "a60f53e3c4800adfb3f0db99a2869c0089fc58bb94100a24df37eab795b33880",
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 20,
+                  "integrity": "ok",
+                  "missing": 2,
+                  "processed": 1,
+                  "projection": "96fe49bca4cc0f749b61a0ba41e9afe4fb7029f3758d2645ead6de93c4da0a46",
+                  "publications": 1,
+                  "readings": 85078,
+                  "rebuild_checked": true,
+                  "received": 118,
+                  "run_id": "0776d737-f289-47fa-b336-6b3782a16f93",
+                  "run_no": 1,
+                  "sessions": 3,
+                  "slots": 120,
+                  "state": "running"
+                },
+                "before": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "0776d737-f289-47fa-b336-6b3782a16f93",
+                  "run_no": 1,
+                  "sessions": 1,
+                  "state": "paused"
+                },
+                "interrupted": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 20,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": false,
+                  "run_id": "0776d737-f289-47fa-b336-6b3782a16f93",
+                  "run_no": 1,
+                  "sessions": 2,
+                  "state": "running"
+                },
+                "seconds": 3.653
+              }
+            },
+            "lost-ack": {
+              "case": "test_restart_at_publication_boundary[lost-ack-committed]",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 8.39,
+              "status": "passed",
+              "expected": "Return the durable receipt without duplicating readings or decisions.",
+              "observed": {
+                "after": {
+                  "clock": "2026-06-01T02:30:00.000Z",
+                  "commits": 1,
+                  "confirmed": 1,
+                  "decisions": [],
+                  "digest": "a60f53e3c4800adfb3f0db99a2869c0089fc58bb94100a24df37eab795b33880",
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 20,
+                  "integrity": "ok",
+                  "missing": 2,
+                  "processed": 1,
+                  "projection": "96fe49bca4cc0f749b61a0ba41e9afe4fb7029f3758d2645ead6de93c4da0a46",
+                  "publications": 1,
+                  "readings": 85078,
+                  "rebuild_checked": true,
+                  "received": 118,
+                  "run_id": "0776d737-f289-47fa-b336-6b3782a16f93",
+                  "run_no": 1,
+                  "sessions": 3,
+                  "slots": 120,
+                  "state": "running"
+                },
+                "before": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "0776d737-f289-47fa-b336-6b3782a16f93",
+                  "run_no": 1,
+                  "sessions": 1,
+                  "state": "paused"
+                },
+                "interrupted": {
+                  "clock": "2026-06-01T02:30:00.000Z",
+                  "commits": 1,
+                  "confirmed": 1,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 20,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 85078,
+                  "rebuild_checked": false,
+                  "run_id": "0776d737-f289-47fa-b336-6b3782a16f93",
+                  "run_no": 1,
+                  "sessions": 2,
+                  "state": "running"
+                },
+                "seconds": 3.484
+              }
+            },
+            "reset": {
+              "case": "test_reset_interruption_then_verified_replacement_and_fencing",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 27.669,
+              "status": "passed",
+              "expected": "Retain paused source. A verified retry must fence every old session and lease.",
+              "observed": {
+                "after": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "42ccdc4d-3e72-4af0-a6a3-401bbd03159d",
+                  "run_no": 2,
+                  "sessions": 0,
+                  "state": "paused"
+                },
+                "before": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "0776d737-f289-47fa-b336-6b3782a16f93",
+                  "run_no": 1,
+                  "sessions": 2,
+                  "state": "paused"
+                },
+                "interrupted": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "0776d737-f289-47fa-b336-6b3782a16f93",
+                  "run_no": 1,
+                  "sessions": 3,
+                  "state": "paused"
+                },
+                "seconds": 12.839,
+                "stale_worker_rejected": true,
+                "verified_archive": "8558eac594c28348e21479169a1bc01065ffcfc5c0664cb2748e78c18a585939"
+              }
+            },
+            "disk-full": {
+              "case": "test_storage_failure_and_damaged_archive_keep_paused_source",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 16.497,
+              "status": "passed",
+              "expected": "Leave a usable paused source and an intact archive.",
+              "observed": {
+                "after": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "0776d737-f289-47fa-b336-6b3782a16f93",
+                  "run_no": 1,
+                  "sessions": 1,
+                  "state": "paused"
+                },
+                "before": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "0776d737-f289-47fa-b336-6b3782a16f93",
+                  "run_no": 1,
+                  "sessions": 1,
+                  "state": "paused"
+                },
+                "seconds": 10.085
+              }
+            },
+            "damaged-archive": {
+              "case": "test_storage_failure_and_damaged_archive_keep_paused_source",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 16.497,
+              "status": "passed",
+              "expected": "Reject corrupt bytes without replacing the live database.",
+              "observed": {
+                "after": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "0776d737-f289-47fa-b336-6b3782a16f93",
+                  "run_no": 1,
+                  "sessions": 1,
+                  "state": "paused"
+                },
+                "seconds": 0.731,
+                "verified_archive": "c5795814ed88627bfedc27549abbd30c83cd398e2632da80b94744a267e7be9b"
+              }
+            },
+            "arrival-order": {
+              "case": "test_reverse_arrival_reproduces_ordered_business_values",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 3.728,
+              "status": "passed",
+              "expected": "Match ordered business values after a reversed import.",
+              "observed": {
+                "before": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": false,
+                  "run_id": "0776d737-f289-47fa-b336-6b3782a16f93",
+                  "run_no": 1,
+                  "sessions": 0,
+                  "state": "paused"
+                },
+                "forward": "21eac5c24b34b671344b8e6f52af5e6e7b41874e5e38a0282104904dfb48733e",
+                "reverse": "21eac5c24b34b671344b8e6f52af5e6e7b41874e5e38a0282104904dfb48733e"
+              }
+            },
+            "restore-committed": {
+              "case": "test_restore_resumes_claimed_batch_and_frozen_report",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 15.668,
+              "status": "passed",
+              "expected": "Requeue the claimed batch and render the original frozen report once.",
+              "observed": {
+                "after": {
+                  "clock": "2026-06-01T02:30:00.000Z",
+                  "commits": 1,
+                  "confirmed": 1,
+                  "decisions": [],
+                  "digest": "a60f53e3c4800adfb3f0db99a2869c0089fc58bb94100a24df37eab795b33880",
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 20,
+                  "integrity": "ok",
+                  "missing": 2,
+                  "processed": 1,
+                  "projection": "96fe49bca4cc0f749b61a0ba41e9afe4fb7029f3758d2645ead6de93c4da0a46",
+                  "publications": 1,
+                  "readings": 85078,
+                  "rebuild_checked": true,
+                  "received": 118,
+                  "run_id": "c91b7254-acb2-4bc3-a528-4d934ed89bec",
+                  "run_no": 2,
+                  "sessions": 1,
+                  "slots": 120,
+                  "state": "paused"
+                },
+                "before": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": false,
+                  "run_id": "0776d737-f289-47fa-b336-6b3782a16f93",
+                  "run_no": 1,
+                  "sessions": 1,
+                  "state": "paused"
+                }
+              }
+            },
+            "restore-staged": {
+              "case": "test_restore_discards_unpublished_stage_and_queued_control",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 15.301,
+              "status": "passed",
+              "expected": "Discard unpublished inputs. Accept one fresh interval.",
+              "observed": {
+                "after": {
+                  "clock": "2026-06-01T02:30:00.000Z",
+                  "commits": 1,
+                  "confirmed": 1,
+                  "decisions": [],
+                  "digest": "a60f53e3c4800adfb3f0db99a2869c0089fc58bb94100a24df37eab795b33880",
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 20,
+                  "integrity": "ok",
+                  "missing": 2,
+                  "processed": 1,
+                  "projection": "96fe49bca4cc0f749b61a0ba41e9afe4fb7029f3758d2645ead6de93c4da0a46",
+                  "publications": 1,
+                  "readings": 85078,
+                  "rebuild_checked": true,
+                  "received": 118,
+                  "run_id": "02b5c575-27b1-4a24-b8f5-4ac17a456f79",
+                  "run_no": 2,
+                  "sessions": 2,
+                  "slots": 120,
+                  "state": "running"
+                },
+                "before": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": false,
+                  "run_id": "0776d737-f289-47fa-b336-6b3782a16f93",
+                  "run_no": 1,
+                  "sessions": 1,
+                  "state": "paused"
+                }
+              }
+            },
+            "restore-playback": {
+              "case": "test_restore_pauses_playback_until_new_consent",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 13.4,
+              "status": "passed",
+              "expected": "Pause the playback and require fresh consent.",
+              "observed": {
+                "after": "a885348e-e8ef-4596-9be0-766baa34b022",
+                "before": "0776d737-f289-47fa-b336-6b3782a16f93",
+                "renewed": true
+              }
+            }
+          },
+          "missing": [],
+          "evidence": "recovery.xml",
+          "sha256": "7ca95d75ef78256786bc8b4a915f6862ab3017c58a735ee597ad89c692dc82c9",
+          "seconds": 180.594
+        },
+        "journey": {
+          "status": "passed",
+          "before": {
+            "integrity": "ok",
+            "foreign_keys": 0,
+            "fixture": "june",
+            "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+            "history_digest": "7229c5fecf7d3421a9806ae2530d8a544fefcf24ddee83a514b9c47e20ed5a4f",
+            "run_id": "19390274-8e9c-4c94-ae4d-b87db01e726d",
+            "clock": 1780273800000,
+            "state": "paused",
+            "sessions": 0,
+            "readings": 84960,
+            "decisions": 0,
+            "methods": {}
+          },
+          "archive_sha256": "3d6c90b0101112e906ede3a363f45fddcdd828a0374405320f28fce4fdfa96a8",
+          "browser": "159.0.8154.113",
+          "result": {
+            "run_id": "19390274-8e9c-4c94-ae4d-b87db01e726d",
+            "state": "done",
+            "method": "formula",
+            "forecast_method": "formula",
+            "outcome": "resolved",
+            "fixture": "june",
+            "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+            "processed_seq": 35,
+            "result_digest": "6d18adc80ce9fada01a239773dc9ee669d165017585a03ac1efa47c19e0cced0",
+            "pdf_sha256": "82a70e528704aa7562eacbdcdeec0e99bc0e0b38d7376e4db6760ab9980b2cd6"
+          },
+          "evidence": "browser.json",
+          "sha256": "6656d46f1166cf92ba155e3c2ad3facc43c610421e29bde61b0c18fe52807f24",
+          "journey": {
+            "integrity": "ok",
+            "foreign_keys": 0,
+            "fixture": "june",
+            "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+            "history_digest": "7229c5fecf7d3421a9806ae2530d8a544fefcf24ddee83a514b9c47e20ed5a4f",
+            "run_id": "19390274-8e9c-4c94-ae4d-b87db01e726d",
+            "clock": 1781195400000,
+            "state": "paused",
+            "sessions": 3,
+            "readings": 100064,
+            "decisions": 1,
+            "methods": {
+              "formula": 6145
+            }
+          },
+          "restored": {
+            "integrity": "ok",
+            "foreign_keys": 0,
+            "fixture": "june",
+            "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+            "history_digest": "7229c5fecf7d3421a9806ae2530d8a544fefcf24ddee83a514b9c47e20ed5a4f",
+            "run_id": "9d5251bd-fbd6-4ace-9654-d1614190cd48",
+            "clock": 1780273800000,
+            "state": "paused",
+            "sessions": 0,
+            "readings": 84960,
+            "decisions": 0,
+            "methods": {}
+          },
+          "seconds": 230.307
+        },
+        "physical_disconnection": {
+          "status": "blocked"
+        }
+      },
+      "updated_at": "2026-12-25T21:39:53.547471+00:00",
+      "sha256": "2f2e20fe86e7de5ec31894a1173d89cffec39edb1c68c99da9ab617c41e85b96",
+      "requests": {
+        "count": 136,
+        "loopback_only": true,
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        }
+      }
+    },
+    {
+      "issue": 83,
+      "build": "663f93eb9325fd015b82343d066d23196a9a6d07a3d24b1c479db3a171057673",
+      "reviewer": null,
+      "status": "blocked",
+      "started_at": "2026-12-25T23:12:07.519088+00:00",
+      "sqlite": "3.55.0",
+      "python": "3.14.11",
+      "checks": {
+        "services": {
+          "status": "passed",
+          "cases": [
+            {
+              "case": "test_restart_at_publication_boundary[before-stage-reserved]",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 20.131,
+              "status": "passed"
+            },
+            {
+              "case": "test_restart_at_publication_boundary[before-commit-staged]",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 9.01,
+              "status": "passed"
+            },
+            {
+              "case": "test_restart_at_publication_boundary[lost-ack-committed]",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 8.317,
+              "status": "passed"
+            },
+            {
+              "case": "test_reset_interruption_then_verified_replacement_and_fencing",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 24.927,
+              "status": "passed"
+            },
+            {
+              "case": "test_storage_failure_and_damaged_archive_keep_paused_source",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 14.683,
+              "status": "passed"
+            },
+            {
+              "case": "test_reverse_arrival_reproduces_ordered_business_values",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 3.533,
+              "status": "passed"
+            },
+            {
+              "case": "test_restore_retains_newest_revision_without_lease",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 0.68,
+              "status": "passed"
+            },
+            {
+              "case": "test_restore_resumes_claimed_batch_and_frozen_report",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 16.132,
+              "status": "passed"
+            },
+            {
+              "case": "test_restore_discards_unpublished_stage_and_queued_control",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 17.627,
+              "status": "passed"
+            },
+            {
+              "case": "test_restore_pauses_playback_until_new_consent",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 12.589,
+              "status": "passed"
+            },
+            {
+              "case": "test_unsealed_or_incomplete_archive_rejected[missing-null]",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.493,
+              "status": "passed"
+            },
+            {
+              "case": "test_unsealed_or_incomplete_archive_rejected[number-type]",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.459,
+              "status": "passed"
+            },
+            {
+              "case": "test_unsealed_or_incomplete_archive_rejected[sidecar]",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.485,
+              "status": "passed"
+            },
+            {
+              "case": "test_unrecognized_database_cannot_rotate_good_copies",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 1.526,
+              "status": "passed"
+            },
+            {
+              "case": "test_metadata_and_restored_clock_use_last_confirmed_period",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 1.688,
+              "status": "passed"
+            },
+            {
+              "case": "test_changed_checkpoint_in_staged_restore_cannot_replace_live_file",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 1.02,
+              "status": "passed"
+            },
+            {
+              "case": "test_failure_during_restore_preserves_selected_archive_and_retention",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 1.77,
+              "status": "passed"
+            },
+            {
+              "case": "test_unknown_or_partial_signature_does_not_change_the_source[0]",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.368,
+              "status": "passed"
+            },
+            {
+              "case": "test_unknown_or_partial_signature_does_not_change_the_source[2]",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.251,
+              "status": "passed"
+            },
+            {
+              "case": "test_unknown_or_partial_signature_does_not_change_the_source[3]",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.275,
+              "status": "passed"
+            },
+            {
+              "case": "test_unknown_or_partial_signature_does_not_change_the_source[99]",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.246,
+              "status": "passed"
+            },
+            {
+              "case": "test_empty_unversioned_file_accepts_fresh_migration",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.414,
+              "status": "passed"
+            },
+            {
+              "case": "test_unmarked_baseline_preserves_original_version_in_report",
+              "suite": "backend.tests.test_db_recovery",
+              "seconds": 0.75,
+              "status": "passed"
+            },
+            {
+              "case": "test_from_legacy_to_current_and_second_open",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 1.017,
+              "status": "passed"
+            },
+            {
+              "case": "test_v31_permission_upgrade_retires_old_grant_and_session",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 0.877,
+              "status": "passed"
+            },
+            {
+              "case": "test_invalid_triples_preserved_for_review",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 0.563,
+              "status": "passed"
+            },
+            {
+              "case": "test_bad_signature_and_mid_migration_sql_failure",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 1.355,
+              "status": "passed"
+            },
+            {
+              "case": "test_post_commit_reopen_failure_restores_pre_migration_file",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 0.762,
+              "status": "passed"
+            },
+            {
+              "case": "test_concurrent_backups_and_atomic_restore_failure",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 2.163,
+              "status": "passed"
+            },
+            {
+              "case": "test_online_wal_archive_and_restore",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 1.071,
+              "status": "passed"
+            },
+            {
+              "case": "test_rotation_skips_old_copies_until_eviction_is_possible",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 1.711,
+              "status": "passed"
+            },
+            {
+              "case": "test_retention_damage_and_full_disk",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 1.477,
+              "status": "passed"
+            },
+            {
+              "case": "test_archived_scope_uses_live_grants",
+              "suite": "backend.tests.test_db_maintenance",
+              "seconds": 0.472,
+              "status": "passed"
+            },
+            {
+              "case": "test_worker_ready_includes_cold_formula_dependencies",
+              "suite": "backend.tests.test_worker",
+              "seconds": 4.793,
+              "status": "passed"
+            },
+            {
+              "case": "test_expired_lease_and_crash",
+              "suite": "backend.tests.test_worker",
+              "seconds": 0.609,
+              "status": "passed"
+            },
+            {
+              "case": "test_worker_process_exit_releases_one_result",
+              "suite": "backend.tests.test_worker",
+              "seconds": 1.888,
+              "status": "passed"
+            },
+            {
+              "case": "test_active_dedupe_and_newer_checkpoint",
+              "suite": "backend.tests.test_worker",
+              "seconds": 0.329,
+              "status": "passed"
+            },
+            {
+              "case": "test_exhausted_lease_logged",
+              "suite": "backend.tests.test_worker",
+              "seconds": 0.441,
+              "status": "passed"
+            },
+            {
+              "case": "test_run_replacement_and_input_revision",
+              "suite": "backend.tests.test_worker",
+              "seconds": 0.316,
+              "status": "passed"
+            },
+            {
+              "case": "test_three_failures_and_expiry",
+              "suite": "backend.tests.test_worker",
+              "seconds": 0.536,
+              "status": "passed"
+            },
+            {
+              "case": "test_cleanup_and_invalid_run",
+              "suite": "backend.tests.test_worker",
+              "seconds": 0.224,
+              "status": "passed"
+            },
+            {
+              "case": "test_integrity_and_lost_file",
+              "suite": "backend.tests.test_model_serving",
+              "seconds": 9.624,
+              "status": "passed"
+            },
+            {
+              "case": "test_decision_and_evidence",
+              "suite": "backend.tests.test_model_serving",
+              "seconds": 2.192,
+              "status": "passed"
+            },
+            {
+              "case": "test_pm_f12_a1_last_resource_race_no_partial_writes[allocations-True]",
+              "suite": "backend.tests.test_scheduling",
+              "seconds": 2.204,
+              "status": "passed"
+            },
+            {
+              "case": "test_pm_f12_a1_last_resource_race_no_partial_writes[allocations-False]",
+              "suite": "backend.tests.test_scheduling",
+              "seconds": 1.341,
+              "status": "passed"
+            },
+            {
+              "case": "test_pm_f12_a1_last_resource_race_no_partial_writes[booking-True]",
+              "suite": "backend.tests.test_scheduling",
+              "seconds": 1.598,
+              "status": "passed"
+            },
+            {
+              "case": "test_pre_service_reading_keeps_epoch_and_review_denominator",
+              "suite": "backend.tests.test_insights",
+              "seconds": 3.019,
+              "status": "passed"
+            },
+            {
+              "case": "test_pm_f14_a1_delayed_conflicting_evidence_retains_approval_and_schedule",
+              "suite": "backend.tests.test_insights",
+              "seconds": 1.165,
+              "status": "passed"
+            }
+          ],
+          "faults": {
+            "before-stage": {
+              "case": "test_restart_at_publication_boundary[before-stage-reserved]",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 20.131,
+              "status": "passed",
+              "expected": "Retain reservation. Publish one complete interval after restart.",
+              "observed": {
+                "after": {
+                  "clock": "2026-06-01T02:30:00.000Z",
+                  "commits": 1,
+                  "confirmed": 1,
+                  "decisions": [],
+                  "digest": "a60f53e3c4800adfb3f0db99a2869c0089fc58bb94100a24df37eab795b33880",
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 20,
+                  "integrity": "ok",
+                  "missing": 2,
+                  "processed": 1,
+                  "projection": "96fe49bca4cc0f749b61a0ba41e9afe4fb7029f3758d2645ead6de93c4da0a46",
+                  "publications": 1,
+                  "readings": 85078,
+                  "rebuild_checked": true,
+                  "received": 118,
+                  "run_id": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                  "run_no": 1,
+                  "sessions": 3,
+                  "slots": 120,
+                  "state": "running"
+                },
+                "before": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                  "run_no": 1,
+                  "sessions": 1,
+                  "state": "paused"
+                },
+                "interrupted": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": false,
+                  "run_id": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                  "run_no": 1,
+                  "sessions": 2,
+                  "state": "running"
+                },
+                "seconds": 4.232
+              }
+            },
+            "before-commit": {
+              "case": "test_restart_at_publication_boundary[before-commit-staged]",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 9.01,
+              "status": "passed",
+              "expected": "Roll back the open transaction. Publish the saved stage once.",
+              "observed": {
+                "after": {
+                  "clock": "2026-06-01T02:30:00.000Z",
+                  "commits": 1,
+                  "confirmed": 1,
+                  "decisions": [],
+                  "digest": "a60f53e3c4800adfb3f0db99a2869c0089fc58bb94100a24df37eab795b33880",
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 20,
+                  "integrity": "ok",
+                  "missing": 2,
+                  "processed": 1,
+                  "projection": "96fe49bca4cc0f749b61a0ba41e9afe4fb7029f3758d2645ead6de93c4da0a46",
+                  "publications": 1,
+                  "readings": 85078,
+                  "rebuild_checked": true,
+                  "received": 118,
+                  "run_id": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                  "run_no": 1,
+                  "sessions": 3,
+                  "slots": 120,
+                  "state": "running"
+                },
+                "before": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                  "run_no": 1,
+                  "sessions": 1,
+                  "state": "paused"
+                },
+                "interrupted": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 20,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": false,
+                  "run_id": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                  "run_no": 1,
+                  "sessions": 2,
+                  "state": "running"
+                },
+                "seconds": 3.55
+              }
+            },
+            "lost-ack": {
+              "case": "test_restart_at_publication_boundary[lost-ack-committed]",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 8.317,
+              "status": "passed",
+              "expected": "Return the durable receipt without duplicating readings or decisions.",
+              "observed": {
+                "after": {
+                  "clock": "2026-06-01T02:30:00.000Z",
+                  "commits": 1,
+                  "confirmed": 1,
+                  "decisions": [],
+                  "digest": "a60f53e3c4800adfb3f0db99a2869c0089fc58bb94100a24df37eab795b33880",
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 20,
+                  "integrity": "ok",
+                  "missing": 2,
+                  "processed": 1,
+                  "projection": "96fe49bca4cc0f749b61a0ba41e9afe4fb7029f3758d2645ead6de93c4da0a46",
+                  "publications": 1,
+                  "readings": 85078,
+                  "rebuild_checked": true,
+                  "received": 118,
+                  "run_id": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                  "run_no": 1,
+                  "sessions": 3,
+                  "slots": 120,
+                  "state": "running"
+                },
+                "before": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                  "run_no": 1,
+                  "sessions": 1,
+                  "state": "paused"
+                },
+                "interrupted": {
+                  "clock": "2026-06-01T02:30:00.000Z",
+                  "commits": 1,
+                  "confirmed": 1,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 20,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 85078,
+                  "rebuild_checked": false,
+                  "run_id": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                  "run_no": 1,
+                  "sessions": 2,
+                  "state": "running"
+                },
+                "seconds": 3.509
+              }
+            },
+            "reset": {
+              "case": "test_reset_interruption_then_verified_replacement_and_fencing",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 24.927,
+              "status": "passed",
+              "expected": "Retain paused source. A verified retry must fence every old session and lease.",
+              "observed": {
+                "after": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "9b6a541e-cb5b-41f2-8dae-368d56100361",
+                  "run_no": 2,
+                  "sessions": 0,
+                  "state": "paused"
+                },
+                "before": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                  "run_no": 1,
+                  "sessions": 2,
+                  "state": "paused"
+                },
+                "interrupted": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                  "run_no": 1,
+                  "sessions": 3,
+                  "state": "paused"
+                },
+                "seconds": 12.454,
+                "stale_worker_rejected": true,
+                "verified_archive": "85ec4741a9fa24be86f338d81f6e38ef35838609c1f329c131631d09a73bc555"
+              }
+            },
+            "disk-full": {
+              "case": "test_storage_failure_and_damaged_archive_keep_paused_source",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 14.683,
+              "status": "passed",
+              "expected": "Leave a usable paused source and an intact archive.",
+              "observed": {
+                "after": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                  "run_no": 1,
+                  "sessions": 1,
+                  "state": "paused"
+                },
+                "before": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                  "run_no": 1,
+                  "sessions": 1,
+                  "state": "paused"
+                },
+                "seconds": 9.066
+              }
+            },
+            "damaged-archive": {
+              "case": "test_storage_failure_and_damaged_archive_keep_paused_source",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 14.683,
+              "status": "passed",
+              "expected": "Reject corrupt bytes without replacing the live database.",
+              "observed": {
+                "after": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": true,
+                  "run_id": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                  "run_no": 1,
+                  "sessions": 1,
+                  "state": "paused"
+                },
+                "seconds": 0.861,
+                "verified_archive": "b958efafb78e90609753c803f5f5dba91bc0adc860c47ceda1d4d9cd726c5e17"
+              }
+            },
+            "arrival-order": {
+              "case": "test_reverse_arrival_reproduces_ordered_business_values",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 3.533,
+              "status": "passed",
+              "expected": "Match ordered business values after a reversed import.",
+              "observed": {
+                "before": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": false,
+                  "run_id": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                  "run_no": 1,
+                  "sessions": 0,
+                  "state": "paused"
+                },
+                "forward": "21eac5c24b34b671344b8e6f52af5e6e7b41874e5e38a0282104904dfb48733e",
+                "reverse": "21eac5c24b34b671344b8e6f52af5e6e7b41874e5e38a0282104904dfb48733e"
+              }
+            },
+            "restore-committed": {
+              "case": "test_restore_resumes_claimed_batch_and_frozen_report",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 16.132,
+              "status": "passed",
+              "expected": "Requeue the claimed batch and render the original frozen report once.",
+              "observed": {
+                "after": {
+                  "clock": "2026-06-01T02:30:00.000Z",
+                  "commits": 1,
+                  "confirmed": 1,
+                  "decisions": [],
+                  "digest": "a60f53e3c4800adfb3f0db99a2869c0089fc58bb94100a24df37eab795b33880",
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 20,
+                  "integrity": "ok",
+                  "missing": 2,
+                  "processed": 1,
+                  "projection": "96fe49bca4cc0f749b61a0ba41e9afe4fb7029f3758d2645ead6de93c4da0a46",
+                  "publications": 1,
+                  "readings": 85078,
+                  "rebuild_checked": true,
+                  "received": 118,
+                  "run_id": "f8944c2e-2d9c-44e1-9743-0aa806a5fdcc",
+                  "run_no": 2,
+                  "sessions": 1,
+                  "slots": 120,
+                  "state": "paused"
+                },
+                "before": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": false,
+                  "run_id": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                  "run_no": 1,
+                  "sessions": 1,
+                  "state": "paused"
+                }
+              }
+            },
+            "restore-staged": {
+              "case": "test_restore_discards_unpublished_stage_and_queued_control",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 17.627,
+              "status": "passed",
+              "expected": "Discard unpublished inputs. Accept one fresh interval.",
+              "observed": {
+                "after": {
+                  "clock": "2026-06-01T02:30:00.000Z",
+                  "commits": 1,
+                  "confirmed": 1,
+                  "decisions": [],
+                  "digest": "a60f53e3c4800adfb3f0db99a2869c0089fc58bb94100a24df37eab795b33880",
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 20,
+                  "integrity": "ok",
+                  "missing": 2,
+                  "processed": 1,
+                  "projection": "96fe49bca4cc0f749b61a0ba41e9afe4fb7029f3758d2645ead6de93c4da0a46",
+                  "publications": 1,
+                  "readings": 85078,
+                  "rebuild_checked": true,
+                  "received": 118,
+                  "run_id": "c9960514-42d3-4742-9eb9-7da4095ccfa4",
+                  "run_no": 2,
+                  "sessions": 2,
+                  "slots": 120,
+                  "state": "running"
+                },
+                "before": {
+                  "clock": "2026-06-01T00:30:00.000Z",
+                  "commits": 0,
+                  "confirmed": 0,
+                  "decisions": [],
+                  "fixture": "june",
+                  "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+                  "foreign_keys": 0,
+                  "imports": 19,
+                  "integrity": "ok",
+                  "processed": 0,
+                  "projection": "1830327e2731ba49777637f947ef8f1570a37e78d9bd6626f734f0063d9052f9",
+                  "publications": 0,
+                  "readings": 84960,
+                  "rebuild_checked": false,
+                  "run_id": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                  "run_no": 1,
+                  "sessions": 1,
+                  "state": "paused"
+                }
+              }
+            },
+            "restore-playback": {
+              "case": "test_restore_pauses_playback_until_new_consent",
+              "suite": "backend.tests.test_release_recovery",
+              "seconds": 12.589,
+              "status": "passed",
+              "expected": "Pause the playback and require fresh consent.",
+              "observed": {
+                "after": "1aa703c7-8bc7-462c-b759-7ee02bc9dd79",
+                "before": "809b3ee4-b51f-4489-98ce-3e798ec515f8",
+                "renewed": true
+              }
+            }
+          },
+          "missing": [],
+          "evidence": "recovery.xml",
+          "sha256": "79a882831a59308ea2c7483692eb3f0673c32d6c8f245a22dc6794a6238c1e49",
+          "seconds": 189.942
+        },
+        "journey": {
+          "status": "passed",
+          "before": {
+            "integrity": "ok",
+            "foreign_keys": 0,
+            "fixture": "june",
+            "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+            "history_digest": "7229c5fecf7d3421a9806ae2530d8a544fefcf24ddee83a514b9c47e20ed5a4f",
+            "run_id": "72ba193d-e25e-4074-bb6d-722c51f80e65",
+            "clock": 1780273800000,
+            "state": "paused",
+            "sessions": 0,
+            "readings": 84960,
+            "decisions": 0,
+            "methods": {}
+          },
+          "archive_sha256": "9fc9118dbb3eefda0a2a9c347dd4965fc4d584f28366b0ca54b0aaa257f4add8",
+          "browser": "159.0.8154.113",
+          "result": {
+            "run_id": "72ba193d-e25e-4074-bb6d-722c51f80e65",
+            "state": "done",
+            "method": "formula",
+            "forecast_method": "formula",
+            "outcome": "resolved",
+            "fixture": "june",
+            "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+            "processed_seq": 35,
+            "result_digest": "6d18adc80ce9fada01a239773dc9ee669d165017585a03ac1efa47c19e0cced0",
+            "pdf_sha256": "6fc59902fe51965838f84a021d071d4f33bfa39d27e053d74433a8096811ef02"
+          },
+          "evidence": "browser.json",
+          "sha256": "1735f576f88162cc35406074b5846f0ce8474798e370e6ab1d37df66341ac9e8",
+          "journey": {
+            "integrity": "ok",
+            "foreign_keys": 0,
+            "fixture": "june",
+            "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+            "history_digest": "7229c5fecf7d3421a9806ae2530d8a544fefcf24ddee83a514b9c47e20ed5a4f",
+            "run_id": "72ba193d-e25e-4074-bb6d-722c51f80e65",
+            "clock": 1781195400000,
+            "state": "paused",
+            "sessions": 3,
+            "readings": 100064,
+            "decisions": 1,
+            "methods": {
+              "formula": 6145
+            }
+          },
+          "restored": {
+            "integrity": "ok",
+            "foreign_keys": 0,
+            "fixture": "june",
+            "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+            "history_digest": "7229c5fecf7d3421a9806ae2530d8a544fefcf24ddee83a514b9c47e20ed5a4f",
+            "run_id": "a219eb35-8b31-4843-b63b-f53497379cc3",
+            "clock": 1780273800000,
+            "state": "paused",
+            "sessions": 0,
+            "readings": 84960,
+            "decisions": 0,
+            "methods": {}
+          },
+          "seconds": 228.226
+        },
+        "physical_disconnection": {
+          "status": "blocked"
+        }
+      },
+      "updated_at": "2026-12-25T23:19:05.690992+00:00",
+      "sha256": "6e21d56456e44658e80d3304e3de655d5dcae35040b35948284b11b742138aea",
+      "requests": {
+        "count": 137,
+        "loopback_only": true,
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        }
+      }
+    }
+  ],
+  "timed_trials": [
+    {
+      "trial": "quick presentation 1",
+      "test_status": "passed",
+      "build": "f0b2a66b99a6515a6cf0b3e6d6567e1f2c9d5008b06101554fcd69f2c1881e99",
+      "file_sha256": "a3d9001f1062b6e1f037808393a3782ba4c219ab17dafa877ff9c4a79518e53c",
+      "elapsed": 180.31306830000003,
+      "eligible": 180.31306830000003,
+      "browser": "159.0.8154.113",
+      "keyboard": "Space to consent, Enter to start and download",
+      "mode": "quick",
+      "round": 1,
+      "role": "pm_planner",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "run_id": "0261015a-c360-4e88-8349-82ad258d5dff",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "profile_revision": 1,
+      "script_digest": "8a4826c6239bc3466bc881311b40cb001ddc480354c1248f47f365d12bb812f8",
+      "forecast_method": "formula",
+      "state": "done",
+      "outcome": "resolved",
+      "stop_readiness": "8/10",
+      "readiness": "9/10",
+      "result_digest": "6d18adc80ce9fada01a239773dc9ee669d165017585a03ac1efa47c19e0cced0",
+      "report_id": "44f70ac4-4eef-40f2-8e76-78191514bc79"
+    },
+    {
+      "trial": "quick presentation 2",
+      "test_status": "failed",
+      "build": "f0b2a66b99a6515a6cf0b3e6d6567e1f2c9d5008b06101554fcd69f2c1881e99",
+      "file_sha256": "a3d9001f1062b6e1f037808393a3782ba4c219ab17dafa877ff9c4a79518e53c"
+    },
+    {
+      "trial": "standard presentation 1",
+      "test_status": "passed",
+      "build": "f0b2a66b99a6515a6cf0b3e6d6567e1f2c9d5008b06101554fcd69f2c1881e99",
+      "file_sha256": "a3d9001f1062b6e1f037808393a3782ba4c219ab17dafa877ff9c4a79518e53c",
+      "elapsed": 300.3796731,
+      "eligible": 300.3796731,
+      "browser": "159.0.8154.113",
+      "keyboard": "Space to consent, Enter to start and download",
+      "mode": "standard",
+      "round": 1,
+      "role": "pm_planner",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "run_id": "ad3fbec7-8a8e-4681-9751-913e7b28271c",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "profile_revision": 1,
+      "script_digest": "8a4826c6239bc3466bc881311b40cb001ddc480354c1248f47f365d12bb812f8",
+      "forecast_method": "formula",
+      "state": "done",
+      "outcome": "resolved",
+      "stop_readiness": "8/10",
+      "readiness": "9/10",
+      "result_digest": "76213964397237597dac7de15c6accdd0551a64e99544baa3a1dc4245613e6c0",
+      "report_id": "c88a1382-7f06-4857-87da-33cf20ecc8a4"
+    },
+    {
+      "trial": "standard presentation 2",
+      "test_status": "failed",
+      "build": "f0b2a66b99a6515a6cf0b3e6d6567e1f2c9d5008b06101554fcd69f2c1881e99",
+      "file_sha256": "a3d9001f1062b6e1f037808393a3782ba4c219ab17dafa877ff9c4a79518e53c"
+    },
+    {
+      "trial": "technical presentation 1",
+      "test_status": "failed",
+      "build": "f0b2a66b99a6515a6cf0b3e6d6567e1f2c9d5008b06101554fcd69f2c1881e99",
+      "file_sha256": "a3d9001f1062b6e1f037808393a3782ba4c219ab17dafa877ff9c4a79518e53c"
+    },
+    {
+      "trial": "technical presentation 2",
+      "test_status": "failed",
+      "build": "f0b2a66b99a6515a6cf0b3e6d6567e1f2c9d5008b06101554fcd69f2c1881e99",
+      "file_sha256": "a3d9001f1062b6e1f037808393a3782ba4c219ab17dafa877ff9c4a79518e53c"
+    },
+    {
+      "trial": "quick presentation 1",
+      "test_status": "passed",
+      "build": "663f93eb9325fd015b82343d066d23196a9a6d07a3d24b1c479db3a171057673",
+      "file_sha256": "47cccec486d1026a0fa6fd13f9fe0e3bed77c069b9b3749f48a8b043860b4f5f",
+      "elapsed": 179.51521730000002,
+      "eligible": 179.51521730000002,
+      "resetSeconds": 10.0500556,
+      "browser": "159.0.8154.113",
+      "keyboard": "Space to consent, Enter to start and download",
+      "mode": "quick",
+      "round": 1,
+      "role": "pm_planner",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "run_id": "a52d25f2-de08-4005-a2b3-ceb6b4b6b442",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "profile_revision": 1,
+      "script_digest": "8a4826c6239bc3466bc881311b40cb001ddc480354c1248f47f365d12bb812f8",
+      "forecast_method": "formula",
+      "state": "done",
+      "outcome": "resolved",
+      "stop_readiness": "8/10",
+      "readiness": "9/10",
+      "result_digest": "6d18adc80ce9fada01a239773dc9ee669d165017585a03ac1efa47c19e0cced0",
+      "report_id": "6b2a97fa-7dc6-4f3c-b0f0-0314f078993b"
+    },
+    {
+      "trial": "quick presentation 2",
+      "test_status": "passed",
+      "build": "663f93eb9325fd015b82343d066d23196a9a6d07a3d24b1c479db3a171057673",
+      "file_sha256": "47cccec486d1026a0fa6fd13f9fe0e3bed77c069b9b3749f48a8b043860b4f5f",
+      "elapsed": 179.71821149999997,
+      "eligible": 179.71821149999997,
+      "resetSeconds": 12.51617260000002,
+      "browser": "159.0.8154.113",
+      "keyboard": "Space to consent, Enter to start and download",
+      "mode": "quick",
+      "round": 2,
+      "role": "pm_planner",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "run_id": "ef71edfc-dc77-4ea1-a639-49e707986fe0",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "profile_revision": 1,
+      "script_digest": "8a4826c6239bc3466bc881311b40cb001ddc480354c1248f47f365d12bb812f8",
+      "forecast_method": "formula",
+      "state": "done",
+      "outcome": "resolved",
+      "stop_readiness": "8/10",
+      "readiness": "9/10",
+      "result_digest": "6d18adc80ce9fada01a239773dc9ee669d165017585a03ac1efa47c19e0cced0",
+      "report_id": "e6cf9aeb-fc5b-47b4-9f21-bea42e961158"
+    },
+    {
+      "trial": "standard presentation 1",
+      "test_status": "passed",
+      "build": "663f93eb9325fd015b82343d066d23196a9a6d07a3d24b1c479db3a171057673",
+      "file_sha256": "80f427386444688b6f12656ef1e9dbf9822d93b533897b12f62bd4eeb64a5109",
+      "elapsed": 300.3571779,
+      "eligible": 300.3571779,
+      "resetSeconds": 10.3923374,
+      "browser": "159.0.8154.113",
+      "keyboard": "Space to consent, Enter to start and download",
+      "mode": "standard",
+      "round": 1,
+      "role": "pm_planner",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "run_id": "ea47e099-6b02-4aea-a123-12e7c675d827",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "profile_revision": 1,
+      "script_digest": "8a4826c6239bc3466bc881311b40cb001ddc480354c1248f47f365d12bb812f8",
+      "forecast_method": "formula",
+      "state": "done",
+      "outcome": "resolved",
+      "stop_readiness": "8/10",
+      "readiness": "9/10",
+      "result_digest": "76213964397237597dac7de15c6accdd0551a64e99544baa3a1dc4245613e6c0",
+      "report_id": "d84403ae-2f3d-47a8-af91-71fad81d4af7"
+    },
+    {
+      "trial": "standard presentation 2",
+      "test_status": "passed",
+      "build": "663f93eb9325fd015b82343d066d23196a9a6d07a3d24b1c479db3a171057673",
+      "file_sha256": "80f427386444688b6f12656ef1e9dbf9822d93b533897b12f62bd4eeb64a5109",
+      "elapsed": 299.66368819999997,
+      "eligible": 299.66368819999997,
+      "resetSeconds": 12.265774600000004,
+      "browser": "159.0.8154.113",
+      "keyboard": "Space to consent, Enter to start and download",
+      "mode": "standard",
+      "round": 2,
+      "role": "pm_planner",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "run_id": "8a69d99a-7b8f-4477-8263-5f4cb12a04c8",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "profile_revision": 1,
+      "script_digest": "8a4826c6239bc3466bc881311b40cb001ddc480354c1248f47f365d12bb812f8",
+      "forecast_method": "formula",
+      "state": "done",
+      "outcome": "resolved",
+      "stop_readiness": "8/10",
+      "readiness": "9/10",
+      "result_digest": "76213964397237597dac7de15c6accdd0551a64e99544baa3a1dc4245613e6c0",
+      "report_id": "8da0fb23-0f2e-463d-ba20-75a35ec319a5"
+    },
+    {
+      "trial": "technical presentation 1",
+      "test_status": "passed",
+      "build": "663f93eb9325fd015b82343d066d23196a9a6d07a3d24b1c479db3a171057673",
+      "file_sha256": "2298e605ddcca2fe8b6a45aac5a71f15f842c70a03a8c4c10bc3cd80e3ee775e",
+      "elapsed": 900.2672127000001,
+      "eligible": 900.2672127000001,
+      "resetSeconds": 10.7591408,
+      "browser": "159.0.8154.113",
+      "keyboard": "Space to consent, Enter to start and download",
+      "mode": "technical",
+      "round": 1,
+      "role": "pm_planner",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "run_id": "f85b9983-9c40-4db0-b291-344505509d4e",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "profile_revision": 1,
+      "script_digest": "8a4826c6239bc3466bc881311b40cb001ddc480354c1248f47f365d12bb812f8",
+      "forecast_method": "formula",
+      "state": "done",
+      "outcome": "resolved",
+      "stop_readiness": "8/10",
+      "readiness": "9/10",
+      "result_digest": "3202e2485a3e010002740fbe18b507b57448edfc2b0ee6c419cbfe270f01f89e",
+      "report_id": "4d0875a8-56db-4cff-86ae-aebb1ebd0d9b"
+    },
+    {
+      "trial": "technical presentation 2",
+      "test_status": "passed",
+      "build": "663f93eb9325fd015b82343d066d23196a9a6d07a3d24b1c479db3a171057673",
+      "file_sha256": "2298e605ddcca2fe8b6a45aac5a71f15f842c70a03a8c4c10bc3cd80e3ee775e",
+      "elapsed": 900.2963587999999,
+      "eligible": 900.2963587999999,
+      "resetSeconds": 14.018795500000007,
+      "browser": "159.0.8154.113",
+      "keyboard": "Space to consent, Enter to start and download",
+      "mode": "technical",
+      "round": 2,
+      "role": "pm_planner",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "run_id": "878f5189-10d0-4bb5-8187-207004887dd4",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "profile_revision": 1,
+      "script_digest": "8a4826c6239bc3466bc881311b40cb001ddc480354c1248f47f365d12bb812f8",
+      "forecast_method": "formula",
+      "state": "done",
+      "outcome": "resolved",
+      "stop_readiness": "8/10",
+      "readiness": "9/10",
+      "result_digest": "3202e2485a3e010002740fbe18b507b57448edfc2b0ee6c419cbfe270f01f89e",
+      "report_id": "cfc40f73-9849-4297-ad08-2b060d9a372b"
+    }
+  ]
+}

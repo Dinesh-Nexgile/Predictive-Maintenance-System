@@ -1,0 +1,65 @@
+{
+  "version": "3.2.0",
+  "date": "2026-12-26",
+  "build": "71f5387fdbbfb5309c1ca978882386424b547d7821c0d86028da211dd1669810",
+  "superseded_by": "aa752319bee75273dfd4f0e50685a89e5a74d9af189f8a94a4c53e6a71931570",
+  "reviewer": "automated",
+  "independent_retest": "pending",
+  "release": "hold",
+  "suites": {
+    "angular.xml": {
+      "tests": 76,
+      "failed": [],
+      "skipped": 0,
+      "sha256": "0d0fac08762b91088e33770b381057b001253265ff328a94b7df7d434713c6b5"
+    },
+    "browser.xml": {
+      "tests": 144,
+      "failed": [
+        "[chrome] planner imports a delayed local finding once with file errors, retry and lookup"
+      ],
+      "skipped": 0,
+      "sha256": "9098595043e370519087476860a2da1bc0e698e3cd27e81194f4997224f69efa"
+    },
+    "tests.xml": {
+      "tests": 440,
+      "failed": [],
+      "skipped": 0,
+      "sha256": "5d374f930bb7e8fb5e888c8856b2c3ec5123dd1d3b2826fc7a97975c19008c02"
+    }
+  },
+  "regression": {
+    "contrast-after.xml": {
+      "tests": 3,
+      "failed": [],
+      "skipped": 0,
+      "sha256": "7326496e9177b70d5082e2416755738dad18f6587cb7a6bcbb736c98b24abd6e"
+    },
+    "contrast-before.xml": {
+      "tests": 1,
+      "failed": [
+        "[chrome] planner imports a delayed local finding once with file errors, retry and lookup"
+      ],
+      "skipped": 0,
+      "sha256": "e1bc8893a1c28bdf7bd99460d9274f30f6db8cee444294608af091d76a16a0d5"
+    }
+  },
+  "changed_sources": [
+    "frontend/e2e/insights.spec.ts",
+    "frontend/src/app/pm/insights.css"
+  ],
+  "finding": {
+    "severity": "medium",
+    "screen": "Continuity",
+    "reproduction": "Import a valid synthetic site file, retry it and look up the saved ID while the controls are busy. Check the toolbar during the refresh.",
+    "observed": "Chrome reported insufficient contrast for Import site file and View import. The held request reproduced the inherited 0.6 opacity.",
+    "fix": "Set opaque text and background for disabled toolbar controls. Assert the busy state and colors before letting the request finish. Keep the final automated accessibility check."
+  },
+  "recovery": {
+    "services": "passed",
+    "journey": "passed",
+    "physical_disconnection": "blocked"
+  },
+  "initial_build": "921d80c9f306c332b9565290ecee5025a189f9f743045965b294f0c7c391ea41",
+  "initial_correction": "The prepared directory named runtime affected Ruff import inference. Declare runtime as first-party for consistent lint in an unprepared directory."
+}

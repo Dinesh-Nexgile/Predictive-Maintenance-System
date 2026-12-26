@@ -28,7 +28,7 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def probe():
+def probe(*, prebuilt=False):
     import aimi
     import alembic
     import argon2
@@ -94,7 +94,7 @@ def probe():
         "ram_bytes": psutil.virtual_memory().total,
         "free_disk_bytes": psutil.disk_usage(str(ROOT)).free,
         "session_assumption": 5,
-        "node": subprocess.check_output(["node", "-v"], text=True).strip(),
+        "node": None if prebuilt else subprocess.check_output(["node", "-v"], text=True).strip(),
         "packages": packages,
         "frontend": {
             k: node["node_modules/" + k]["version"]
@@ -120,8 +120,9 @@ def probe():
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--record", type=Path)
+    p.add_argument("--prebuilt", action="store_true", help="Check only runtime prerequisites")
     args = p.parse_args()
-    report = json.dumps(probe(), sort_keys=True, indent=2)
+    report = json.dumps(probe(prebuilt=args.prebuilt), sort_keys=True, indent=2)
     if args.record:
         args.record.write_text(report + "\n", encoding="utf8")
     print(report)

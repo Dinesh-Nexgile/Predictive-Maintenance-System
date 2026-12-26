@@ -238,9 +238,11 @@ def publish(c, work, *, stages=Stages(), decide=None, manual=False):
             if stages == Stages():
                 # A second delayed observation can refine the same episode in this
                 # transaction. Capture the first visible warning before advancing.
-                from . import alerts, bookings, verification
+                from . import alerts, bookings, reviews, verification
 
                 alerts.publish(c, packet, decision, key, changed)
+                if packet["formula"].get("observed_limit"):
+                    reviews.measured(c, packet)
                 if changed:
                     bookings.review(c, history.system(), "forecast", component_id=cid)
                 verification.publish(c, packet, decision, key, changed)

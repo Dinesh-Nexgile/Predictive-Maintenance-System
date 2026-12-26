@@ -30,7 +30,8 @@ export const test = base.extend<{ observed: void }>({
       console.log('Engine version', browser.version());
       await use();
       expect(issues).toEqual([]);
-      if (!page.isClosed())
+      // A failure during API setup may leave an opaque about:blank page.
+      if (!page.isClosed() && page.url() !== 'about:blank')
         expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
     },
     { auto: true },
@@ -45,15 +46,16 @@ export async function signInApi(request: APIRequestContext, username: string): P
 }
 export async function signIn(page: Page, username: string) {
   await page.goto('/login');
-  await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION')).toBeVisible();
   const input = page.getByLabel('Username', { exact: true });
   await input.focus();
+  await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION')).toBeHidden();
   await page.keyboard.type(username);
   await page.keyboard.press('Tab');
   await expect(page.getByLabel('Password', { exact: true })).toBeFocused();
   await page.keyboard.insertText(credentials.get(username)!);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'My account' })).toBeVisible();
+  await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION')).toBeVisible();
 }
 export async function layout(page: Page) {
   for (const width of [1366, 683, 320]) {

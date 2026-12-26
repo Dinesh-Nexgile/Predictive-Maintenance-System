@@ -1,0 +1,148 @@
+{
+  "run_id": "be098c45-b7d9-4b81-9211-939ca730ba5f",
+  "fixture_digest": "9a03a193faa4bddb5712f9b19a452d89f3581c758c09ccdc071dc43118080912",
+  "method": "formula",
+  "reviewer": "automated",
+  "files": {
+    "DPSU-A.json": {
+      "site": "DPSU-A",
+      "sha256": "22b44c0c17741571633c2c5948a38f3d33c875874ec9770188e133776d76c774",
+      "accepted_count": 2,
+      "rejected_count": 0,
+      "received_at": "2026-06-01T05:30:00.000Z",
+      "changed_alerts": [],
+      "bookings": [],
+      "records": [
+        {
+          "tag": "M-01",
+          "occurred_at": "2026-06-01T00:25:00.000Z",
+          "visible_at": "2026-06-01T05:30:00.000Z",
+          "supersedes": null
+        },
+        {
+          "tag": "M-02",
+          "occurred_at": "2026-06-01T00:25:00.000Z",
+          "visible_at": "2026-06-01T05:30:00.000Z",
+          "supersedes": null
+        }
+      ]
+    },
+    "DPSU-B.json": {
+      "site": "DPSU-B",
+      "sha256": "a41f30a08c496ba5c175a500615b28d07d57b0bf04e09aabf314cfd42d999ae9",
+      "accepted_count": 2,
+      "rejected_count": 0,
+      "received_at": "2026-06-01T05:30:00.000Z",
+      "changed_alerts": [],
+      "bookings": [],
+      "records": [
+        {
+          "tag": "M-03",
+          "occurred_at": "2026-06-01T00:25:00.000Z",
+          "visible_at": "2026-06-01T05:30:00.000Z",
+          "supersedes": null
+        },
+        {
+          "tag": "M-04",
+          "occurred_at": "2026-06-01T00:25:00.000Z",
+          "visible_at": "2026-06-01T05:30:00.000Z",
+          "supersedes": null
+        }
+      ]
+    },
+    "DPSU-C.json": {
+      "site": "DPSU-C",
+      "sha256": "526b9fd2069b8f4cbf5e4ac71b77f7a3d5bb3f30ecae54b6105dd7fc7fd1059b",
+      "accepted_count": 1,
+      "rejected_count": 0,
+      "received_at": "2026-06-01T05:30:00.000Z",
+      "changed_alerts": [],
+      "bookings": [],
+      "records": [
+        {
+          "tag": "M-05",
+          "occurred_at": "2026-06-01T00:25:00.000Z",
+          "visible_at": "2026-06-01T05:30:00.000Z",
+          "supersedes": null
+        }
+      ]
+    },
+    "DPSU-A-correction.json": {
+      "site": "DPSU-A",
+      "sha256": "e61ca5905c6178693698faea177c84668b9583bc22a728a3985987d0d97013b3",
+      "accepted_count": 2,
+      "rejected_count": 0,
+      "received_at": "2026-06-01T06:30:00.000Z",
+      "changed_alerts": [],
+      "bookings": [],
+      "records": [
+        {
+          "tag": "M-01",
+          "occurred_at": "2026-06-01T00:25:00.000Z",
+          "visible_at": "2026-06-01T06:30:00.000Z",
+          "supersedes": "DPSU-A-M-01-R1"
+        },
+        {
+          "tag": "M-02",
+          "occurred_at": "2026-06-01T00:25:00.000Z",
+          "visible_at": "2026-06-01T06:30:00.000Z",
+          "supersedes": "DPSU-A-M-02-R1"
+        }
+      ]
+    },
+    "DPSU-B-correction.json": {
+      "site": "DPSU-B",
+      "sha256": "59788d69f5da0b16fc60f932b3187e9debb76a2f540fa880a7dec3ca67d983a3",
+      "accepted_count": 2,
+      "rejected_count": 0,
+      "received_at": "2026-06-01T06:30:00.000Z",
+      "changed_alerts": [],
+      "bookings": [],
+      "records": [
+        {
+          "tag": "M-03",
+          "occurred_at": "2026-06-01T00:25:00.000Z",
+          "visible_at": "2026-06-01T06:30:00.000Z",
+          "supersedes": "DPSU-B-M-03-R1"
+        },
+        {
+          "tag": "M-04",
+          "occurred_at": "2026-06-01T00:25:00.000Z",
+          "visible_at": "2026-06-01T06:30:00.000Z",
+          "supersedes": "DPSU-B-M-04-R1"
+        }
+      ]
+    },
+    "DPSU-C-correction.json": {
+      "site": "DPSU-C",
+      "sha256": "153a645054e242ac6c53e3e2cce19bd34f46b7a1a1c9e7c8cd7f9890867485b0",
+      "accepted_count": 1,
+      "rejected_count": 0,
+      "received_at": "2026-06-01T06:30:00.000Z",
+      "changed_alerts": [],
+      "bookings": [],
+      "records": [
+        {
+          "tag": "M-05",
+          "occurred_at": "2026-06-01T00:25:00.000Z",
+          "visible_at": "2026-06-01T06:30:00.000Z",
+          "supersedes": "DPSU-C-M-05-R1"
+        }
+      ]
+    }
+  },
+  "version": "3.2.0",
+  "date": "2026-12-26",
+  "issue": 79,
+  "fixture": "factory",
+  "purpose": "Isolated exchange test without warm-up history",
+  "status": "passed",
+  "independent_review": "pending",
+  "suite": "test_exchange_all_five_assets_offline_and_revision_history",
+  "suite_digest": "67d5e044f4a754af7b2254aaf97cd2885a0790ef5a8efb0fbec8dbfb53f982ab",
+  "source_digests": {
+    "backend/aimi/pm/continuity.py": "8ac311102b2926de32211485faf6e299a1b91ee8401bddffd8020cb1c4b4a0b4",
+    "backend/tests/test_insights.py": "fa2edd4ef03d49f28153b40900b671e32db312bc07b592904ddf2fa6b84534d0",
+    "backend/openapi.json": "91cca2c9981757d24a882a56c9d9bb6d3f47c4ce29d57b3b7e9feed455677cef"
+  }
+}

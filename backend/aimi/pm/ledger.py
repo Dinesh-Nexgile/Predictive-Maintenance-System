@@ -542,7 +542,24 @@ def processed(c, data, slices):
     ctx = history.Actor(
         data["uid"], permissions.roles_for(c, data["uid"]), now_ms(), str(uuid4()), None
     )
-    if _holds(c, cp, data["end"]) and runs.feed_row(c)["pause_points_on"]:
+    holds = _holds(c, cp, data["end"]) and runs.feed_row(c)["pause_points_on"]
+    playback = cp.get("playback", {})
+    # Publish the interval and its intervention boundary in one transaction.
+    # No extra reservation can pass a decision point while the presenter reads it.
+    if playback.get("state") == "running":
+        check = playback.get("hold_each")
+        if check and playback["phase"] == "Warning":
+            deadline = c.exec_driver_sql(
+                "SELECT act_by_date FROM pm_alert WHERE id=?",
+                (playback["facts"]["alert_id"],),
+            ).scalar()
+            # While the evidence is still accumulating the worker can keep
+            # processing. Pause at the first supported planning checkpoint.
+            check = deadline and (
+                playback["journey"] != "J1" or "2026-06-11" <= deadline <= "2026-06-15"
+            )
+        holds = holds or check or data["end"] >= cp.get("next_action_at", 2**63 - 1)
+    if playback.pop("hold_reserved", False) or holds:
         runs.apply_control(c, "pause", {}, ctx)
     c.exec_driver_sql("UPDATE demo_run SET checkpoint_json=?", (json.dumps(cp),))
     runs.event(c, ctx, "batch.processed", str(data["seq"]))

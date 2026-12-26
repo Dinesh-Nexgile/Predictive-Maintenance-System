@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "site": "DPSU-C",
+  "reporting_group": "FACTORY-3b520288",
+  "records": [
+    {
+      "kind": "reading",
+      "external_ref": "DPSU-C-M-05-R1C",
+      "asset_tag": "M-05",
+      "component_code": "M05",
+      "channel": "P",
+      "unit": "kPa",
+      "value": 200.01,
+      "observed_at": "2026-06-01T05:55:00+05:30",
+      "context": {
+        "state": "steady",
+        "load": "low",
+        "environment": "standard"
+      },
+      "supersedes": "DPSU-C-M-05-R1"
+    }
+  ]
+}

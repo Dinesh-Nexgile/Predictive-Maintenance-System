@@ -370,7 +370,11 @@ def verify(output, build, profile=None, category=None, reviewer=None):
 
 def build_id():
     root = Path(__file__).resolve().parents[1]
-    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, cwd=root).strip()
+    commit = (
+        subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, cwd=root).strip()
+        if (root / ".git").exists()
+        else "source"
+    )
     code = hashlib.sha256()
     for area in ("backend/aimi", "scripts"):
         for path in sorted((root / area).rglob("*.py")):

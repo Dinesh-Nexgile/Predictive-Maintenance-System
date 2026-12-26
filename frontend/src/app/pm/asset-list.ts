@@ -19,6 +19,7 @@ import {
   ScopedQuery,
 } from './assets';
 import { FeedControlComponent, FeedService } from './feed';
+import { ReportActionComponent } from './reports';
 import { PmUpdateService } from './updates';
 
 @Component({
@@ -33,6 +34,7 @@ import { PmUpdateService } from './updates';
     FieldErrorComponent,
     EmptyStateComponent,
     FeedControlComponent,
+    ReportActionComponent,
   ],
   providers: [PmUpdateService, FeedService],
   template: `
@@ -42,6 +44,7 @@ import { PmUpdateService } from './updates';
       <button (click)="refresh()" [disabled]="result.loading()">Refresh</button>
     </div>
     <app-feed-control />
+    <app-report-action hostPage="assets" [groupId]="assets.filters.controls.group.value" />
     <form class="panel" [formGroup]="assets.filters" (ngSubmit)="search()">
       <h2>Find equipment</h2>
       <div class="pm-fields">

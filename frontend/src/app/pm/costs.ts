@@ -1,3 +1,4 @@
+import { ReportActionComponent } from './reports';
 import {
   Component,
   Injectable,
@@ -415,6 +416,7 @@ export class CostBreakdownComponent {
 @Component({
   selector: "app-costs-page",
   imports: [
+    ReportActionComponent,
     FormsModule,
     WorkStatusComponent,
     AssumptionFormComponent,
@@ -423,6 +425,7 @@ export class CostBreakdownComponent {
   ],
   providers: live,
   template: ` <h1>Cost impact</h1>
+    <app-report-action hostPage="costs" />
     <button type="button" (click)="refresh()">Refresh</button>
     <app-work-status [page]="this" />
     @if (data(); as book) {

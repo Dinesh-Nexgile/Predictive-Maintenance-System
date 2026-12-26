@@ -9,7 +9,7 @@ Follow the [installation instructions](../README.md) and use the rebuilt client.
 ```powershell
 git rev-parse HEAD
 git status --short
-.\.venv\Scripts\aimi.exe demo start --home .artifacts\june-presenter-a --port 8795 --fixture june
+.\.venv\Scripts\aimi.exe demo start --home .artifacts\june-presenter-a --port 8795
 ```
 
 Wait for the local address. Open it in **three separate browser profiles**. Use the planner, technician and leader accounts from the new home's private `demo-accounts.txt`. Tabs sharing a session will interfere with role changes. Keep generated accounts, databases, archives and unredacted logs local.

@@ -11,7 +11,7 @@ from aimi.core.errors import Problem
 from aimi.core.identity import Cursor, Filter, Limit
 from aimi.core.wire import Page
 
-from . import alerts, runs, subsystems, verification
+from . import alerts, reviews, runs, subsystems, verification
 from .equipment_api import now, routes, transact
 from .work_models import AssignJob, Complete, Correction, Job, JobDetail, JobStatus, Override, Start
 
@@ -304,6 +304,7 @@ def _complete(c, job, ctx, at, body):
             (end, job.component_id, end),
         )
     verification.capture(c, job, ctx, at, uid, body, check)
+    reviews.completion(c, job, ctx, at, uid, body)
     _work_event(
         c,
         job,

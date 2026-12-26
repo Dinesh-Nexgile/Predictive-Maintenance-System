@@ -7,8 +7,10 @@ from uuid import uuid4
 import pytest
 import test_simulator_api as simulator
 from aimi.core import db
-from aimi.pm import capacity, costs, readiness
+from aimi.core.clock import iso
+from aimi.pm import capacity, condition, costs, readiness
 from aimi.pm.fixtures import START
+from aimi.worker.queue import Worker
 from fastapi.testclient import TestClient
 from hypothesis import example, given
 from hypothesis import strategies as st
@@ -128,7 +130,7 @@ INPUT = {
 }
 
 
-def test_observed_vs_projected_coverage_and_costs():
+def test_pm_f09_a1_observed_vs_projected_coverage_and_costs():
     with pytest.raises(ValueError):
         costs.union([(0, 0)])
     job = {
@@ -170,6 +172,10 @@ def test_observed_vs_projected_coverage_and_costs():
         1,
     )
     assert result["planned"]["observed_min"] == 120 and result["difference"]["minutes"] == 360
+    assert result["alternative"]["downtime_min"] == 480
+    assert result["planned"]["basis"] == "recorded"
+    assert result["alternative"]["basis"] == "assumed"
+    assert result["difference"]["basis"] == "estimated"
     assert result["planned"]["total_minor"] == 2000 + 10 + 180 + 60
     assert result["difference"]["amount_minor"] == 8175 - 2250
     assert result["planned"]["shared_stops"] == ["S"]
@@ -194,6 +200,61 @@ def test_observed_vs_projected_coverage_and_costs():
         7,
     )
     assert both["planned"]["downtime_min"] == 180 and both["alternative"]["events"] == 6
+
+
+def test_pm_f09_a2_repricing_a_shared_two_hour_stop_changes_only_costs():
+    jobs = [
+        {
+            "id": key,
+            "asset_id": "A",
+            "start_at": 0,
+            "end_at": 2 * HOUR,
+            "basis": "recorded",
+            "shared_stop_id": "S",
+        }
+        for key in ("first", "second")
+    ]
+    totals = []
+    for rate in (1000, 1200):
+        assumption = dict(INPUT, hourly_downtime_minor=rate)
+        result = costs.compare({"A": (0, 24 * HOUR)}, jobs, [], assumption, 1)
+        assert result["planned"]["shared_stops"] == ["S"]
+        assert result["planned"]["job_ids"] == ["first", "second"]
+        assert result["planned"]["downtime_min"] == result["planned"]["observed_min"] == 120
+        assert result["difference"]["minutes"] == 360
+        totals.append(result["difference"]["amount_minor"])
+    assert totals[1] - totals[0] == 6 * 200
+
+
+def test_pm_f08_a1_readiness_reconciles_with_scoped_asset_search(site):
+    planner = Session(site, "pm_planner")
+    leader = Session(site, "pm_leader")
+    north = "/assets?group=FLEET-NORTH"
+    initial = leader.send(north)
+    assert initial["total"] == 10
+    for asset, status in zip(initial["items"][:2], ("unknown", "known_unavailable"), strict=True):
+        assert asset["availability"] == "known_available"
+        planner.send(
+            f"/assets/{asset['id']}/availability",
+            {"observed_at": iso(START), "status": status},
+        )
+    worker = Worker(planner.path)
+    worker.register("pm.reassess_component", condition.handler(planner.path))
+    assert worker.once() and worker.once()
+    assert simulator.scalar(site, "SELECT count(*) FROM core_task WHERE status!='succeeded'") == 0
+    listing = leader.send(north)
+    group = listing["items"][0]["group"]["id"]
+    summary = leader.send("/readiness?filter_id=" + group)["items"][0]
+    assert summary["percentage"] == 70
+    assert summary["total"] == listing["total"] == 10
+    for key, state, expected in [
+        ("available", "known_available", 7),
+        ("unavailable", "known_unavailable", 2),
+        ("unknown", "unknown", 1),
+    ]:
+        listed = {a["id"] for a in listing["items"] if a["availability"] == state}
+        assert listed == {a["id"] for a in summary["assets"] if a["availability"] == state}
+        assert len(listed) == expected == summary[key]
 
 
 def test_readiness_scope_and_proposals(site):

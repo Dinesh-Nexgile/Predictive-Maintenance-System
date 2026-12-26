@@ -164,7 +164,7 @@ def add(env, jid="other", **options):
     db.write(env[1], lambda c: approved(c, uid, jid, **options))
 
 
-def test_decision_boundaries_and_pure_overlay(planner, env, clocks, next_id):
+def test_pm_f06_a1_decision_boundaries_and_pure_overlay(planner, env, clocks, next_id):
     path = env[1]
     result = success(write(planner, EVALUATE, {}, key="same"))
     assert success(write(planner, EVALUATE, {}, key="same")) == result
@@ -288,7 +288,7 @@ def test_group_commitment_and_daily_minimum_on_overnight_job(planner, env):
     ]
 
 
-def test_timing_exception_forecast_review_and_versioned_reschedule(planner, env):
+def test_pm_f06_a2_forecast_review_and_versioned_reschedule(planner, env):
     path = env[1]
     execute(env, "UPDATE pm_job SET code='JOB-042' WHERE id='j'")
     db.write(path, lambda c: forecast(c, version=2, finish=SECOND + 3 * H))
@@ -328,7 +328,25 @@ def test_timing_exception_forecast_review_and_versioned_reschedule(planner, env)
     assert old["new_start_at"] == new["old_start_at"] == iso(SECOND)
     assert new["new_start_at"] == iso(LAST) and new["reason"] == "Site request"
     assert new["actor_user_id"] == booking["confirmed_by"]
+    with pytest.raises(IntegrityError):
+        execute(env, "UPDATE pm_booking_revision SET reason='rewrite'")
+    assert scalar(path, "SELECT count(*) FROM pm_part_allocation WHERE released_at IS NULL") == 1
+    assert scalar(path, "SELECT count(*) FROM pm_crew_allocation WHERE released_at IS NULL") == 1
+
+
+def test_pm_f15_a2_reviewer_can_trace_reschedule_and_reason(planner, env):
+    execute(env, "UPDATE pm_job SET code='JOB-042' WHERE id='j'")
+    booking = success(write(planner, BOOK, choose(planner), 1))
+    move = f"/bookings/{booking['id']}/reschedule"
+    target = dict(
+        choose(planner, candidate="w3"),
+        reason="Site request",
+        exception_reason="Late finish approved",
+    )
+    updated = success(write(planner, move, target, booking["version"]), 200)
+    new = updated["revisions"][-1]
     reviewer = signed(env, REVIEWER)
+    problem(write(reviewer, move, target, updated["version"]), 403, "PERMISSION_DENIED")
     query = "/history?job=JOB-042&action=booking.reschedule"
     changes = read(reviewer, query)
     assert changes["total"] == 1
@@ -342,13 +360,39 @@ def test_timing_exception_forecast_review_and_versioned_reschedule(planner, env)
     for key in ("start_at", "end_at"):
         assert event["previous"][key] == new["old_" + key] == booking[key]
         assert event["new"][key] == new["new_" + key] == updated[key]
-    with pytest.raises(IntegrityError):
-        execute(env, "UPDATE pm_booking_revision SET reason='rewrite'")
-    assert scalar(path, "SELECT count(*) FROM pm_part_allocation WHERE released_at IS NULL") == 1
-    assert scalar(path, "SELECT count(*) FROM pm_crew_allocation WHERE released_at IS NULL") == 1
 
 
-def test_changed_delivery_review_receipt_and_release(planner, env):
+def test_pm_f08_a2_reschedule_one_of_two_jobs_counts_the_parent_once(planner, env):
+    add(env, "inspection", duration=60, kit=False)
+    reader = signed(env, REVIEWER)
+    group = scalar(env[1], "SELECT asset_group_id FROM pm_asset WHERE id='a'")
+    current = f"/readiness?filter_id={group}"
+    projected = f"/readiness/projection?from=2026-06-04&to=2026-06-05&filter_id={group}"
+    baseline = read(reader, current)["items"][0]
+    assert baseline["available"] == 1
+
+    def counts():
+        days = read(reader, projected)["items"][0]["days"]
+        return [(d["available"], d["outages"]) for d in days]
+
+    assert counts() == [(1, []), (1, [])]
+    success(write(planner, BOOK, choose(planner), 1))
+    second = success(write(planner, "/jobs/inspection/booking", choose(planner, "inspection"), 1))
+    assert counts() == [(0, ["a"]), (1, [])]
+    move = f"/bookings/{second['id']}/reschedule"
+    target = dict(
+        choose(planner, "inspection", "w3"),
+        reason="Separate inspection",
+        exception_reason="Reviewed late start and finish",
+    )
+    success(write(planner, move, target, second["version"]), 200)
+    assert counts() == [(0, ["a"]), (0, ["a"])]
+    after = read(reader, current)["items"][0]
+    for key in ("total", "available", "unavailable", "unknown", "percentage", "sources"):
+        assert after[key] == baseline[key]
+
+
+def test_pm_f12_a1_changed_delivery_review_receipt_and_release(planner, env):
     change(planner, "/resources/stock", dict(STOCK, on_hand=0))
     delivery = success(
         write(planner, "/resources/deliveries", dict(STOCK, quantity=1, expected_date="2026-06-04"))
@@ -386,7 +430,7 @@ def test_changed_delivery_review_receipt_and_release(planner, env):
 @pytest.mark.parametrize(
     ("url", "kit"), [("allocations", True), ("allocations", False), ("booking", True)]
 )
-def test_last_resource_race_no_partial_writes(planner, env, url, kit):
+def test_pm_f12_a1_last_resource_race_no_partial_writes(planner, env, url, kit):
     add(env)
     if not kit:
         execute(env, "UPDATE pm_part_stock SET on_hand=2")

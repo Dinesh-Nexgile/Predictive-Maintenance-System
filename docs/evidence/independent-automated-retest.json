@@ -1,0 +1,94 @@
+{
+  "version": "3.2.0",
+  "mode": "peer automation on the development checkout",
+  "review": "Separate test execution. The automation authored some restore fixes and recovery tests. Independent human retest and release approval remain open.",
+  "human_approval": false,
+  "environment": "Windows 11 AMD64, Python 3.14.11, pytest 9.2.0, SQLite 3.55.0",
+  "inputs": {
+    "base": "b10b25040c859a2bf5545e02d7bbac654968a42c",
+    "fingerprint": "scripts.release.build_id on fixtures/, backend/migrations/, backend/aimi/{core,worker,pm,cli,feed}/ and backend/tests/ except test_ml_offline.py and test_offline_kit.py.",
+    "scoped_sha256": "b66d45db612369dee8f4643ec15bd5cbf2d3269b21fbe7e63367845fd7581da2",
+    "scope_limit": "These files matched candidate 663f93eb9325fd015b82343d066d23196a9a6d07a3d24b1c479db3a171057673. The launch tools, ML sources, unrelated tests, frontend and guides were changing. This was a focused development retest.",
+    "data": "Disposable SQLite files, synthetic V2, V3.1, V3 and June seed 20260601. Private JUnit reports in .artifacts. Commands executed serially from the project root."
+  },
+  "suites": [
+    {
+      "scope": "storage",
+      "checks": "Strict schema, V2 and V3.1 migration, online WAL archive, retention, atomic rollback, cold worker readiness, lease fencing and tampered task input.",
+      "command": ".\\.venv\\Scripts\\python.exe -m pytest -q --tb=short --junitxml=.artifacts/peer-retest-storage-1226.xml backend/tests/test_db.py backend/tests/test_db_maintenance.py backend/tests/test_db_recovery.py backend/tests/test_worker.py backend/tests/test_platform_regressions.py::test_worker_rejects_modified_claim_input backend/tests/test_platform_regressions.py::test_invalid_task_does_not_block_queue",
+      "junit_sha256": "4d2b2e053c74083743c731882f5a876d1202768c6fbb134943eef3bcc5a975d2",
+      "started": "2026-12-26T12:13:03.953098+05:30",
+      "junit_seconds": 34.186,
+      "passed": 46,
+      "failed": [],
+      "skipped": []
+    },
+    {
+      "scope": "recovery",
+      "checks": "Abrupt child exits, ENOSPC, damaged archive, reversed arrival, replaced run, stale grants, staged input, frozen report and renewed consent.",
+      "command": ".\\.venv\\Scripts\\python.exe -m pytest -q --tb=short --junitxml=.artifacts/peer-retest-recovery-1226.xml backend/tests/test_release_recovery.py backend/tests/test_reports.py::test_archive_checks_current_grant_after_integrity_scan backend/tests/test_simulator_api.py::test_atomic_reset_replay_and_recovery backend/tests/test_simulator_api.py::test_roles_control_replay_and_conflicting_writes backend/tests/test_simulator_api.py::test_status_is_private_until_matching_ack",
+      "junit_sha256": "67a2786d7a056e5f409010c595c65763913396c9e44cdf2143d8cd38695466ac",
+      "started": "2026-12-26T12:13:43.668490+05:30",
+      "junit_seconds": 290.041,
+      "passed": 14,
+      "failed": [],
+      "skipped": [],
+      "fixture": "june",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "crash_runs": [
+        {
+          "phase": "before-stage",
+          "run": "b4b7ecf4-36eb-4983-9eb3-0ec25fc28e33",
+          "confirmed_at_exit": 0
+        },
+        {
+          "phase": "before-commit",
+          "run": "b4b7ecf4-36eb-4983-9eb3-0ec25fc28e33",
+          "confirmed_at_exit": 0
+        },
+        {
+          "phase": "lost-ack",
+          "run": "b4b7ecf4-36eb-4983-9eb3-0ec25fc28e33",
+          "confirmed_at_exit": 1
+        }
+      ],
+      "each_restart": "Original UUID, 1 commit, 1 publication, 118 readings and 2 explicit gaps in 120 slots. Integrity ok, zero FK violations, no projection drift."
+    },
+    {
+      "scope": "control",
+      "checks": "Role and version checks, racing controls, interruption, lost responses, actor revocation, changed booking dates, released stock and incomplete verification.",
+      "command": ".\\.venv\\Scripts\\python.exe -m pytest -q --tb=short --junitxml=.artifacts/peer-retest-control-1226.xml backend/tests/test_playback.py backend/tests/test_playback_fences.py",
+      "junit_sha256": "c43bec62ac1af41df130e046762b17b68e4c7454b37fd7b97e5daad01a6e5c46",
+      "started": "2026-12-26T12:18:42.288575+05:30",
+      "junit_seconds": 98.279,
+      "passed": 12,
+      "failed": [],
+      "skipped": []
+    }
+  ],
+  "totals": {
+    "passed": 72,
+    "failed": 0,
+    "skipped": 0
+  },
+  "existing_evidence_review": {
+    "scope": "P0-P11. No new browser, timing, model qualification or full-suite result.",
+    "wave-8.json_manual_examples": {
+      "not run": 26
+    },
+    "wave-4-5-matrix.jsonl": {
+      "passed": 461,
+      "blocked": 119
+    },
+    "playbacks.json": {
+      "formula": {
+        "passed": 8
+      },
+      "model": {
+        "blocked": 8
+      }
+    },
+    "playbacks_pending_independent_review": 16,
+    "unverified": "Physical isolation, target hardware, Firefox ESR, manual workflow checks, trained journey coverage and independent presenter review."
+  }
+}

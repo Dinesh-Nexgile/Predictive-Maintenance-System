@@ -11,8 +11,8 @@ const accounts = new Map(
     .map((row) => row.split('\t') as [string, string]),
 );
 async function login(page: Page, name: string, password = accounts.get(name)!) {
-  await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION')).toBeVisible();
   await page.getByLabel('Username', { exact: true }).fill(name);
+  await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION')).toBeHidden();
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
 }

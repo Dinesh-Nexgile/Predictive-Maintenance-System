@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "site": "DPSU-A",
+  "reporting_group": "FACTORY-aaa24b48",
+  "records": [
+    {
+      "kind": "reading",
+      "external_ref": "DPSU-A-M-01-R1",
+      "asset_tag": "M-01",
+      "component_code": "M01",
+      "channel": "V",
+      "unit": "mm/s",
+      "value": 1.25,
+      "observed_at": "2026-06-01T05:55:00+05:30",
+      "context": {
+        "state": "steady",
+        "load": "low",
+        "environment": "standard"
+      }
+    },
+    {
+      "kind": "reading",
+      "external_ref": "DPSU-A-M-02-R1",
+      "asset_tag": "M-02",
+      "component_code": "M02",
+      "channel": "I",
+      "unit": "A",
+      "value": 10.0,
+      "observed_at": "2026-06-01T05:55:00+05:30",
+      "context": {
+        "state": "steady",
+        "load": "low",
+        "environment": "standard"
+      }
+    }
+  ]
+}

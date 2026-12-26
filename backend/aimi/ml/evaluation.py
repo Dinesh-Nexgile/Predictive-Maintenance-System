@@ -10,17 +10,6 @@ from threadpoolctl import threadpool_limits
 
 from . import calibration, comparison, data, features, metrics, scoring, training
 
-# Offline replay uses one-hour reservations. A left-edge sample is visible at
-# the next checkpoint only after processing its containing interval.
-DELAY = 1
-
-
-def _visible(item, starts):
-    minimum = 0 if not item["role"] else item["onset"]
-    return sorted(
-        {int(t) + DELAY for t in starts if t >= minimum and int(t) + DELAY < item["cutoff"]}
-    )
-
 
 def _warning_events(item, rows, flags):
     usage = rows["usage"]
@@ -28,26 +17,12 @@ def _warning_events(item, rows, flags):
     classifier = scoring.episodes(known, usage, flags["candidate"] == 0)
     forest = scoring.episodes(flags["forest"], usage, ~flags["outlier"])
     unknown = scoring.episodes(flags["novel"], usage, ~flags["outlier"])
-    union = flags["novel"] | known | rows["persistent"]
-    quiet = ~flags["outlier"] & (flags["candidate"] == 0) & ~rows["persistent"]
-    combined = scoring.episodes(union, usage, quiet)
-    # A statistical episode can begin between scheduled model boundaries.
-    # Keep its original time when the same warning persists into an ML boundary.
-    for start in item["episodes"]:
-        j = int(np.searchsorted(usage, start))
-        if j < len(usage) and usage[j] in combined and rows["persistent"][j]:
-            combined.remove(usage[j])
-        if j == 0 or not union[j - 1]:
-            combined.append(start)
     return {
-        key: _visible(item, times)
-        for key, times in (
-            ("model", combined),
-            ("formula", item["episodes"]),
-            ("forest", forest),
-            ("classifier", classifier),
-            ("unknown", unknown),
-        )
+        "model": scoring.combined_warnings(item, rows, flags),
+        "formula": scoring.visible(item, item["episodes"]),
+        "forest": scoring.visible(item, forest),
+        "classifier": scoring.visible(item, classifier),
+        "unknown": scoring.visible(item, unknown),
     }
 
 
@@ -226,7 +201,7 @@ def _evaluate(root, dataset, models, metadata):
         "candidate_digest": candidate,
         "data_sha256": dataset["data_sha256"],
         "calibration_digest": data.digest(metadata["calibration"]),
-        "processing_hours": DELAY,
+        "processing_hours": scoring.DELAY,
     }
     if lock.exists():
         if json.loads(lock.read_text("utf8")) != seal:

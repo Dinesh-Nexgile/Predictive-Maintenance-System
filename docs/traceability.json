@@ -1063,6 +1063,7 @@
     "/pm/jobs/:jid": "pm/routes.ts",
     "/pm/models": "pm/routes.ts",
     "/pm/planning-inputs": "pm/routes.ts",
+    "/pm/playback": "pm/routes.ts",
     "/pm/readiness": "pm/routes.ts",
     "/pm/recurring": "pm/routes.ts",
     "/pm/recurring/:id": "pm/routes.ts",

@@ -25,6 +25,36 @@ def recorder(c, data, result):
     )
 
 
+def test_worker_ready_includes_cold_formula_dependencies(fresh_db):
+    # A real new interpreter has no imports cached from other tests.
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import sys
+from pathlib import Path
+from aimi.worker import __main__ as service
+
+home = Path(sys.argv[1])
+stop = home / 'finish.stop'
+def first_claim(worker):
+    stop.touch()
+    assert (home / 'worker.pulse').is_file()
+    assert 'scipy.stats' in sys.modules
+    return True
+
+service.Worker.once = first_claim
+service.run(home, stop)
+assert stop.exists()
+""",
+            str(fresh_db.parent),
+        ],
+        check=True,
+        timeout=60,
+    )
+
+
 def test_expired_lease_and_crash(fresh_db):
     p = fresh_db
 

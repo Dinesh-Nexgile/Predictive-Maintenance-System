@@ -126,6 +126,42 @@ export class ShellComponent {
       icon: 'M3 10a9 9 0 1 1 1 7M3 5v5h5M12 7v5l3 2',
     },
     {
+      path: '/pm/what-if',
+      label: 'What-if planning',
+      permission: 'pm.plan.edit',
+      icon: 'M4 5h4v4H4zM8 7h5m0 0v11h4M13 7h4m1-2h3v4h-3zm0 11h3v4h-3z',
+    },
+    {
+      path: '/pm/resources',
+      label: 'Resources',
+      permission: 'pm.asset.read',
+      icon: 'M3 3h18v18H3zM3 10h18M10 10v11M7 6h3',
+    },
+    {
+      path: '/pm/recurring',
+      label: 'Recurring issues',
+      permission: 'pm.asset.read',
+      icon: 'M5 6a9 9 0 0 1 16 5M3 13a9 9 0 0 0 16 5M5 2v5h5m9 15v-5h-5',
+    },
+    {
+      path: '/pm/forecast-review',
+      label: 'Forecast review',
+      permission: 'pm.asset.read',
+      icon: 'M3 4v16h18M6 13l5-6 4 4 6-7M13 16l2 2 6-6',
+    },
+    {
+      path: '/pm/continuity',
+      label: 'Continuity',
+      permission: 'pm.asset.read',
+      icon: 'M3 12h4l3-8 4 16 3-8h4',
+    },
+    {
+      path: '/pm/playback',
+      label: 'Playback',
+      permission: 'pm.feed.control',
+      icon: 'M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M10 8l6 4-6 4z',
+    },
+    {
       path: '/pm/models',
       label: 'Models',
       permission: 'pm.model.read',

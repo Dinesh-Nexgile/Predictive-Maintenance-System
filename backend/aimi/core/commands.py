@@ -98,7 +98,14 @@ def execute(
                 return committed
     if current and current.version != expected_version:
         raise Problem(409, "VERSION_CONFLICT", current_version=current.version)
+    # In-process supervised clients can fence a dispatch and atomically checkpoint
+    # the result. This hook cannot grant permissions or bypass normal validation.
+    state = getattr(getattr(request, "scope", {}).get("app"), "state", None)
+    guard = getattr(state, "command_guard", None) if is_pm else None
+    committed = guard(conn, request, user_id, key) if guard else None
     result = action()
+    if committed:
+        committed(result)
     request.state.command_status = status
     if key:
         conn.exec_driver_sql(

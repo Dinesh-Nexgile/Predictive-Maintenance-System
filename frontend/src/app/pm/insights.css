@@ -1,0 +1,101 @@
+:host {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+header,
+.toolbar,
+.metrics {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+}
+header {
+  justify-content: space-between;
+}
+.toolbar {
+  align-items: end;
+}
+/* Keep foreground contrast stable when a refresh disables the toolbar. */
+.toolbar button:disabled {
+  opacity: 1;
+  background: #e6eff3;
+  color: var(--slate);
+  border-color: #bdcbd3;
+}
+.fields,
+.stack {
+  display: grid;
+  gap: 1rem;
+}
+.fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-items: end;
+}
+label {
+  display: grid;
+  gap: 0.375rem;
+  min-width: 0;
+}
+input,
+select,
+textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+textarea {
+  min-height: 5rem;
+}
+.panel,
+details {
+  margin-block: 1rem;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.5rem 0;
+}
+.metrics {
+  margin: 1rem 0;
+  gap: 1rem 2rem;
+}
+.metrics strong {
+  font-size: 1.55rem;
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+article {
+  border-inline-start: 3px solid #388584;
+  padding-inline-start: 1rem;
+  margin: 1.25rem 0;
+}
+article > h3 {
+  margin-bottom: 0.25rem;
+}
+dialog {
+  width: min(32rem, 90vw);
+  max-height: 88vh;
+  border: 1px solid #849aab;
+  border-radius: 0.6rem;
+  color: inherit;
+  padding: 1.5rem;
+  overflow: auto;
+}
+dialog::backdrop {
+  background: #142a4066;
+}
+[role="alert"] {
+  color: #9b3029;
+  font-weight: 600;
+}
+time,
+code {
+  font-variant-numeric: tabular-nums;
+}
+code {
+  word-break: break-all;
+}
+li + li {
+  margin-top: 0.5rem;
+}

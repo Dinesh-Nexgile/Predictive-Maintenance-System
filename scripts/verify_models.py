@@ -114,6 +114,7 @@ def replay(parent, models, meta):
 
 
 def check(home, seed, replay_seed):
+    home = home.absolute()
     path = home / "aimi.db"
     if not path.is_file():
         raise ValueError("initialize the catalogue and register a candidate first")

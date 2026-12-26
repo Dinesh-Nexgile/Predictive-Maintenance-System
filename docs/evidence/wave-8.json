@@ -1,0 +1,507 @@
+{
+  "version": "3.2.0",
+  "date": "2026-12-26",
+  "classification": "hold",
+  "mode": "development",
+  "reviewer": "automated",
+  "independent_retest": "pending",
+  "scope": "Local development runs on the working tree. Overlapping suites are not additive. See release.md for exclusions and the dated decision.",
+  "suites": {
+    "w678-backend": {
+      "sha256": "7df264e061008e3d843e6a70e4dca93e1c1d70659cf2736fd475d928230900e0",
+      "results": {
+        "passed": 407,
+        "failed": 1
+      },
+      "cases_per_file": {
+        "backend.tests.test_alerts": 11,
+        "backend.tests.test_architecture": 6,
+        "backend.tests.test_assets": 10,
+        "backend.tests.test_benchmark": 5,
+        "backend.tests.test_catalogue": 13,
+        "backend.tests.test_condition": 4,
+        "backend.tests.test_contract": 10,
+        "backend.tests.test_cost_inputs": 9,
+        "backend.tests.test_db": 12,
+        "backend.tests.test_db_maintenance": 9,
+        "backend.tests.test_db_recovery": 13,
+        "backend.tests.test_demand": 7,
+        "backend.tests.test_demo": 3,
+        "backend.tests.test_feed_transport": 2,
+        "backend.tests.test_fixtures": 7,
+        "backend.tests.test_forecast_pipeline": 9,
+        "backend.tests.test_forecasting": 10,
+        "backend.tests.test_identity": 25,
+        "backend.tests.test_insights": 13,
+        "backend.tests.test_jobs": 13,
+        "backend.tests.test_matrix": 10,
+        "backend.tests.test_ml_features": 11,
+        "backend.tests.test_ml_offline": 12,
+        "backend.tests.test_model_serving": 13,
+        "backend.tests.test_operations": 9,
+        "backend.tests.test_options": 4,
+        "backend.tests.test_options_june": 1,
+        "backend.tests.test_platform_regressions": 21,
+        "backend.tests.test_playback": 7,
+        "backend.tests.test_playback_fences": 5,
+        "backend.tests.test_quality": 14,
+        "backend.tests.test_release_recovery": 9,
+        "backend.tests.test_report_sources": 8,
+        "backend.tests.test_reports": 7,
+        "backend.tests.test_route_matrix": 8,
+        "backend.tests.test_scheduling": 21,
+        "backend.tests.test_simulation": 29,
+        "backend.tests.test_simulator_api": 21,
+        "backend.tests.test_worker": 7
+      }
+    },
+    "w678-launch": {
+      "sha256": "6effd10b1e067a8aeb99c8daa9be54a4c205947c5ef9e0bc921c6f5e947f7d7e",
+      "results": {
+        "passed": 3
+      },
+      "cases_per_file": {
+        "backend.tests.test_demo": 3
+      }
+    },
+    "w678b-backend": {
+      "sha256": "9da5a1aa2ef836fdb52adb541e96caaab1a0fc1eef5408f98f090b5d62380916",
+      "results": {
+        "passed": 427
+      },
+      "cases_per_file": {
+        "backend.tests.test_alerts": 11,
+        "backend.tests.test_architecture": 6,
+        "backend.tests.test_assets": 10,
+        "backend.tests.test_benchmark": 6,
+        "backend.tests.test_catalogue": 13,
+        "backend.tests.test_condition": 4,
+        "backend.tests.test_contract": 10,
+        "backend.tests.test_cost_inputs": 9,
+        "backend.tests.test_db": 12,
+        "backend.tests.test_db_maintenance": 10,
+        "backend.tests.test_db_recovery": 13,
+        "backend.tests.test_demand": 7,
+        "backend.tests.test_demo": 3,
+        "backend.tests.test_feed_transport": 2,
+        "backend.tests.test_fixtures": 7,
+        "backend.tests.test_forecast_pipeline": 9,
+        "backend.tests.test_forecasting": 10,
+        "backend.tests.test_identity": 25,
+        "backend.tests.test_insights": 13,
+        "backend.tests.test_jobs": 13,
+        "backend.tests.test_matrix": 10,
+        "backend.tests.test_ml_features": 11,
+        "backend.tests.test_ml_offline": 12,
+        "backend.tests.test_model_serving": 13,
+        "backend.tests.test_operations": 9,
+        "backend.tests.test_options": 4,
+        "backend.tests.test_options_june": 1,
+        "backend.tests.test_platform_regressions": 21,
+        "backend.tests.test_playback": 7,
+        "backend.tests.test_playback_fences": 5,
+        "backend.tests.test_quality": 14,
+        "backend.tests.test_release": 15,
+        "backend.tests.test_release_recovery": 10,
+        "backend.tests.test_report_sources": 8,
+        "backend.tests.test_reports": 7,
+        "backend.tests.test_route_matrix": 8,
+        "backend.tests.test_scheduling": 21,
+        "backend.tests.test_simulation": 29,
+        "backend.tests.test_simulator_api": 21,
+        "backend.tests.test_worker": 8
+      }
+    },
+    "w678-angular": {
+      "sha256": "c1d261b42e532036ef93b215791c45b675bd177eec2090c9cbeb85b1a10d6f31",
+      "results": {
+        "passed": 76
+      }
+    },
+    "w678-browser": {
+      "sha256": "0f0a3e90b77b55b9d187901d89f8b9bda7dfc78f12a0a8a38d817f3ced44fb5c",
+      "results": {
+        "passed": 120
+      },
+      "cases_per_file": {
+        "access.spec.ts": 9,
+        "analysis.spec.ts": 9,
+        "defensive.spec.ts": 12,
+        "equipment.spec.ts": 18,
+        "insights.spec.ts": 15,
+        "maintenance.spec.ts": 6,
+        "operations.spec.ts": 9,
+        "options.spec.ts": 9,
+        "playback.spec.ts": 6,
+        "reports.spec.ts": 12,
+        "transactions.spec.ts": 3,
+        "workspace.spec.ts": 12
+      }
+    },
+    "w678-screens": {
+      "sha256": "9b288ec234cc54a91d74257f78800679c04274733e64bc818ea88c68e26e8c38",
+      "results": {
+        "passed": 7
+      },
+      "cases_per_file": {
+        "round.spec.ts": 7
+      }
+    },
+    "w678-screens-rest": {
+      "sha256": "25037801742f8251e6b200784af15ae0c0d82695ad86454fd1bf0a5f3e59ed42",
+      "results": {
+        "passed": 14
+      },
+      "cases_per_file": {
+        "round.spec.ts": 14
+      }
+    },
+    "w678d-browser": {
+      "sha256": "26dadff91fea6f79d2f5ef3c14c02a51ac89aa2a2410b71ff93502a92f23ed83",
+      "results": {
+        "passed": 141
+      },
+      "cases_per_file": {
+        "access.spec.ts": 9,
+        "analysis.spec.ts": 9,
+        "defensive.spec.ts": 12,
+        "equipment.spec.ts": 18,
+        "insights.spec.ts": 15,
+        "maintenance.spec.ts": 6,
+        "operations.spec.ts": 9,
+        "options.spec.ts": 9,
+        "playback.spec.ts": 6,
+        "reports.spec.ts": 12,
+        "round.spec.ts": 21,
+        "transactions.spec.ts": 3,
+        "workspace.spec.ts": 12
+      }
+    },
+    "w678d-timed-quick": {
+      "sha256": "7b6edc0e98db4893e8d88f3adcf37ad7452939b514a926e9c6bab30c1f56bed3",
+      "results": {
+        "passed": 2
+      },
+      "cases_per_file": {
+        "playback.spec.ts": 2
+      }
+    },
+    "w678d-timed-standard": {
+      "sha256": "62c17b99888e34752fda16f83aa71f663adceb94c93fcf0d0cba4d5b667dc69c",
+      "results": {
+        "passed": 2
+      },
+      "cases_per_file": {
+        "playback.spec.ts": 2
+      }
+    },
+    "w678d-timed-technical": {
+      "sha256": "6b8a82f460d6c7889d2da043c44a1bfadc032836043e02577d5e505ecc175777",
+      "results": {
+        "passed": 2
+      },
+      "cases_per_file": {
+        "playback.spec.ts": 2
+      }
+    }
+  },
+  "criteria": {
+    "PM-F01.A1": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f01_a1_history_sparse_dense_peak_events_and_cutoff": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F01.A2": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f01_a2": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F02.A1": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f02_a1_steady_persistence_and_exact_boundary": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F02.A2": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f02_a2_immutable_episode_origin_and_history": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F03.A1": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f03_a1_interpolated_calendar_and_deadlines": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F03.A2": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f03_a2_revisions_usage_changes_coverage_and_epoch_reset": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        },
+        "test_pm_f03_a2_mid_shift_and_missing_plans": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F04.A1": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f04_a1_measured_hypothesis_links_real_observations": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F04.A2": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f04_a2_decision_snapshot_and_version_comparison": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F05.A1": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f05_a1_margin_and_ownership_ranking": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F05.A2": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f05_a2_planned_deterioration_closure_recurrence": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F06.A1": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f06_a1_decision_boundaries_and_pure_overlay": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F06.A2": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f06_a2_forecast_review_and_versioned_reschedule": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F07.A1": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f07_a1_assignment_effective_interval_replay_and_costs": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F07.A2": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f07_a2_inspection_keeps_epoch_and_routes_first_abnormal_sample_to_follow_up": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F08.A1": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f08_a1_readiness_reconciles_with_scoped_asset_search": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F08.A2": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f08_a2_reschedule_one_of_two_jobs_counts_the_parent_once": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F09.A1": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f09_a1_observed_vs_projected_coverage_and_costs": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F09.A2": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f09_a2_repricing_a_shared_two_hour_stop_changes_only_costs": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F10.A1": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f10_a1_june_planning_snapshot": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F11.A1": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f11_a1_comparison_five_distinct_observations_per_parent_and_snapshot": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F12.A1": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f12_a1_changed_delivery_review_receipt_and_release": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        },
+        "test_pm_f12_a1_last_resource_race_no_partial_writes": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F13.A1": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f13_a1_review_confirmed_warning_unverified_lifetime": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F13.A2": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f13_a2_missed_and_no_eligible_cases": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F14.A1": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f14_a1_late_site_warning_stale_reverse_order_and_finding": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        },
+        "test_pm_f14_a1_delayed_conflicting_evidence_retains_approval_and_schedule": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F15.A1": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f15_a1_assignment_and_finding_replay": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    },
+    "PM-F15.A2": {
+      "manual": "not run",
+      "automated": {
+        "test_pm_f15_a2_reviewer_can_trace_reschedule_and_reason": {
+          "result": "passed",
+          "suite": "w678b-backend"
+        }
+      }
+    }
+  },
+  "backend_build": "663f93eb9325fd015b82343d066d23196a9a6d07a3d24b1c479db3a171057673",
+  "coverage": {
+    "sha256": "65bcc0feb9326764205052fba04a9f2d6636096999489b1623bd6b569ca78e64",
+    "branches": {
+      "pm/assessment": {
+        "hit": 20,
+        "total": 20
+      },
+      "pm/detection": {
+        "hit": 18,
+        "total": 18
+      },
+      "pm/forecasting": {
+        "hit": 36,
+        "total": 36
+      },
+      "pm/calendar": {
+        "hit": 34,
+        "total": 34
+      },
+      "pm/scheduling": {
+        "hit": 46,
+        "total": 48
+      },
+      "pm/readiness": {
+        "hit": 22,
+        "total": 22
+      },
+      "pm/costs": {
+        "hit": 40,
+        "total": 40
+      },
+      "ml/inputs": {
+        "hit": 16,
+        "total": 16
+      },
+      "ml/features": {
+        "hit": 48,
+        "total": 48
+      },
+      "ml/explanations": {
+        "hit": 10,
+        "total": 10
+      },
+      "ml/hybrid": {
+        "hit": 12,
+        "total": 12
+      }
+    },
+    "gaps": []
+  }
+}

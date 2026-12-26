@@ -47,6 +47,17 @@ def test_preassigned_8800_parent_plan():
             group = [p for p in parents if p["split"] == split and p["profile"] == code]
             assert len(group) == n
             if split == "stress":
+                for days in data.DAYS:
+                    assert [p["perturbation"] for p in group if p["days"] == days] == [
+                        "joint",
+                        "control",
+                        "both",
+                        "bias",
+                        "joint",
+                        "control",
+                        "noise",
+                        "fast",
+                    ]
                 continue
             assert Counter(i["role"] for i in group) == {
                 0: n * 4 // 10,
@@ -56,6 +67,22 @@ def test_preassigned_8800_parent_plan():
             for days in data.DAYS:
                 at = [p for p in group if p["days"] == days]
                 assert len(at) == n // 5 and {i["role"] for i in at} == {0, 1, 2}
+                assert {
+                    p["role"] for p in at if not p["short"] and p["perturbation"] == "none"
+                } == {0, 1, 2}
+            for role in (0, 1, 2):
+                stratum = [p for p in group if p["role"] == role]
+                per_event = round(len(stratum) / 12)
+                assert Counter(p["perturbation"] for p in stratum) == {
+                    "none": len(stratum) - 3 * per_event,
+                    "spike": per_event,
+                    "gap": per_event,
+                    "drift": per_event,
+                }
+                for event in ("spike", "gap", "drift"):
+                    by_day = Counter(p["days"] for p in stratum if p["perturbation"] == event)
+                    counts = [by_day[d] for d in data.DAYS]
+                    assert max(counts) - min(counts) <= 1
     with pytest.raises(ValueError):
         list(data.plan(20260601))
 
@@ -158,6 +185,88 @@ def test_fit_masks_and_censored_parent():
     assert h["censored"] and h["crossing"] is None
     rows, n = data.checkpoints(item, h)
     assert len(rows) <= data.CAP and n > data.CAP and np.isnan(rows["target"]).all()
+
+
+def test_validation_uses_visible_episode_starts_and_paired_lead():
+    # The classifier confirms at 88 and remains active at 96.
+    parents = [
+        {"role": 0, "onset": 0, "cutoff": 89, "episodes": [75]},
+        {"role": 1, "onset": 90, "cutoff": 120, "episodes": [91]},  # pre-onset
+        {"role": 1, "onset": 72, "cutoff": 89, "episodes": []},  # visible too late
+        {"role": 1, "onset": 88, "cutoff": 120, "episodes": [91]},  # paired
+        {"role": 1, "onset": 80, "cutoff": 101, "episodes": []},  # unmatched
+        {"role": 1, "onset": 80, "cutoff": 105, "episodes": [90]},  # censored
+        {"role": 2, "onset": 80, "cutoff": 110, "episodes": [95]},  # wrong class
+    ]
+    total = 0
+    for i, item in enumerate(parents):
+        count = 3 if item["cutoff"] == 89 else 4
+        item.update(offset=total, count=count, crossing=None if i in (0, 5) else item["cutoff"])
+        total += count
+    rows = np.zeros(total, dtype=data.DTYPE)
+    for item in parents:
+        rows["usage"][scoring.section(item)] = 72 + np.arange(item["count"]) * 8
+    rows["x"][:, 1] = 0.4
+    outputs = {"scores": np.tile([0.05, 0.9, 0.05], (total, 1)), "novelty": np.zeros(total)}
+    policy = {
+        "minimum": [-1] * 42,
+        "maximum": [1] * 42,
+        "known_cutoff": 0.55,
+        "novelty_cutoff": 0.8,
+        "joint_low": [-1] * 3,
+        "joint_high": [1] * 3,
+    }
+    scores = training._validation_scores([(parents, rows, outputs)], policy)
+    assert scores == {
+        "tp": 3,
+        "fn": 3,
+        "recall": 0.5,
+        "episodes": 1,
+        "healthy_hours": 89,
+        "false_per_1000h": 1000 / 89,
+        "paired_lead": 1,
+        "median_lead": 31,
+        "formula_median_lead": 28,
+    }
+    flags = scoring.sequences(parents, rows, outputs, policy)
+    observed = [
+        evaluation._warning_events(
+            item, rows[scoring.section(item)], scoring.cut(flags, scoring.section(item))
+        )
+        for item in parents
+    ]
+    assert observed[0]["model"] == [76]
+    assert [w["classifier"] for w in observed[:4]] == [[], [], [], [89]]
+    assert observed[3]["formula"] == [92]
+
+
+def test_legacy_cohort_is_readable_but_cannot_be_overwritten(tmp_path):
+    parents = list(data.plan(sample=True))
+    for item in parents:
+        item["trajectory"] = data.digest(item)
+    legacy = {
+        "version": data.LEGACY_CACHE_VERSION,
+        "catalogue": data.REFERENCE_DIGEST,
+        "schema": features.SCHEMA,
+        "sample": True,
+        "seed": data.DEFAULT_SEED,
+        "parents": parents,
+    }
+    legacy["data_sha256"] = data.digest(legacy)
+    manifest = tmp_path / "dataset.json"
+    manifest.write_text(data.canonical(legacy), "utf8")
+    original = manifest.read_bytes()
+    assert data.read(tmp_path) == data.generate(tmp_path, sample=True) == legacy
+    with pytest.raises(ValueError, match="legacy cohorts"):
+        training.train(tmp_path)
+    assert manifest.read_bytes() == original
+    assert not (tmp_path / "candidate.json").exists()
+    orphan = tmp_path / "incomplete"
+    orphan.mkdir()
+    (orphan / "report.json").write_text("{}", "utf8")
+    with pytest.raises(ValueError, match="no dataset manifest"):
+        data.generate(orphan, sample=True)
+    assert not (orphan / "dataset.json").exists()
 
 
 def test_conformal_binding_first_checkpoint_and_invalid_cases():

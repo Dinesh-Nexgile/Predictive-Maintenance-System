@@ -1,6 +1,6 @@
 import { Component, computed, DestroyRef, inject, Injectable, input, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ApiClient, HealthStore, Problem, ProblemHandler } from '../core/api';
 import { SessionStore, Types } from '../core/session';
@@ -243,7 +243,7 @@ export class AdminResetComponent {
 
 @Component({
   selector: 'app-feed-control',
-  imports: [SiteDatePipe, ClockComponent, FeedFeedbackComponent, ResetActionComponent],
+  imports: [SiteDatePipe, ClockComponent, FeedFeedbackComponent, ResetActionComponent, RouterLink],
   styles: [
     `
       .feed-status {
@@ -315,6 +315,7 @@ export class AdminResetComponent {
           </button>
         </div>
         <ng-content select="[storySteps]" />
+        <a routerLink="/pm/playback">Supervised playback</a>
       }
       @if (feed.reset() && feed.control()) {
         <details>

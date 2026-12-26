@@ -205,6 +205,8 @@ def fingerprint(home, bundle):
 @lru_cache(maxsize=4)
 def pinned(home, bundle, pin, sha, report_sha, stamp):
     """Verify the independent database pins before any deserialization."""
+    from .qualification import approvals
+
     root = folder(home, bundle)
     manifest = _manifest(root, "manifest.json", pin)
     report = _file(root, "report.json").read_bytes()
@@ -217,9 +219,9 @@ def pinned(home, bundle, pin, sha, report_sha, stamp):
     metadata = manifest["metadata"]
     _schema(metadata, calibrated=True)
     report = json.loads(report)
-    if report["candidate_digest"] != bundle or not report["shared"]["passed"]:
+    if not any(approvals(metadata, report).values()):
         raise ValueError("wrong or blocked candidate")
-    return manifest, report["profiles"]
+    return manifest, report
 
 
 @lru_cache(maxsize=1)
@@ -235,13 +237,18 @@ def _validate_version(home, version):
         raise ValueError("unapproved version")
     stamp = fingerprint(home, bundle)
     pins = home, bundle, info["manifest_sha256"], version.file_sha256, info["report_sha256"], stamp
-    manifest, outcomes = pinned(*pins)
+    manifest, report = pinned(*pins)
     meta = manifest["metadata"]
-    result = outcomes[info["code"]]
+    result = report["profiles"][info["code"]]
+    outcome = {k: v for k, v in result.items() if k not in ("model", "formula")}
     if (
         not result["targets_met"]
         or result["status"] != "Qualified"
         or result["reasons"]
+        or canonical(info.get("shared")) != canonical(report["shared"])
+        or canonical(info.get("outcome")) != canonical(outcome)
+        or version.model_accuracy_json != canonical(result["model"])
+        or version.formula_accuracy_json != canonical(result["formula"])
         or version.input_version != meta["schema"]["version"]
         or version.data_sha256 != meta["data_sha256"]
         or info["revision"] != meta["revisions"][info["code"]]
@@ -251,6 +258,8 @@ def _validate_version(home, version):
             for key in (
                 "schema",
                 "versions",
+                "seed",
+                "training",
                 "classes",
                 "checksums",
                 "policy",

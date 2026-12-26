@@ -1,3 +1,4 @@
+import { ReportActionComponent } from './reports';
 import { Component, inject } from "@angular/core";
 import { ReactiveFormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
@@ -36,6 +37,7 @@ export function fields(entry: Entry) {
   selector: "app-decisions-page",
   providers: live,
   imports: [
+    ReportActionComponent,
     ReactiveFormsModule,
     RouterLink,
     DataTableComponent,
@@ -89,13 +91,7 @@ export function fields(entry: Entry) {
         @if (page.next_cursor) {
           <button (click)="apply(page.next_cursor)">Older entries</button>
         }
-        <button
-          type="button"
-          disabled
-          title="Reporting is scheduled for a later wave"
-        >
-          Scoped export pending
-        </button>
+        <app-report-action hostPage="history" />
       </div>
       <ol aria-label="Maintenance decisions">
         @for (entry of page.items; track entry.seq) {

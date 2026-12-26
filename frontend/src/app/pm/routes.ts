@@ -13,6 +13,13 @@ const pages: Record<string, Route['loadComponent']> = {
   costs: () => import('./costs').then((m) => m.CostsPageComponent),
   decisions: () => import('./decisions').then((m) => m.DecisionsPageComponent),
   history: () => import('./decisions').then((m) => m.DecisionsPageComponent),
+  'what-if': () => import('./whatif').then((m) => m.WhatIfPageComponent),
+  'resources': () => import('./demand').then((m) => m.ResourcesPageComponent),
+  'recurring': () => import('./recurring').then((m) => m.RecurringPageComponent),
+  'recurring/:id': () => import('./recurring').then((m) => m.RecurringPageComponent),
+  'forecast-review': () => import('./reviews').then((m) => m.ReviewsPageComponent),
+  'continuity': () => import('./continuity').then((m) => m.ContinuityPageComponent),
+  'playback': () => import('./playback').then((m) => m.PlaybackPageComponent),
   models: () => import('./models').then((m) => m.ModelPageComponent),
 };
 export const pmRoutes: Routes = [
@@ -33,6 +40,7 @@ export const pmRoutes: Routes = [
   ['resources', 'Resources'],
   ['forecast-review', 'Forecast review'],
   ['continuity', 'Continuity'],
+  ['playback', 'Playback', 'pm.feed.control'],
   ['models', 'Models', 'pm.model.read'],
   ['history', 'Decision history', 'pm.history.read'],
 ].map(([path, title, permission = 'pm.asset.read']) => ({

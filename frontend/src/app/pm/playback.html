@@ -1,0 +1,243 @@
+<div class="line">
+  <h1>Supervised playback</h1>
+  <button
+    type="button"
+    (click)="refresh()"
+    [disabled]="state.loading() || busy()"
+  >
+    Refresh status
+  </button>
+</div>
+<app-load-state [state]="state" />
+<app-problem [problem]="feed.problem()" />
+<app-problem [problem]="failure()" />
+@if (data(); as run) {
+<section class="panel brief">
+  <div class="line">
+    <h2>
+      {{ run.journey ?? 'No journey' }} · {{ run.fixture }} · {{ run.target ??
+      'No target' }}
+    </h2>
+    <app-clock [clock]="run.clock" />
+  </div>
+  <ol class="progress" aria-label="Playback progress">
+    @for (step of phases; track step) {
+    <li [attr.aria-current]="step === run.phase ? 'step' : null">{{ step }}</li>
+    }
+  </ol>
+  <p role="status">
+    <strong>{{ run.state }} · {{ run.phase }}</strong> — {{ run.message }}
+  </p>
+  <p>
+    Processed interval {{ run.processed_seq }} · Active {{
+    seconds(run.elapsed_ms) }} s · Held {{ seconds(run.held_ms) }} s
+  </p>
+  @if (run.state !== 'ready' && run.state !== 'unavailable') {
+  <p>
+    {{ run.mode }} · {{ run.speed }}× @if (run.target_seconds) { · Target {{
+    run.target_seconds }} s }
+  </p>
+  } @if (run.state === 'unavailable') { @if (feed.reset()) {
+  <app-reset-action /> } } @else {
+  <details [open]="run.state === 'ready'">
+    <summary>Run, signed script and named actors</summary>
+    <p>Run · <code>{{ run.run_id }}</code> · Version {{ run.version }}</p>
+    @if (run.fixture_digest) {
+    <p>Fixture SHA-256 · <code>{{ run.fixture_digest }}</code></p>
+    }
+    @if (run.profile_revision != null) {
+    <p>Profile revision · {{ run.profile_revision }}</p>
+    }
+    <p>Script SHA-256 · <code>{{ run.script_digest }}</code></p>
+    <p>Planner · pm_planner · <code>{{ run.planner_id }}</code></p>
+    <p>Technician · pm_technician · <code>{{ run.technician_id }}</code></p>
+  </details>
+  }
+</section>
+@if (feed.control()) { @if (run.state === 'ready' || run.state === 'paused') {
+<form
+  class="panel prompt"
+  (ngSubmit)="send(run.state === 'ready' ? 'start' : 'resume')"
+>
+  @if (run.state === 'ready') { @if (run.journey === 'J1' && !run.replay_requested) {
+  <label
+    >Presentation
+    <select [formControl]="mode">
+      <option value="quick">Quick · 4× · 180 s · Action summaries</option>
+      <option value="standard">Standard · 2× · 300 s · Compare windows</option>
+      <option value="technical">
+        Technical · 1× · 900 s · Checks and history
+      </option>
+    </select>
+  </label>
+  } @else {
+  <strong>{{ run.mode }} · {{ run.speed }}× · Elapsed time recorded for {{ run.journey }}</strong>
+  } }
+  <label
+    >Technician password
+    <input
+      [formControl]="password"
+      type="password"
+      autocomplete="off"
+      maxlength="256"
+      required
+    />
+    @if (password.touched && password.invalid) {
+    <span role="alert">Sign in the named technician.</span> }
+  </label>
+  <label>
+    <input type="checkbox" [formControl]="consent" />
+    I authorize this script and both named synthetic actors for this run,
+    including approval, booking, service, closure and the scoped report. @if
+    (consent.touched && consent.invalid) {
+    <span role="alert">Consent is required to continue.</span> }
+  </label>
+  <div class="actions">
+    <button type="submit" class="primary" [disabled]="busy() || !ready()">
+      {{ run.state === 'ready' ? 'Start playback' : 'Resume playback' }}
+    </button>
+  </div>
+</form>
+} @if (run.state === 'running' || run.state === 'paused') {
+<div class="actions">
+  @if (run.state === 'running') {
+  <button type="button" [disabled]="busy() || !ready()" (click)="send('pause')">
+    Pause playback
+  </button>
+  }
+  <button type="button" [disabled]="busy() || !ready()" (click)="send('stop')">
+    Stop playback
+  </button>
+</div>
+} } @if (run.state !== 'unavailable') {
+<div class="inspect">
+  <section class="panel">
+    <h2>Evidence</h2>
+    <p>First warning · {{ run.first_warning | siteDate }}</p>
+    <p>
+      {{ run.first_warning ? 'First detector' : 'Current method' }} ·
+      {{ run.method ?? 'Awaiting evidence' }}
+    </p>
+    @if (run.detectors?.length) {
+    <p>Evidence at approval · {{ run.detectors?.join(', ') }}</p>
+    }
+    <p>
+      <app-basis-label basis="projected">
+        Selected forecast · {{ run.forecast_method ?? 'Awaiting evidence' }}
+      </app-basis-label>
+    </p>
+    @if (run.fallback || run.mode === 'technical') {
+    <p>Fallback · {{ run.fallback ?? 'None recorded' }}</p>
+    }
+    @if (run.alert_id) {
+    <a [routerLink]="['/pm/alerts', run.alert_id]"
+      >Review alert and inspection options</a
+    >
+    }
+    <p>
+      <app-basis-label basis="projected"
+        >Act by {{ run.deadline ?? 'Unknown' }}</app-basis-label
+      >
+    </p>
+    @if (run.mode !== 'quick') {
+    <app-basis-label basis="projected">
+      <ul class="proof">
+        @for (point of run.forecasts; track $index) {
+        <li>{{ point }}</li>
+        }
+      </ul>
+    </app-basis-label>
+    }
+  </section>
+  <section class="panel">
+    <h2>Service window</h2>
+    <p>{{ run.window_start | siteDate }} — {{ run.window_end | siteDate }}</p>
+    @if (run.job_id) {
+    <a [routerLink]="['/pm/jobs', run.job_id]">Open assigned work</a> } @if
+    (run.mode !== 'quick' && run.windows.length) {
+    <details>
+      <summary>Compare candidate windows · UTC</summary>
+      <ul class="proof">
+        @for (window of run.windows; track $index) {
+        <li>{{ window }}</li>
+        }
+      </ul>
+    </details>
+    } @if (run.mode === 'technical' && run.checks.length) {
+    <h3>Constraint checks</h3>
+    <ul class="proof">
+      @for (check of run.checks; track check) {
+      <li>{{ check }}</li>
+      }
+    </ul>
+    }
+  </section>
+  <section class="panel">
+    <h2>Verified results</h2>
+    <p>Parent readiness · {{ run.readiness ?? 'Unknown' }}</p>
+    <p>During service · {{ run.stop_readiness ?? 'Unknown' }}</p>
+    <p>Outcome · {{ run.outcome ?? 'Pending verification' }}</p>
+    @if (run.verification_samples != null) {
+    <p>Comparable healthy readings · {{ run.verification_samples }}</p>
+    }
+    <p>
+      <app-basis-label basis="recorded"
+        >Downtime · {{ run.actual_minutes ?? 'Unknown' }} min</app-basis-label
+      >
+    </p>
+    <p>
+      <app-basis-label basis="assumed"
+        >Breakdown comparison · {{ run.assumed_minutes ?? 'Unknown' }} min</app-basis-label
+      >
+    </p>
+    <p>
+      <app-basis-label basis="estimated"
+        >Time saved · {{ run.estimated_minutes ?? 'Unknown' }}
+        min</app-basis-label
+      >
+    </p>
+    @if (run.report_id) {
+    <app-report-download [reportId]="run.report_id" (denied)="state.clear()" />
+    } @if (run.result_digest) {
+    <small>Result SHA-256 · {{ run.result_digest }}</small> } @if
+    (run.matches_previous != null) {
+    <p>
+      {{ run.matches_previous ? 'Replay matches the previous business results.'
+      : 'The business results changed. Review before continuing.' }}
+    </p>
+    }
+  </section>
+</div>
+@if (run.steps.length) {
+<details class="panel" [open]="run.mode === 'technical'">
+  <summary>Recorded actions · latest {{ run.steps.length }}</summary>
+  <ol class="proof">
+    @for (step of run.steps; track step.seq) {
+    <li>
+      {{ step.seq }} · {{ step.phase }} · {{ step.action }} · {{ step.actor ===
+      run.planner_id ? 'Planner' : 'Technician' }} <br />Synthetic {{
+      step.synthetic_at | siteDate }} · Recorded {{ step.real_at | siteDate }}
+    </li>
+    }
+  </ol>
+  <a routerLink="/pm/history">Open decision history</a>
+</details>
+} } @if ((run.state === 'stopped' || run.state === 'done') && feed.control()) {
+<section class="panel">
+  <h2>Replay on a fresh run</h2>
+  <label
+    >Reason for replay
+    <input type="text" [formControl]="reason" maxlength="500" required />
+    @if (reason.touched && reason.invalid) {
+    <span role="alert">Enter a reason before archiving.</span> }
+  </label>
+  <button
+    type="button"
+    class="danger"
+    [disabled]="busy() || !ready()"
+    (click)="send('replay')"
+  >
+    Replay…
+  </button>
+</section>
+} }

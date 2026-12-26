@@ -1,3 +1,4 @@
+import { ReportActionComponent } from './reports';
 import {
   Component,
   Directive,
@@ -443,6 +444,7 @@ export class ActionNeededComponent extends GroupData {
   selector: "app-readiness-page",
   providers: live,
   imports: [
+    ReportActionComponent,
     FormsModule,
     ReactiveFormsModule,
     SiteDatePipe,
@@ -490,13 +492,7 @@ export class ActionNeededComponent extends GroupData {
       @if (day()) {
         <button (click)="day.set('')">Clear selected date {{ day() }}</button>
       }
-      <button
-        type="button"
-        disabled
-        title="Report export is scheduled for the reporting phase"
-      >
-        Scoped report pending
-      </button>
+      <app-report-action hostPage="readiness" />
       @for (g of result.items; track g.id) {
         @if (!selected() || selected() === (g.id ?? "none")) {
           <section class="panel">

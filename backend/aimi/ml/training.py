@@ -109,22 +109,31 @@ def model_checksums(models):
 def _validation_scores(sets, policy):
     tp = fn = episodes = healthy_hours = 0
     leads = []
+    formula_leads = []
     for parents, rows, outputs in sets:
         flags = scoring.sequences(parents, rows, outputs, policy)
-        triggered = (flags["known"] != 0) | flags["novel"]
-        clear = ~flags["outlier"] & (flags["candidate"] == 0)
         for item in parents:
             part = scoring.section(item)
             role = item["role"]
             if role == 0:
                 healthy_hours += item["cutoff"]
-                episodes += len(scoring.episodes(triggered[part], rows["usage"][part], clear[part]))
+                episodes += len(
+                    scoring.combined_warnings(item, rows[part], scoring.cut(flags, part))
+                )
             else:
-                hit = np.flatnonzero(flags["known"][part] == role)
-                if hit.size:
+                # A retained pre-onset warning is not a fresh confirmation.
+                starts = scoring.episodes(
+                    flags["known"][part] == role,
+                    rows["usage"][part],
+                    flags["candidate"][part] != role,
+                )
+                hits = scoring.visible(item, starts)
+                if hits:
                     tp += 1
-                    if item["crossing"] is not None:
-                        leads.append(item["crossing"] - rows["usage"][part][hit[0]])
+                    formula = scoring.visible(item, item["episodes"])
+                    if item["crossing"] is not None and formula:
+                        leads.append(item["crossing"] - hits[0])
+                        formula_leads.append(item["crossing"] - formula[0])
                 else:
                     fn += 1
     return {
@@ -134,6 +143,8 @@ def _validation_scores(sets, policy):
         "episodes": episodes,
         "healthy_hours": healthy_hours,
         "false_per_1000h": 1000 * episodes / healthy_hours,
+        "paired_lead": len(leads),
+        "formula_median_lead": float(np.median(formula_leads)) if formula_leads else None,
         "median_lead": float(np.median(leads)) if leads else None,
     }
 
@@ -202,6 +213,8 @@ def train(path, seed=data.DEFAULT_SEED):
             raise ValueError("use fresh independent cohorts after evaluation")
         started = time.perf_counter()
         dataset = data.read(root)
+        if dataset["version"] != data.CACHE_VERSION:
+            raise ValueError("legacy cohorts are read-only, generate a fresh independent cohort")
         rows, roles, eligible, refs, summary = _fit_data(root, dataset)
         ready = time.perf_counter()
         models = fit(rows, roles, eligible, seed)

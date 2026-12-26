@@ -3,6 +3,8 @@
 import json
 import shutil
 from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+from types import SimpleNamespace
 from uuid import uuid4
 
 import joblib
@@ -12,7 +14,8 @@ from aimi.api import create_app
 from aimi.cli import demo
 from aimi.core import backup, db
 from aimi.ml import artifacts, explanations, features, hybrid
-from aimi.pm import condition, evidence, fixtures, forecast_history, runtime
+from aimi.pm import condition, evidence, fixtures, forecast_history, registry, runtime
+from aimi.pm.catalogue import canonical, digest
 from fastapi.testclient import TestClient
 from model_fixture import install
 from test_simulator_api import PM, Session
@@ -405,8 +408,6 @@ def test_signed_effects_replay_and_unavailability(monkeypatch):
 def test_schema_policy_calibration_and_provenance_checked_before_deserialization(
     trained, monkeypatch
 ):
-    from types import SimpleNamespace
-
     home, one, _ = trained
     with db.connect(home / "aimi.db") as c:
         row = (
@@ -433,11 +434,97 @@ def test_schema_policy_calibration_and_provenance_checked_before_deserialization
     ]:
         with pytest.raises(ValueError):
             artifacts.load(home, SimpleNamespace(**{**attrs, key: value}))
-    for key in ("classes", "checksums", "calibration", "versions", "schema", "policy", "revisions"):
+    for key in (
+        "classes",
+        "checksums",
+        "calibration",
+        "versions",
+        "schema",
+        "policy",
+        "revisions",
+        "seed",
+        "training",
+    ):
         info = json.loads(attrs["training_json"])
         info[key] = {}
         with pytest.raises(ValueError):
             artifacts.load(home, SimpleNamespace(**{**attrs, "training_json": json.dumps(info)}))
+    for key in ("shared", "outcome"):
+        info = json.loads(attrs["training_json"])
+        next(iter(info[key]["gates"].values()))["passed"] = False
+        with pytest.raises(ValueError):
+            artifacts.load(home, SimpleNamespace(**{**attrs, "training_json": json.dumps(info)}))
+    for key in ("model_accuracy_json", "formula_accuracy_json"):
+        with pytest.raises(ValueError):
+            artifacts.load(home, SimpleNamespace(**{**attrs, key: "{}"}))
+
+
+def test_resealed_gate_claims_rejected_before_registration_and_reload(
+    trained, tmp_path, monkeypatch
+):
+    """Consistent file checksums cannot grant approval to inconsistent observations."""
+    home, bundle, _ = trained
+    root = tmp_path / "models" / bundle
+    shutil.copytree(home / "models" / bundle, root)
+    release = json.loads((root / "manifest.json").read_bytes())
+    original = json.loads((root / "report.json").read_bytes())
+    with db.connect(home / "aimi.db") as c:
+        attrs = dict(
+            c.exec_driver_sql(
+                """SELECT * FROM pm_model_version WHERE targets_met=1
+            AND json_extract(training_json,'$.code')='L01'
+            AND json_extract(training_json,'$.candidate_digest')=?""",
+                (bundle,),
+            )
+            .mappings()
+            .one()
+        )
+    demo.prepare(tmp_path)
+    db_path = tmp_path / "aimi.db"
+    monkeypatch.setattr(joblib, "load", lambda *_: pytest.fail("unverified model deserialized"))
+    for location, change in [
+        ("shared.gates.integrity", {"value": 0}),
+        ("shared.gates.calibration", {"passed": 1}),
+        ("shared.gates.novelty", {"target": 0}),
+        ("shared.challenge", {"confirmed_unknown": 0}),
+        ("profiles.L01.gates.recall", {"operator": "<="}),
+        ("profiles.L01.gates.precision", {"value": None}),
+        ("profiles.L01.gates.false_per_1000h", {"target": 0.2}),
+        ("profiles.L01.gates", {"coverage_low": {"passed": True}}),
+        ("profiles.L01.gates.coverage_high", {"passed": False}),
+        ("profiles.L01.gates.error", {"target": 99}),
+        ("profiles.L01.model", {"recall": True}),
+        ("profiles.L01.model", {"paired": 9}),
+        ("profiles.L01.formula", {"median_lead": 30}),
+        ("profiles.L01", {"paired_drivers": ["primary_drift"]}),
+        ("profiles.L01", {"paired_durations": [7, 14, 30, 60]}),
+        ("profiles.L01", {"targets_met": 1}),
+        ("profiles.L03.gates.paired", {"passed": True}),
+    ]:
+        report = deepcopy(original)
+        target = report
+        for field in location.split("."):
+            target = target[field]
+        target.update(change)
+        report.pop("digest")
+        report["digest"] = digest(report)
+        manifest = dict(release, report_sha256=digest(report))
+        with pytest.raises(ValueError, match="qualification"):
+            db.write(db_path, lambda c, m=manifest, r=report: registry.register(c, m, r))
+        with db.connect(db_path) as c:
+            assert c.exec_driver_sql("SELECT count(*) FROM pm_model_version").scalar_one() == 0
+        (root / "report.json").write_text(canonical(report), "utf8")
+        (root / "manifest.json").write_text(canonical(manifest), "utf8")
+        info = json.loads(attrs["training_json"])
+        info.update(manifest_sha256=digest(manifest), report_sha256=digest(report))
+        row = SimpleNamespace(**{**attrs, "training_json": canonical(info)})
+        with pytest.raises(ValueError, match="qualification"):
+            artifacts.load(tmp_path, row)
+    db.write(db_path, lambda c: registry.register(c, release, original))
+    with db.connect(db_path) as c:
+        assert tuple(
+            c.exec_driver_sql("SELECT count(*),sum(targets_met) FROM pm_model_version").one()
+        ) == (20, 2)
 
 
 def test_estimator_and_smoke_contract(trained):

@@ -1,0 +1,3731 @@
+{
+  "data_origin": "synthetic",
+  "version": "3.2.0",
+  "date": "2026-12-26",
+  "protocol": "v3.2.2",
+  "reviewer": "automated",
+  "independent_review": "pending",
+  "scope": "Prospective evaluation and replay only. No pooling with previous campaigns or release approval.",
+  "source": "b10b25040c859a2bf5545e02d7bbac654968a42c+92e5be70b716d4654b7e5c8a45c204883c6a48c949e43004fbb77a0a72fb1d68",
+  "seed": 731906,
+  "generation": {
+    "data_sha256": "862b9d068cdd18f570d5f60f2b0f507cc352c7e825cb04d560b5cd5d422e21f6",
+    "counts": {
+      "train": 4800,
+      "validation": 800,
+      "calibration": 800,
+      "test": 1600,
+      "stress": 800
+    },
+    "preparation": {
+      "seconds": 70.61180939999758,
+      "peak_rss_bytes": 118034432,
+      "array_bytes": 91625390
+    }
+  },
+  "training": {
+    "bundle": "b7fef035bc9ddd599e63d2529e60b8b0d9593826a6c9cd13a7c980b175423564",
+    "fit_seconds": 12.294459200027632,
+    "calibration": true
+  },
+  "evaluation": {
+    "bundle": "b7fef035bc9ddd599e63d2529e60b8b0d9593826a6c9cd13a7c980b175423564",
+    "report_sha256": "e06bb68243693c3530599aee907445b0cd6465fc09d2aeb13daa77acb8589114",
+    "profiles": {
+      "L01": "Blocked",
+      "L02": "Blocked",
+      "L03": "Blocked",
+      "L04": "Blocked",
+      "L05": "Blocked",
+      "M01": "Qualified",
+      "M02": "Blocked",
+      "M03": "Blocked",
+      "M04": "Blocked",
+      "M05": "Blocked",
+      "A01": "Blocked",
+      "A02": "Blocked",
+      "A03": "Blocked",
+      "A04": "Blocked",
+      "A05": "Blocked",
+      "N01": "Blocked",
+      "N02": "Blocked",
+      "N03": "Blocked",
+      "N04": "Blocked",
+      "N05": "Blocked"
+    }
+  },
+  "outcome_recalculation": {
+    "seed": 731906,
+    "parents": 2400,
+    "paired": 861,
+    "qualified": [
+      "M01"
+    ]
+  },
+  "reconciliation": {
+    "csv_profiles": 20,
+    "pdf_pages": 206
+  },
+  "replay": {
+    "seed": 731906,
+    "replay_seed": 831906,
+    "qualified": [
+      "M01"
+    ],
+    "blocked": [
+      "A01",
+      "A02",
+      "A03",
+      "A04",
+      "A05",
+      "L01",
+      "L02",
+      "L03",
+      "L04",
+      "L05",
+      "M02",
+      "M03",
+      "M04",
+      "M05",
+      "N01",
+      "N02",
+      "N03",
+      "N04",
+      "N05"
+    ],
+    "confirmations": 10,
+    "selected": 10,
+    "checks": [
+      {
+        "profile": "M01",
+        "days": 7,
+        "driver": "primary_drift",
+        "confirmed": true,
+        "selected": true,
+        "winner": "primary_drift",
+        "hours": [
+          0.0,
+          56.282653564636774,
+          121.70747162234122
+        ],
+        "reason": null,
+        "ranking": {
+          "novelty": [
+            "V",
+            "T"
+          ],
+          "score": [
+            "V",
+            "T"
+          ],
+          "hours": []
+        }
+      },
+      {
+        "profile": "M01",
+        "days": 7,
+        "driver": "alternate_drift",
+        "confirmed": true,
+        "selected": true,
+        "winner": "alternate_drift",
+        "hours": [
+          0.0,
+          50.17078617546969,
+          115.59560423317413
+        ],
+        "reason": null,
+        "ranking": {
+          "novelty": [
+            "T",
+            "V"
+          ],
+          "score": [
+            "T",
+            "V"
+          ],
+          "hours": []
+        }
+      },
+      {
+        "profile": "M01",
+        "days": 14,
+        "driver": "primary_drift",
+        "confirmed": true,
+        "selected": true,
+        "winner": "primary_drift",
+        "hours": [
+          31.64098456592893,
+          97.06580262363337,
+          162.49062068133782
+        ],
+        "reason": null,
+        "ranking": {
+          "novelty": [
+            "V",
+            "T"
+          ],
+          "score": [
+            "V",
+            "T"
+          ],
+          "hours": []
+        }
+      },
+      {
+        "profile": "M01",
+        "days": 14,
+        "driver": "alternate_drift",
+        "confirmed": true,
+        "selected": true,
+        "winner": "alternate_drift",
+        "hours": [
+          43.15417795496961,
+          108.57899601267405,
+          174.0038140703785
+        ],
+        "reason": null,
+        "ranking": {
+          "novelty": [
+            "T",
+            "V"
+          ],
+          "score": [
+            "T",
+            "V"
+          ],
+          "hours": []
+        }
+      },
+      {
+        "profile": "M01",
+        "days": 30,
+        "driver": "primary_drift",
+        "confirmed": true,
+        "selected": true,
+        "winner": "primary_drift",
+        "hours": [
+          299.4427057741929,
+          364.86752383189736,
+          430.2923418896018
+        ],
+        "reason": null,
+        "ranking": {
+          "novelty": [
+            "V",
+            "T"
+          ],
+          "score": [
+            "V",
+            "T"
+          ],
+          "hours": []
+        }
+      },
+      {
+        "profile": "M01",
+        "days": 30,
+        "driver": "alternate_drift",
+        "confirmed": true,
+        "selected": true,
+        "winner": "alternate_drift",
+        "hours": [
+          159.62748289845888,
+          225.05230095616332,
+          290.47711901386776
+        ],
+        "reason": null,
+        "ranking": {
+          "novelty": [
+            "T",
+            "V"
+          ],
+          "score": [
+            "T",
+            "V"
+          ],
+          "hours": []
+        }
+      },
+      {
+        "profile": "M01",
+        "days": 60,
+        "driver": "primary_drift",
+        "confirmed": true,
+        "selected": true,
+        "winner": "primary_drift",
+        "hours": [
+          352.9946789709349,
+          418.41949702863934,
+          483.8443150863438
+        ],
+        "reason": null,
+        "ranking": {
+          "novelty": [
+            "V",
+            "T"
+          ],
+          "score": [
+            "V",
+            "T"
+          ],
+          "hours": []
+        }
+      },
+      {
+        "profile": "M01",
+        "days": 60,
+        "driver": "alternate_drift",
+        "confirmed": true,
+        "selected": true,
+        "winner": "alternate_drift",
+        "hours": [
+          478.5442298614598,
+          543.9690479191643,
+          609.3938659768687
+        ],
+        "reason": null,
+        "ranking": {
+          "novelty": [
+            "T",
+            "V"
+          ],
+          "score": [
+            "T",
+            "V"
+          ],
+          "hours": []
+        }
+      },
+      {
+        "profile": "M01",
+        "days": 90,
+        "driver": "primary_drift",
+        "confirmed": true,
+        "selected": true,
+        "winner": "primary_drift",
+        "hours": [
+          693.6929142678374,
+          759.1177323255419,
+          824.5425503832463
+        ],
+        "reason": null,
+        "ranking": {
+          "novelty": [
+            "V",
+            "T"
+          ],
+          "score": [
+            "V",
+            "T"
+          ],
+          "hours": []
+        }
+      },
+      {
+        "profile": "M01",
+        "days": 90,
+        "driver": "alternate_drift",
+        "confirmed": true,
+        "selected": true,
+        "winner": "alternate_drift",
+        "hours": [
+          675.6521922987545,
+          741.0770103564589,
+          806.5018284141634
+        ],
+        "reason": null,
+        "ranking": {
+          "novelty": [
+            "T",
+            "V"
+          ],
+          "score": [
+            "T",
+            "V"
+          ],
+          "hours": []
+        }
+      }
+    ]
+  },
+  "profiles": {
+    "L01": {
+      "revision": 1,
+      "profile_digest": "34dfae2b36ec9d1a2b24ac0936a603c88fbc9368b6c4111ee1c6deea100c7481",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.9,
+          "value": 0.813953488372093
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.75,
+          "value": 0.813953488372093
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 569.7153940510439,
+          "value": 8.186445746552778
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": false,
+          "target": 0.1,
+          "value": 0.8981001727115717
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 14475
+        },
+        "lead": {
+          "operator": ">",
+          "passed": true,
+          "target": 209.0,
+          "value": 222.5
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 43
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": false,
+          "target": 0.9,
+          "value": 0.8421052631578947
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "false_per_1000h",
+        "precision"
+      ]
+    },
+    "L02": {
+      "revision": 1,
+      "profile_digest": "b5b3d34adb83e8891fe5979ab9a84ef44882f1f01cedc6b3a1be14072dfa52de",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.9,
+          "value": 0.6818181818181818
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": false,
+          "target": 0.75,
+          "value": 0.6818181818181818
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 529.2086791701765,
+          "value": 13.434745763389515
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.1,
+          "value": 0.0
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 14637
+        },
+        "lead": {
+          "operator": ">",
+          "passed": true,
+          "target": 240.5,
+          "value": 250.0
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 44
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "coverage_low"
+      ]
+    },
+    "L03": {
+      "revision": 1,
+      "profile_digest": "8314d375eef93202cb279aad3070376fcb54aa9c12e79fe9d26f017259c93bc6",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": false,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.75,
+          "value": 1.0
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 583.0193837065456,
+          "value": 9.485768039797989
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.1,
+          "value": 0.0
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 11839
+        },
+        "lead": {
+          "operator": ">",
+          "passed": false,
+          "target": 203.0,
+          "value": 203.0
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 42
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "coverage_high",
+        "lead"
+      ]
+    },
+    "L04": {
+      "revision": 1,
+      "profile_digest": "4ca19bc12f7b8323d7d1e0362cf0069669fa44d76c4c33c99d54fa07c3fdd7e4",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": false,
+          "target": 0.9,
+          "value": 0.9761904761904762
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.75,
+          "value": 0.9761904761904762
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 622.4964143317436,
+          "value": 12.399951269215407
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.1,
+          "value": 0.0
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 12627
+        },
+        "lead": {
+          "operator": ">",
+          "passed": false,
+          "target": 197.0,
+          "value": 197.0
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 42
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "coverage_high",
+        "lead"
+      ]
+    },
+    "L05": {
+      "revision": 1,
+      "profile_digest": "a42ce3217ef03e9b40ab8f115cd17ade81077697d53a274aba38612e4a20ca2b",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": false,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.75,
+          "value": 1.0
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 894.4947656257451,
+          "value": 6.519466062371805
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.1,
+          "value": 0.0
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 9627
+        },
+        "lead": {
+          "operator": ">",
+          "passed": false,
+          "target": 162.0,
+          "value": 162.0
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 42
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "coverage_high",
+        "lead"
+      ]
+    },
+    "M01": {
+      "revision": 1,
+      "profile_digest": "aef888fab791767a52b33a807a13015734167123c4d4e145d71c5cd1d810b769",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.9,
+          "value": 0.75
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.75,
+          "value": 0.75
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 485.4554064449988,
+          "value": 24.499587965532925
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.1,
+          "value": 0.0
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 16785
+        },
+        "lead": {
+          "operator": ">",
+          "passed": true,
+          "target": 308.0,
+          "value": 320.0
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 44
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": []
+    },
+    "M02": {
+      "revision": 1,
+      "profile_digest": "c7f527c568fcfd929e751fd2baecb1137e56aa7c1487bce90532c9b2ed8f3753",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.9,
+          "value": 0.5348837209302325
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": false,
+          "target": 0.75,
+          "value": 0.5348837209302325
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 346.2168032447463,
+          "value": 57.47038513952367
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.1,
+          "value": 0.09350600776099864
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 21389
+        },
+        "lead": {
+          "operator": ">",
+          "passed": true,
+          "target": 374.0,
+          "value": 397.5
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 43
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 0.96
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "coverage_low"
+      ]
+    },
+    "M03": {
+      "revision": 1,
+      "profile_digest": "91cf1c25eea091d097182ea65280f71810c4fb9fa3d6c12852ff2ec1c4944f9b",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": false,
+          "target": 0.9,
+          "value": 0.9545454545454546
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.75,
+          "value": 0.9545454545454546
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 670.3471073120884,
+          "value": 7.3683302936504305
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.1,
+          "value": 0.0
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 11624
+        },
+        "lead": {
+          "operator": ">",
+          "passed": false,
+          "target": 186.0,
+          "value": 186.0
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 44
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "coverage_high",
+        "lead"
+      ]
+    },
+    "M04": {
+      "revision": 1,
+      "profile_digest": "93b9ca15501fb24cd628ea249175b490ce01338d558c626cf56d41e8f21fdfc6",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.9,
+          "value": 0.8
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.75,
+          "value": 0.8
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 555.4618920223708,
+          "value": 12.37426111431597
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.1,
+          "value": 0.0
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 16842
+        },
+        "lead": {
+          "operator": ">",
+          "passed": false,
+          "target": 311.0,
+          "value": 311.0
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 45
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "lead"
+      ]
+    },
+    "M05": {
+      "revision": 1,
+      "profile_digest": "b7b9e0ab9cade8f754d0953f1f7c8e243b8579978b80026559c4f48d47feaf4d",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.9,
+          "value": 0.6046511627906976
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": false,
+          "target": 0.75,
+          "value": 0.6046511627906976
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 360.5551189509688,
+          "value": 39.4589443447162
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.1,
+          "value": 0.0
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 21733
+        },
+        "lead": {
+          "operator": ">",
+          "passed": true,
+          "target": 390.5,
+          "value": 395.5
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 43
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "coverage_low"
+      ]
+    },
+    "A01": {
+      "revision": 1,
+      "profile_digest": "4e561a3c4994239493540b2f1938ad37164af1b27ee72d0a1c290c51aa9b3ca1",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.9,
+          "value": 0.8636363636363636
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.75,
+          "value": 0.8636363636363636
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 591.9053293443073,
+          "value": 12.307906326599493
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": false,
+          "target": 0.1,
+          "value": 0.41562759767248547
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 12030
+        },
+        "lead": {
+          "operator": ">",
+          "passed": true,
+          "target": 166.0,
+          "value": 168.0
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 44
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 0.96
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "false_per_1000h"
+      ]
+    },
+    "A02": {
+      "revision": 1,
+      "profile_digest": "f33666621c9657e020032e145a6347e9bb1bd763750244452e385561ef5b4cc3",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": false,
+          "target": 0.9,
+          "value": 0.95
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.75,
+          "value": 0.95
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 848.9241953096445,
+          "value": 10.382484442375329
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.1,
+          "value": 0.0
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 9401
+        },
+        "lead": {
+          "operator": ">",
+          "passed": true,
+          "target": 145.0,
+          "value": 151.0
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 40
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "coverage_high"
+      ]
+    },
+    "A03": {
+      "revision": 1,
+      "profile_digest": "618be41e233f25745fe6996a5a2e13610875f1f0dc7adc182a906b8074141773",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": false,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.75,
+          "value": 1.0
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 974.4254568116626,
+          "value": 5.666774998214805
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.1,
+          "value": 0.0
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 9875
+        },
+        "lead": {
+          "operator": ">",
+          "passed": false,
+          "target": 161.5,
+          "value": 161.5
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 43
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "coverage_high",
+        "lead"
+      ]
+    },
+    "A04": {
+      "revision": 1,
+      "profile_digest": "7c92b48ecf42418b9a4abc98c05a692b935f2679e9f7009f83da809ecb216344",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": false,
+          "target": 0.9,
+          "value": 0.9767441860465116
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.75,
+          "value": 0.9767441860465116
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 720.1167878944615,
+          "value": 5.963137816670724
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.1,
+          "value": 0.0
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 11893
+        },
+        "lead": {
+          "operator": ">",
+          "passed": false,
+          "target": 190.5,
+          "value": 190.5
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 43
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "coverage_high",
+        "lead"
+      ]
+    },
+    "A05": {
+      "revision": 1,
+      "profile_digest": "be5c60da9a015031aec031578a4f0084c2b382ca680552a11e64d8859e187c09",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": false,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.75,
+          "value": 1.0
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 925.7246385369989,
+          "value": 4.625900842465342
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.1,
+          "value": 0.0
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 9116
+        },
+        "lead": {
+          "operator": ">",
+          "passed": false,
+          "target": 135.0,
+          "value": 135.0
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 43
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "coverage_high",
+        "lead"
+      ]
+    },
+    "N01": {
+      "revision": 1,
+      "profile_digest": "c71c84e70d4bf0567e45d3179e821b08c2c33b6f4eb6981f870d8ce5dfa1b8c5",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.9,
+          "value": 0.6190476190476191
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": false,
+          "target": 0.75,
+          "value": 0.6190476190476191
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 393.28767885493295,
+          "value": 43.17379417160737
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.1,
+          "value": 0.0
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 24084
+        },
+        "lead": {
+          "operator": ">",
+          "passed": true,
+          "target": 429.0,
+          "value": 443.0
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 42
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "coverage_low"
+      ]
+    },
+    "N02": {
+      "revision": 1,
+      "profile_digest": "103e9800a411b7ab230ef0edb9ebc6b4d776ad2766633f6ac1ba777740ec87bd",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.9,
+          "value": 0.6190476190476191
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": false,
+          "target": 0.75,
+          "value": 0.6190476190476191
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 374.15578518478765,
+          "value": 26.159492022248585
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": false,
+          "target": 0.1,
+          "value": 0.17953321364452424
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 16710
+        },
+        "lead": {
+          "operator": ">",
+          "passed": true,
+          "target": 279.0,
+          "value": 284.0
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 42
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 0.9795918367346939
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "coverage_low",
+        "false_per_1000h"
+      ]
+    },
+    "N03": {
+      "revision": 1,
+      "profile_digest": "f4a2cf4d9fa7a4e9c9dd3b7a98f916f968f559c82a92a86d89a7d52e9b232074",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.9,
+          "value": 0.6222222222222222
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": false,
+          "target": 0.75,
+          "value": 0.6222222222222222
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 296.4125322150858,
+          "value": 30.304966147679792
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.1,
+          "value": 0.0
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 25191
+        },
+        "lead": {
+          "operator": ">",
+          "passed": true,
+          "target": 513.0,
+          "value": 519.0
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 45
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "coverage_low"
+      ]
+    },
+    "N04": {
+      "revision": 1,
+      "profile_digest": "e5687d229e574017fe2d06e0fb665b68bbefc7904c56d947b027d6cf1f673b0a",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.9,
+          "value": 0.8181818181818182
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.75,
+          "value": 0.8181818181818182
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 485.1862796124234,
+          "value": 14.820370012483068
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.1,
+          "value": 0.0
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 15800
+        },
+        "lead": {
+          "operator": ">",
+          "passed": false,
+          "target": 390.0,
+          "value": 390.0
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 44
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "lead"
+      ]
+    },
+    "N05": {
+      "revision": 1,
+      "profile_digest": "13f642cfbe568034ac69286f68007717b4db8a5cbf01d81a5f64d82be0e04472",
+      "gates": {
+        "coverage_high": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.9,
+          "value": 0.8604651162790697
+        },
+        "coverage_low": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.75,
+          "value": 0.8604651162790697
+        },
+        "drivers": {
+          "operator": "==",
+          "passed": true,
+          "target": 2,
+          "value": 2
+        },
+        "durations": {
+          "operator": "==",
+          "passed": true,
+          "target": 5,
+          "value": 5
+        },
+        "error": {
+          "operator": "<",
+          "passed": true,
+          "target": 455.25325783703545,
+          "value": 16.15348260774681
+        },
+        "false_per_1000h": {
+          "operator": "<=",
+          "passed": true,
+          "target": 0.1,
+          "value": 0.0
+        },
+        "healthy_hours": {
+          "operator": ">",
+          "passed": true,
+          "target": 0,
+          "value": 16477
+        },
+        "lead": {
+          "operator": ">",
+          "passed": false,
+          "target": 334.0,
+          "value": 334.0
+        },
+        "paired": {
+          "operator": ">=",
+          "passed": true,
+          "target": 10,
+          "value": 43
+        },
+        "precision": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        },
+        "recall": {
+          "operator": ">=",
+          "passed": true,
+          "target": 0.9,
+          "value": 1.0
+        }
+      },
+      "missed": [
+        "lead"
+      ]
+    }
+  },
+  "row_counts": {
+    "blocked": 133,
+    "passed": 7
+  },
+  "matrix_sha256": "3f0762d899003bfaa969c22833a7111294579e3adb23606c32ac206d2d2c3825",
+  "results": [
+    {
+      "case": "qualification-L01",
+      "run": "c332e224-b6b2-457c-a02a-a7c7cc794ca3",
+      "fixture": "june",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "parent": "LV-01",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "precision",
+        "false_per_1000h"
+      ]
+    },
+    {
+      "case": "replay-L01",
+      "run": "1b45b3be-361d-430b-878c-87a8515fa89f",
+      "fixture": "june",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "parent": "LV-01",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "precision",
+        "false_per_1000h"
+      ]
+    },
+    {
+      "case": "model-functional-L01-healthy-primary-7-4",
+      "run": "bf3c90f5-ae99-4817-b47b-251ed9b4bd39",
+      "fixture": "june",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "parent": "LV-01",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "precision",
+        "false_per_1000h"
+      ]
+    },
+    {
+      "case": "model-functional-L01-missing-primary-7-4",
+      "run": "c4ba5519-2d0c-4b6d-aa7e-8c24cf4b10a4",
+      "fixture": "june",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "parent": "LV-01",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "precision",
+        "false_per_1000h"
+      ]
+    },
+    {
+      "case": "model-functional-L01-progressive-primary-7-4",
+      "run": "a7b17a42-b381-427d-9268-d140f2fa100d",
+      "fixture": "june",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "parent": "LV-01",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "precision",
+        "false_per_1000h"
+      ]
+    },
+    {
+      "case": "model-functional-L01-inspection-primary-7-4",
+      "run": "ed62f8f2-8bfb-436f-8cab-ce785da5b357",
+      "fixture": "june",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "parent": "LV-01",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "precision",
+        "false_per_1000h"
+      ]
+    },
+    {
+      "case": "model-functional-L01-corrective-primary-7-4",
+      "run": "494cf65a-67c9-467e-98d2-2e888a388cdd",
+      "fixture": "june",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "parent": "LV-01",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "precision",
+        "false_per_1000h"
+      ]
+    },
+    {
+      "case": "qualification-L02",
+      "run": "7d5c2a55-7a2e-40e6-8dfe-2bf0ddcfa0c2",
+      "fixture": "june",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "parent": "LV-01",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "replay-L02",
+      "run": "9b504566-6def-4508-8fd2-e9a0a158e344",
+      "fixture": "june",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "parent": "LV-01",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-L02-healthy-primary-7-4",
+      "run": "8ccf52e5-7e96-4da1-82ad-4ba817fd7dcc",
+      "fixture": "june",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "parent": "LV-01",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-L02-missing-primary-7-4",
+      "run": "5a750b89-53d0-4b4a-ac11-01816e64569e",
+      "fixture": "june",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "parent": "LV-01",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-L02-progressive-primary-7-4",
+      "run": "deca1a1a-d82b-4f11-b855-afdb931aaa44",
+      "fixture": "june",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "parent": "LV-01",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-L02-inspection-primary-7-4",
+      "run": "a64d6362-30fb-4bf7-9c5f-2da894fc11fd",
+      "fixture": "june",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "parent": "LV-01",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-L02-corrective-primary-7-4",
+      "run": "9d953db3-027d-42c5-bcfb-7b3f7b887053",
+      "fixture": "june",
+      "fixture_digest": "3d23f55d35e54264652d804de1b5d6342dd15f07884e2769379cacc041be00bb",
+      "parent": "LV-01",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "qualification-L03",
+      "run": "2f39351b-745a-4b40-a821-28e45c9383b0",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LT-01",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "replay-L03",
+      "run": "083fe904-fca7-4f47-9e0f-4f2e55bbb85f",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LT-01",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-L03-healthy-primary-7-4",
+      "run": "a030105c-206a-455d-88c8-cfa499910a0d",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LT-01",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-L03-missing-primary-7-4",
+      "run": "97743677-9aa4-420c-8a62-6daddf009aed",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LT-01",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-L03-progressive-primary-7-4",
+      "run": "fbc0261b-cb7b-4bc2-b184-1ac041de619b",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LT-01",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-L03-inspection-primary-7-4",
+      "run": "3f107546-f0cc-484a-acc5-e3550a5b14f2",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LT-01",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-L03-corrective-primary-7-4",
+      "run": "9c39d506-c372-4b19-b13f-48a4f38eca0f",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LT-01",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "qualification-L04",
+      "run": "e306f087-1cfc-4421-b536-7bb3cac30ce3",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LB-01",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "replay-L04",
+      "run": "922c7803-c92f-42f1-b05a-50ec92b521e8",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LB-01",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-L04-healthy-primary-7-4",
+      "run": "1c049c60-e305-47ba-835b-0073e574619b",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LB-01",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-L04-missing-primary-7-4",
+      "run": "5e53dcac-6158-41a7-9121-7ebfeab640b3",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LB-01",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-L04-progressive-primary-7-4",
+      "run": "a987fc06-c0b7-4d3a-baec-bfbb218a6bf0",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LB-01",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-L04-inspection-primary-7-4",
+      "run": "bd789f52-94c4-49f6-bce1-c7456f231428",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LB-01",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-L04-corrective-primary-7-4",
+      "run": "067d8604-3bc4-487a-b64c-aa0144fef441",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LB-01",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "qualification-L05",
+      "run": "520784ee-3395-454b-bd73-34715a64acf2",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LG-01",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "replay-L05",
+      "run": "8a180a4a-9759-4260-909f-85b977ed5dca",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LG-01",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-L05-healthy-primary-7-4",
+      "run": "ace9e0d5-6260-4fbd-b75e-f48d23aa920c",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LG-01",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-L05-missing-primary-7-4",
+      "run": "01f3ce2e-8dc0-475a-85bd-bd98f28ffa58",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LG-01",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-L05-progressive-primary-7-4",
+      "run": "0e9ea56b-ff36-48c1-8e24-d3ded5309c54",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LG-01",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-L05-inspection-primary-7-4",
+      "run": "4cc66919-d647-4094-9965-f6a723377980",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LG-01",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-L05-corrective-primary-7-4",
+      "run": "a3f4085d-abc2-4e91-9879-bf670f0e2aab",
+      "fixture": "land-extra",
+      "fixture_digest": "613cc7715d084b4729488eb85843b83147d7e38a909ea37547fdd2b1fa5220f0",
+      "parent": "LG-01",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "qualification-M01",
+      "run": "ed3470fc-2e07-4e06-a901-280cb236f20b",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-01",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "passed",
+      "reasons": []
+    },
+    {
+      "case": "replay-M01",
+      "run": "984a50ab-d6a5-484b-8c63-f44ebcc962e9",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-01",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "passed",
+      "reasons": []
+    },
+    {
+      "case": "model-functional-M01-healthy-primary-7-4",
+      "run": "b3b95075-1da2-4f40-8199-043b2755876a",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-01",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "passed"
+    },
+    {
+      "case": "model-functional-M01-missing-primary-7-4",
+      "run": "a9afb308-8343-4b53-8904-3c239ac05906",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-01",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "passed"
+    },
+    {
+      "case": "model-functional-M01-progressive-primary-7-4",
+      "run": "4fb3b484-bd2f-4819-afd8-72695b0c83ff",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-01",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "passed"
+    },
+    {
+      "case": "model-functional-M01-inspection-primary-7-4",
+      "run": "65bc87b6-0990-465e-becf-64091a3fc421",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-01",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "passed"
+    },
+    {
+      "case": "model-functional-M01-corrective-primary-7-4",
+      "run": "ca7a782b-5ce5-490c-a091-72b48bd51d29",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-01",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "passed"
+    },
+    {
+      "case": "qualification-M02",
+      "run": "f61be76c-3b3a-4ecc-984d-4265f987e071",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-02",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "replay-M02",
+      "run": "80def639-efd9-42c9-afce-c2c7e8801e7e",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-02",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-M02-healthy-primary-7-4",
+      "run": "559d08b6-b289-41a7-8d2a-1986eced75d7",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-02",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-M02-missing-primary-7-4",
+      "run": "b04dc973-2390-41ba-b944-7da2095e8c3e",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-02",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-M02-progressive-primary-7-4",
+      "run": "c5e7170e-b39b-4a5f-aabd-3c473692fd0e",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-02",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-M02-inspection-primary-7-4",
+      "run": "868ec669-f77d-4907-888d-d4ff8f5d78ba",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-02",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-M02-corrective-primary-7-4",
+      "run": "832b69ef-391a-4b9f-98b1-830866fd9a65",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-02",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "qualification-M03",
+      "run": "b252b185-b597-4cf7-bde1-d2130caa08fb",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-03",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "replay-M03",
+      "run": "d28a04b4-e0c1-477f-8a54-195d16feb3eb",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-03",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-M03-healthy-primary-7-4",
+      "run": "dd0c2697-dcae-4423-b99f-adc1e0f8e21d",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-03",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-M03-missing-primary-7-4",
+      "run": "048e26f5-9485-490b-825e-a39a24f3aaed",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-03",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-M03-progressive-primary-7-4",
+      "run": "2608748e-78f4-4b7d-9026-fb43dfa2c779",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-03",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-M03-inspection-primary-7-4",
+      "run": "cf05aa59-1551-408a-b5e5-f11c32b1cc5e",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-03",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-M03-corrective-primary-7-4",
+      "run": "e22974a2-8769-4282-a5f1-aab4a94a75e4",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-03",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "qualification-M04",
+      "run": "69a52b86-4609-4213-bf74-cf1e8cdffc74",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-04",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "replay-M04",
+      "run": "2bd32384-3c81-4fb8-9384-5721dce822c9",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-04",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "model-functional-M04-healthy-primary-7-4",
+      "run": "6b9fb4ab-a943-4daf-9f82-b5c2fcd55cba",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-04",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "model-functional-M04-missing-primary-7-4",
+      "run": "afcd245a-d51d-4c22-ac3d-ce462210a158",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-04",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "model-functional-M04-progressive-primary-7-4",
+      "run": "a05f3ddb-da5d-4144-9d2e-fb10fd272782",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-04",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "model-functional-M04-inspection-primary-7-4",
+      "run": "ddbe592e-310b-4751-9f32-41504ffaf21f",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-04",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "model-functional-M04-corrective-primary-7-4",
+      "run": "e9e051c8-0bab-4942-bcb0-0109b798afca",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-04",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "qualification-M05",
+      "run": "4844dcc3-27d9-4784-bf14-c3e3a766ee2b",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-05",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "replay-M05",
+      "run": "209a5b9c-7df9-4ea4-8f86-2f8931849210",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-05",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-M05-healthy-primary-7-4",
+      "run": "e4699fc0-0d53-4fff-9b91-e0f768930578",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-05",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-M05-missing-primary-7-4",
+      "run": "49ba4ea5-d3a2-40c0-a751-063064c155c9",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-05",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-M05-progressive-primary-7-4",
+      "run": "af51ab7b-333e-435b-937a-939eac99598c",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-05",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-M05-inspection-primary-7-4",
+      "run": "29ed771a-ad49-4d02-a771-d22ca603c8c8",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-05",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-M05-corrective-primary-7-4",
+      "run": "69043719-f612-4239-ada9-de4f0fe3a10d",
+      "fixture": "factory",
+      "fixture_digest": "c43151c30059e8183ea564e94851f3c43d47b8c831f8d4550c2c40f1095c6381",
+      "parent": "M-05",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "qualification-A01",
+      "run": "a23f124f-76c0-47ee-8916-eec63857fc3e",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-01",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "false_per_1000h"
+      ]
+    },
+    {
+      "case": "replay-A01",
+      "run": "184f2765-66aa-40d3-b0e8-ad4ef84bf2e6",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-01",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "false_per_1000h"
+      ]
+    },
+    {
+      "case": "model-functional-A01-healthy-primary-7-4",
+      "run": "e35441ea-7e78-41c8-89ba-ec893e109296",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-01",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "false_per_1000h"
+      ]
+    },
+    {
+      "case": "model-functional-A01-missing-primary-7-4",
+      "run": "8c197287-677f-4233-ba74-799eed45812a",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-01",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "false_per_1000h"
+      ]
+    },
+    {
+      "case": "model-functional-A01-progressive-primary-7-4",
+      "run": "b5f85f49-9a48-4601-9b0c-73210b5987cf",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-01",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "false_per_1000h"
+      ]
+    },
+    {
+      "case": "model-functional-A01-inspection-primary-7-4",
+      "run": "4908a62b-582e-42cc-b032-dec7e65af9b3",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-01",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "false_per_1000h"
+      ]
+    },
+    {
+      "case": "model-functional-A01-corrective-primary-7-4",
+      "run": "fab52c4b-ccd3-4f5a-87e0-37eff03d8775",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-01",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "false_per_1000h"
+      ]
+    },
+    {
+      "case": "qualification-A02",
+      "run": "93a06f02-e1e8-40c8-ae79-718b462351da",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-02",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "replay-A02",
+      "run": "fc952368-6fb1-48bd-a90c-bc12b5763eba",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-02",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A02-healthy-primary-7-4",
+      "run": "7e06a801-63ee-4850-8e02-0f11a385741d",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-02",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A02-missing-primary-7-4",
+      "run": "7d92c0b3-b93b-480d-bafe-2fef327e346e",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-02",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A02-progressive-primary-7-4",
+      "run": "2adb670b-b095-4eeb-8043-0234d21098b4",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-02",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A02-inspection-primary-7-4",
+      "run": "1cbe2f3a-165a-4859-b797-b5bc7072f008",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-02",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A02-corrective-primary-7-4",
+      "run": "e04f104f-280c-4483-a330-274b5d7ed0d1",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-02",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "qualification-A03",
+      "run": "792e44ab-8d45-4223-aff3-4805e3c3f94f",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-03",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "replay-A03",
+      "run": "a3db3eff-5601-4706-b19e-4c7dab697953",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-03",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A03-healthy-primary-7-4",
+      "run": "cc01a393-4b31-4bb3-bffa-793dd00d50f9",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-03",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A03-missing-primary-7-4",
+      "run": "aaa706c3-8e50-495e-8d97-7c02a3a132eb",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-03",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A03-progressive-primary-7-4",
+      "run": "bcbc7509-e0a6-4029-8311-41db3d4e94fe",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-03",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A03-inspection-primary-7-4",
+      "run": "3a3ce666-e01c-4b3a-8fa1-6f50c8821262",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-03",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A03-corrective-primary-7-4",
+      "run": "f3543289-4924-4b69-966d-154a72a0b07e",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-03",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "qualification-A04",
+      "run": "6c5408d6-106d-4640-88eb-7859d6f4767c",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-04",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "replay-A04",
+      "run": "0b162e45-d1f5-479b-99d2-58ec5f0f87b9",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-04",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A04-healthy-primary-7-4",
+      "run": "4a2bbb4d-0c33-407d-875d-295e1776fa52",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-04",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A04-missing-primary-7-4",
+      "run": "0bbd183b-bac3-4e2d-9fc0-02d40e6e567c",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-04",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A04-progressive-primary-7-4",
+      "run": "06895e09-ea7a-4072-b8b8-407d176d053f",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-04",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A04-inspection-primary-7-4",
+      "run": "a792dab7-78e8-43ce-8b00-9733fd937b49",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-04",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A04-corrective-primary-7-4",
+      "run": "0eae5aef-2399-4509-b985-1c9620e8e24c",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-04",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "qualification-A05",
+      "run": "bc2b2f96-15f0-429c-8558-b6ed69e8305e",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-05",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "replay-A05",
+      "run": "64116dfc-14ca-4bf3-8fe7-af2e25bfa630",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-05",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A05-healthy-primary-7-4",
+      "run": "e376128f-1ddf-43dd-9351-95a7f4560998",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-05",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A05-missing-primary-7-4",
+      "run": "43ee6136-3dbb-4597-a1af-776dbf80225d",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-05",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A05-progressive-primary-7-4",
+      "run": "d073fc6b-e0e4-4fd8-b163-342aa997b741",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-05",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A05-inspection-primary-7-4",
+      "run": "94ecd791-f41b-4c5e-be11-3345efb769aa",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-05",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "model-functional-A05-corrective-primary-7-4",
+      "run": "97d95f4b-6150-48c7-991b-bed4317377d7",
+      "fixture": "air",
+      "fixture_digest": "2087474cdc68f6deee80a21bda919a9ac0c614a030f9f6660f945279f411648a",
+      "parent": "A-05",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead",
+        "coverage_high"
+      ]
+    },
+    {
+      "case": "qualification-N01",
+      "run": "69d07b03-8d46-4679-9efc-dfaf1ae211c7",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-01",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "replay-N01",
+      "run": "5fd8b13f-9ade-41a1-a3e7-2cad4478c712",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-01",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-N01-healthy-primary-7-4",
+      "run": "3efbc6ff-0f66-45ee-9648-7db2df875bee",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-01",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-N01-missing-primary-7-4",
+      "run": "0ae91838-40c2-4e74-a576-d430087c8c5c",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-01",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-N01-progressive-primary-7-4",
+      "run": "8869bcbb-345e-4806-b5cb-79f545e15766",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-01",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-N01-inspection-primary-7-4",
+      "run": "a06e368e-00af-46de-bba3-1c42bd06a6f7",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-01",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-N01-corrective-primary-7-4",
+      "run": "a67786f0-d2ec-4b6b-b246-a67522936fad",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-01",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "qualification-N02",
+      "run": "8fb0c0dc-4ed6-4ecc-92f1-d7ea646100cd",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-02",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "false_per_1000h",
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "replay-N02",
+      "run": "e52bd581-44fb-4680-9a25-9766ba0bc990",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-02",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "false_per_1000h",
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-N02-healthy-primary-7-4",
+      "run": "33c5ca93-1664-4dbf-97e7-8c86836f400c",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-02",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "false_per_1000h",
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-N02-missing-primary-7-4",
+      "run": "ca1b9635-e86e-4fcf-aa59-7127b5d77738",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-02",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "false_per_1000h",
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-N02-progressive-primary-7-4",
+      "run": "24d6352e-e242-42e6-a452-19440b2698c6",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-02",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "false_per_1000h",
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-N02-inspection-primary-7-4",
+      "run": "b653cb5e-8ef9-4b34-89de-796eb3ed0e66",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-02",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "false_per_1000h",
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-N02-corrective-primary-7-4",
+      "run": "babfa593-93f0-47ed-8e00-0d76db83372f",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-02",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "false_per_1000h",
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "qualification-N03",
+      "run": "2ee509a9-d9c5-40db-b4ae-34311deb4f01",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-01",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "replay-N03",
+      "run": "0da27bb5-310b-432b-ae5e-cdf087d01d7b",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-01",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-N03-healthy-primary-7-4",
+      "run": "4cba7229-7138-42e7-a30c-18e9d4c86ed4",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-01",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-N03-missing-primary-7-4",
+      "run": "c62d3f87-d7c5-4896-bde2-78126544c091",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-01",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-N03-progressive-primary-7-4",
+      "run": "e3907cd0-7956-49d1-b1c1-23327b49e9dc",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-01",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-N03-inspection-primary-7-4",
+      "run": "2dbf98a4-31b6-42f9-bd5c-d375c96d60b4",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-01",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "model-functional-N03-corrective-primary-7-4",
+      "run": "03b0bd40-b683-4cef-877e-0b8ef75fbb3c",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-01",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "coverage_low"
+      ]
+    },
+    {
+      "case": "qualification-N04",
+      "run": "7d3bc030-f99d-4517-860a-13d5df896020",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-03",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "replay-N04",
+      "run": "2e938b2d-54ee-42f8-a978-cdf115e3b89b",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-03",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "model-functional-N04-healthy-primary-7-4",
+      "run": "29275fae-5d59-4630-81a9-ffbb8b928e28",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-03",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "model-functional-N04-missing-primary-7-4",
+      "run": "219ad71c-a6d2-4d5f-b55e-a6cef932e637",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-03",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "model-functional-N04-progressive-primary-7-4",
+      "run": "03eb2c18-e8ba-460f-8833-1df3bdd125b4",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-03",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "model-functional-N04-inspection-primary-7-4",
+      "run": "e1f92f6d-8933-4637-8eb2-fe9b92c12545",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-03",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "model-functional-N04-corrective-primary-7-4",
+      "run": "f3df1175-a84b-4954-8dcc-46f16ad0670b",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-03",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "qualification-N05",
+      "run": "20b0e82a-9c3f-4665-bafd-3a49e00a3d6b",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-02",
+      "method": "model",
+      "expected": "All frozen profile and shared activation gates pass",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "replay-N05",
+      "run": "4a9444dc-c145-4656-b744-75162be88d2a",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-02",
+      "method": "model",
+      "expected": "Independent known confirmation with a selected regressor",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "model-functional-N05-healthy-primary-7-4",
+      "run": "c53fdac6-d1f9-4325-991e-ac47fee6f12d",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-02",
+      "method": "model",
+      "expected": "Exercise healthy with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "model-functional-N05-missing-primary-7-4",
+      "run": "1d54d811-d97e-443c-a87d-88f3bfdff20e",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-02",
+      "method": "model",
+      "expected": "Exercise missing with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "model-functional-N05-progressive-primary-7-4",
+      "run": "f4308044-7f0c-4f0e-82e2-a2a5aaacaa5d",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-02",
+      "method": "model",
+      "expected": "Exercise progressive with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "model-functional-N05-inspection-primary-7-4",
+      "run": "8a4ff5dc-7d44-481f-9100-e91395394ae7",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-02",
+      "method": "model",
+      "expected": "Exercise inspection with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    },
+    {
+      "case": "model-functional-N05-corrective-primary-7-4",
+      "run": "2bf52780-3833-4ce5-8eb2-6661d1a6b4dc",
+      "fixture": "marine",
+      "fixture_digest": "59411fdd8375b669e132f9f567bef1dc6fb54126a71b9446655be40f773e232a",
+      "parent": "N-02",
+      "method": "model",
+      "expected": "Exercise corrective with qualified model and production policy",
+      "result": "blocked",
+      "reasons": [
+        "lead"
+      ]
+    }
+  ]
+}

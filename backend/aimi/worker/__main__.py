@@ -1,5 +1,6 @@
 import sys
 import time
+from importlib import import_module
 from pathlib import Path
 
 from filelock import FileLock, Timeout
@@ -9,14 +10,19 @@ from aimi.core.clock import now_ms
 from aimi.core.errors import Problem
 from aimi.pm.condition import handler
 from aimi.pm.ledger import batch_handler
+from aimi.pm.reports import report_handler
 
 from .queue import Worker, cleanup
 
 
 def run(home: Path, stop: Path):
     logs.configure(home / "logs", "worker")
+    # Load the required trend estimator before the first readiness pulse. A cold
+    # SciPy import would otherwise consume the first batch's processing budget.
+    import_module("scipy.stats")
     worker = Worker(home / "aimi.db")
     worker.register("pm.batch", batch_handler(worker.path))
+    worker.register("pm.report", report_handler(worker.path))
     worker.register("pm.reassess_component", handler(worker.path))
     lock = FileLock(str(home / "worker.lock"), timeout=0)
     pulse = home / "worker.pulse"

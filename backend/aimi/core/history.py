@@ -29,6 +29,7 @@ def actor(request: Request, at: int | None = None) -> Actor:
         now_ms() if at is None else at,
         request.state.correlation_id,
         request.client.host if request.client else None,
+        getattr(request.state, "initiated_by", None),
     )
 
 

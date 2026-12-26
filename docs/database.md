@@ -31,12 +31,14 @@ The verifier requires the complete schema signature, the four manifest fields an
 
 1. Stop the demonstration and all other readers and writers. Select the verified pair by filename and checkpoint. Check disk space for both the replacement and the pre-restore backup.
 2. Run `aimi restore .\runtime\archive\<archive-name>.db --home runtime --confirm`, replacing the placeholder with the actual filename. The operation replaces the current database. For a rehearsal use a separate empty `--home`.
-3. The CLI validates the selected copy in a temporary directory on the same volume and backs up the live database. It clears sessions, pending work and ordinary response-cache rows. An initialized run gets a new UUID, a higher feed run counter and a paused clock. The audit record identifies the archive. A fresh login is required.
+3. The CLI validates the selected copy in a temporary directory on the same volume and backs up the live database. It clears sessions, pending feed commands, worker leases and ordinary response-cache rows. An initialized run gets a new UUID, a higher feed run counter and a paused clock. The audit record identifies the archive. A fresh login is required.
 4. Run `aimi demo start --home runtime`. Check the paused state, checkpoint and representative historical records. If an archive fails verification, select another intact copy. If a process still holds the database, stop it before retrying.
 
 Manual restore accepts revision 3 only. To inspect an archived V2 file, work on a copy of the sealed archive in a separate local home under the name `aimi.db` and run the upgrade there. Never copy a running database file.
 
-The restore checks the staged run and checkpoint against the selected archive, then verifies the fresh run identity and preserved checkpoint after preparation. An unacknowledged feed interval is rolled back to the previous confirmation boundary. The original interval stays in the archive. A failed replacement leaves the selected archive and prior retention set intact. Each successful repeat gets a different run identity and a higher run counter.
+The restore checks the staged run and checkpoint against the selected archive, then verifies the fresh run identity and paused checkpoint after preparation. An unpublished reservation or stage and its temporary import are discarded in the replacement. The original interval stays in the archive. The feed restarts from the previous confirmation boundary. A failed replacement leaves the selected archive and prior retention set intact. Each successful repeat gets a different run identity and a higher run counter.
+
+Valid queued and in-progress inputs for the archived run return to the queue under the new run ID. When a newer revision of the same resource was queued, only the latest revision continues. The worker can finish an already committed batch and render an outstanding report from its original frozen snapshot. The old lease cannot publish. Completed report bytes and the source archive remain unchanged. Restoring an active playback requires a new login and renewed consent to resume. See the [recovery drill](recovery.md) for the interruption points and verification procedure.
 
 ## Developer checks
 

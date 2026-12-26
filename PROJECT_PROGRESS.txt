@@ -1,0 +1,43 @@
+PREDICTIVE MAINTENANCE SYSTEM - PROGRESS
+
+26 December 2026 | V3.2 | RELEASE ON HOLD
+
+The local implementation covers Waves 1-8. Independent release acceptance
+is incomplete. See docs/release.md for the decision and remaining gates.
+The order of 86 issues is in docs/delivery.md. The individual checklist
+contains 440 entries in docs/acceptance.json. Tracker #87 remains open.
+
+IMPLEMENTATION AND DEVELOPMENT TESTS
+- Wave 1 covers accounts, permissions, settings, audit and backup. Restore
+  now preserves committed work and requires new consent after replacement.
+- Wave 2 covers equipment, sensor history, simulation, live updates and
+  controlled resets. The ten-day 1x baseline took 360.19 seconds.
+- Wave 3 covers warnings, life estimates, forecast evidence and model gates.
+  Seed 731906 qualified M01. Nineteen profiles remain blocked. Previous
+  campaigns are separate. See docs/evidence/qualification-731906.json.
+- Wave 4 covers recommendations, approval, scheduling and service checks.
+- Wave 5 covers readiness, shared downtime and estimated cost differences.
+- Wave 6 covers scoped PDF and CSV exports and supervised playback.
+  All eight formula journeys and six timed June presentations passed.
+  The trained factory pair passed on the earlier build. Six trained
+  rows remain blocked. See docs/evidence/extended-timing.json.
+- Wave 7 covers plan comparisons, resource demand, recurrence, reviews,
+  site imports and the seven-role API matrix.
+- Wave 8 covers benchmarking, recovery, regression tests, guides and
+  the release decision. The pre-correction suite passed 440 backend tests,
+  76 Angular tests and 143 of 144 browser tests. The corrected Continuity
+  lookup passed in all three browsers. See docs/evidence/contrast-retest.json.
+  The final recovery drill passed 48 checks, including ten fault cases.
+  No physical disconnection or reviewer approval is claimed.
+
+PACKAGED BUILD
+- aa752319bee75273dfd4f0e50685a89e5a74d9af189f8a94a4c53e6a71931570
+- Use Start Demo.cmd and Stop Demo.cmd in the extracted AIMI folder.
+- See docs/release.md for blockers and docs/evidence for recorded results.
+
+OPEN ACCEPTANCE WORK
+- Run the full measurements on a qualifying isolated laptop.
+- Witness physical disconnection, offline setup, browser and restore checks.
+- Verify Firefox ESR. Complete manual role, screen and PM reviews.
+- Record independent presenter results, defect retests and owner decisions.
+- Require a clean full round on one frozen build. See docs/release-round.md.

@@ -183,7 +183,10 @@ def coverage_gaps(report, root=ROOT / "backend/aimi"):
 def test_results(xml):
     results = {}
     for t in ElementTree.parse(xml).iter("testcase"):
-        name = t.attrib["name"].partition("[")[0]
+        name = t.attrib["name"]
+        # Group pytest parameter variants, preserving Playwright's leading [project].
+        if name.startswith("test_"):
+            name = name.partition("[")[0]
         outcome = (
             "failed"
             if any(t.find(k) is not None for k in ("error", "failure"))

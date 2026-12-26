@@ -1,0 +1,52 @@
+# Presenter scripts · V3.2 · P12
+
+Use a fresh, isolated [operator home](operator.md) for each branch. The presenter should work from this guide without coaching. The planner, technician and leader sign in through separate browser profiles. Record the build, run UUID, fixture SHA-256, script digest, profile revision, browser, viewport, reviewer, method and fallback. Start at 06:00 India time on 1 June 2026 with seed 20260601. Keep actual UTC evidence alongside displayed site times.
+
+### Common controls
+
+* For supervised runs open **Playback**, inspect the selected journey, script and two named actors, choose the mode, obtain consent and use the second sign-in. Watch the actual processed interval and each checkpoint. The planner’s browser can also inspect alerts and the assigned technician can inspect work. Let the driver perform each authorized step once. The manual runs below use separate fresh homes without the driver.
+* For manual J2–J4 runs use the [scenario API](simulation.md#api-handoffs) while the opening fixture is paused with zero batches. The browser feed panel controls speed and pauses. **Playback** sets up the scenario automatically for a supervised run. For a manual run, select **2×** and enable **Pause at story steps**. As the authorized planner, use the component ID from the asset detail and the bound profile ID from `GET /api/v1/pm/profiles?component_id={id}`. Post S05 with variant `directional`, 30 days, severity 1 and `start_at` of `2026-06-01T06:00:00+05:30`. Set `channels` to `["V"]` for M01 or `["D"]` for A04 and N03. Read the updated run version and start the returned scenario with its own version. The [domain runner](domain-rehearsal.md#run-the-checks) exercises these API steps on isolated copies.
+* Wait for the first warning and compare it with subsequent classification. Check the measured signals, recommendation version, reason, selected forecast, preparation lead and conservative finish boundary. Compare the next odd and even fixture days with 08:00 starts at least 24 hours after the recommendation. An unconfirmed plan stays on hold.
+* In every corrective branch the planner acknowledges the actual alert, approves supported work, assigns a technician and confirms a feasible booking. Check stock and skill before proceeding. The assigned technician uses **My jobs** to start at the effective time and complete with the actual interval, finding, work and applicable check. The feed records availability from the effective work events. The leader checks **Readiness** during and after the stop. Resume for comparable evidence. The planner reviews the chart and healthy sample count under **Outcome**, checks the service epoch in component forecast history and closes only a resolved warning. Five healthy readings, a passing check and no current warning must support corrective resolution.
+* If a condition fails, record the observed value and correlation ID. Pause on any stale or missing forecast, absent actor, changed assignment, unexpected count, review flag, missing file or verification failure. Refresh and reauthorize after an interruption. A restart requires fresh consent. Never override a resource check to fit these scripts. See [pause, stop, replay and recovery](playback.md#recover-safely).
+* On supervised runs, download the verified PDF from **Playback**. To compare formats, open **Readiness → Export a report → Journey summary**. Choose the affected group, use the full rehearsal period, create a PDF and choose **Create matching CSV** on that request. Compare cutoff, group, units, denominators and missing values for this [paired snapshot](reports.md). The leader compares observed downtime and separately labelled estimated savings with the stated alternative. Preserve Decision history, job checks and alert timing. Keep an untreated comparison under a different run ID.
+* Archive, reset, sign in and repeat twice from equivalent data with distinct UUIDs. Compare business results and actual action times. Repeat for each eligible trained path only after verifying the actual detector and selected forecast. Log a missing qualification as **blocked**. Fallback or an unavailable lifetime estimate cannot count as a trained demonstration.
+
+## J1 · June fleet
+
+1. Run the [13-step June walkthrough](june-rehearsal.md#walk-through-the-service-decision) on `june`. The planner checks LV-03 under load, LV-05 with a missing signal and LV-07 L01 bearing evidence separately from the fan. Record the first warning in either order, any confirmation and the original approved evidence.
+2. The planner compares 9, 11 and 16 June. Check that the early date leaves seven against a minimum of eight and the late date violates the actual act-by. Only use 11 June 08:00–11:00 with a supported 11–15 June act-by, available mechanic, kit and preparation time. The leader expects North 9/10 → 8/10 → 9/10. The technician records the actual finding and check. Compare 180 observed minutes against a 600-minute estimate, leaving 420 estimated minutes avoided.
+3. In another run inspect without replacement. Verify no new service epoch, no kit consumption and follow-up on persistent abnormal evidence. Test delayed entry and no intervention separately.
+4. Run Quick at 4× (144–216 s), Standard at 2× (240–360 s) and Technical at 1× (720–1080 s) twice each. Keep manual holds separate. Time the uninterrupted 1× ten-day feed independently (360 s). Use real elapsed time. Keep failed attempts.
+
+### Advanced June checks
+
+Use a separate pre-9-June snapshot with an approved 11 June job for [what-if evaluation](options.md). Compare the 9 and 16 June options separately. Verify the original dates remain in Schedule, and that stale inputs require a new evaluation. If the live decision occurred too late, record the limitation and use the separately seeded calendar check in `test_options_june.py`.
+
+In **Recurring issues**, define a North pump comparison over the affected period. Check the population, signals, direction, context and LV-07. Save a finding and assign a due date only when another comparable asset matches. The controlled ten-pump case in `test_insights.py` has three affected, eight assessed and two unassessed. Preserve the live denominator even if it differs.
+
+In **Resources**, test a second approved job against the one kit. Attempt both claims from different planner sessions and retain the losing job. Delay replenishment and inspect the earliest feasible window or absence of a feasible resolution. In **Forecast review**, filter the completed job by method. Confirmed wear contributes to warning accuracy. Early replacement excludes the lifetime from the crossing denominator. Check missed faults separately. In **Continuity**, follow the [delayed reporting exercise](site-exchange.md). The original approved interval must survive any review flag.
+
+## J2 · Factory
+
+1. Select `factory`. The planner inspects M-01 M01 spindle vibration and temperature. Open **Schedule → Compare windows** and compare the odd-day production commitment with the free four-hour stop. Reject the committed interval. Verify one fitter and a bearing kit.
+2. The technician records the bearing change over the selected four hours. The leader verifies 4/5 during work and 5/5 after return. Check the new epoch in component forecast history and five healthy readings under **Outcome**. The scoped summary should show five available after return, one resolution and 240 observed minutes.
+3. From separate resets repeat for M03 and M04. For calibration retain the reference, before and after deviation, technician and check time. For quality record the actual sample, disposition and line status. Compare linked corrections with the original completion and rerun verification. Check M02 and M05 companion histories. Run the three [fictional file exchanges](site-exchange.md) on a separate factory home.
+
+## J3 · Aviation
+
+1. Select `air`. The planner checks A-04 A04 self-test evidence. Reject the odd day with zero electrician minutes. Check site kit and crew for the free three-hour interval.
+2. In one run the technician performs inspection only. Confirm the existing epoch and follow-up when the original fault persists. In a fresh corrective run, at the effective end the planner chooses **Record subsystem status** on the job and enters the observed status with a new self-test reference. The assigned technician then completes the work with that same reference. Check **Work history** or the **Completed work and checks** report for the recorded test.
+3. The leader checks 2/3 aircraft during the stop and 3/3 after recorded return. Count the two support units separately. An expired or missing subsystem check stays unknown. Select only the aircraft group for the journey summary and verify three parents, one resolution and 180 observed minutes. Use the separate subsystem record for its status and freshness.
+
+## J4 · Marine
+
+1. Select `marine`. The planner opens N-01 N03 propulsion evidence beside its N01 auxiliary pump history. Compare a new outage with the matching four-hour odd-day stop. Prefer the existing interval when feasible.
+2. The technician records propulsion service and checks. Verify the propulsion epoch changes while the auxiliary history remains intact. The leader verifies 2/3 vessels during the stop, 3/3 after return and one four-hour outage in the cost comparison.
+3. Open N-02 separately and inspect its N05 subsystem status. Missing or expired evidence must leave it unknown. Keep N-02 availability and the N02 generator independent. Compare the summary with the distinct vessel list.
+
+## Supplementary land inspection
+
+Use `land-extra` from a separate reset. Inspect both L03 engines LT-01 and LT-02 under standard and high-altitude conditions. Check the applicable bands and leave an unsupported context unassessed. Inspect LB-01 L04 transmission first and service only after the evidence warrants it. Verify LG-01 L05 inspection-index replacement affects only its own epoch. Check the four-parent denominator before returning to June. See [recorded domain cases](domain-rehearsal.md#measured-service-evidence) for independent controls and prior results.
+
+For every journey record observed timing, both endings where applicable, rejected choices, discrepancies and reviewer outcome. Restore the clean June fixture, verify the archive and stop the demo. Keep the completed review separate from the [automated runs](wave-4-5.md).

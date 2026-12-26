@@ -1,6 +1,14 @@
 # AIMI · Predictive maintenance
 
-This Windows x64 application runs the V3.2 synthetic demonstration on loopback. Waves 4 and 5 connect statistical and trained evidence to alert review, maintenance decisions, constrained scheduling, field work, verification, readiness and cost comparisons. It starts paused on 1 June 2026 with 60 days of readings. No site data or external services are required. The statistical path works immediately. The [forecasting guide](docs/forecasting.md) explains how to inspect estimates and [offline qualification](docs/training.md) explains how to prepare and review a local candidate. An administrator must explicitly activate qualifying revisions. Follow the [maintenance workflow](docs/maintenance-ui.md) to review an alert, book work and check the outcome. The [operations guide](docs/operations.md) covers readiness, cost impact and decision history.
+This Windows x64 application runs the V3.2 synthetic demonstration on loopback. It starts paused on 1 June 2026 with 60 days of readings. No site data or external services are required. The statistical path works immediately. The [forecasting guide](docs/forecasting.md) explains how to inspect estimates and [offline qualification](docs/training.md) explains how to prepare and review a local candidate. An administrator must explicitly activate qualifying revisions. Follow the [maintenance workflow](docs/maintenance-ui.md) to review an alert, book work and check the outcome. The [operations guide](docs/operations.md) covers readiness, cost impact and decision history.
+
+Read the [release decision](docs/release.md) before presenting. The [operator guide](docs/operator.md) covers offline setup, safety limits and recovery. Use the [four presenter scripts](docs/presenter.md), [supervised playback](docs/playback.md), [report exports](docs/reports.md), [what-if planning and resources](docs/options.md), and [site exchange guide](docs/site-exchange.md) to exercise the remaining workflows. The [delivery index](docs/delivery.md) covers all eight waves and their integration dependencies.
+
+## Run the packaged demo on Windows x64
+
+Extract the complete AIMI folder to a private, writable local directory with a short path. Check the ZIP digest against the supplied checksum before launching it. Double-click **Start Demo.cmd**. The first launch verifies the package and installs its locked wheels using the included Python. The production browser client is already built. This path uses no downloads, Node installation or administrator access. Open [the local application](http://127.0.0.1:18765/) when ready. Use the private credentials generated in `runtime/demo-accounts.txt`. Double-click **Stop Demo.cmd** in the same directory when finished. Keep the folder in place and use a new folder for a later package.
+
+The kit starts on the formula path with synthetic data. It contains no prior user database, accounts or approved model registrations. See [release status](docs/release.md) before presenting. To verify an extracted kit again, run `.\.offline\python\cpython-3.14.11-windows-x86_64-none\python.exe scripts/package_demo.py --verify`. The source workflow below uses the default CLI port 8765. The packaged shortcuts use 18765.
 
 ## Run on the prepared laptop
 
@@ -32,6 +40,8 @@ Use Windows x64, Python 3.12 or later to run the bootstrap, Node 26.15.0 with np
 The runtime smoke check tests the loaded SQLite version, installed packages, a small numerical fit, and text extraction from an offline PDF using the bundled Vera font. It does not train a product model.
 
 ## Development and verification
+
+The [earlier-wave audit](docs/wave-1-5-audit.md), [route matrix](docs/route-matrix.md) and [release procedure](docs/release-round.md) separate development checks from a complete, independently reviewed round. For timed performance checks use the [laptop benchmark](docs/benchmark.md) on an idle, disconnected target. Use disposable homes for all failure and reset drills.
 
 See the [Wave 4 and 5 verification record](docs/wave-4-5.md), [June presenter guide](docs/june-rehearsal.md), [domain rehearsals](docs/domain-rehearsal.md), [Wave 3 verification record](docs/wave-3.md), [Wave 2 follow-up QA report](docs/wave-2-qa.md), [Wave 2 verification record](docs/wave-2.md) and [Wave 1 QA report](docs/wave-1-qa.md) for automated results, recovery drills and outstanding manual checks.
 

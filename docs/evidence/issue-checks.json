@@ -1,0 +1,2661 @@
+{
+  "date": "2026-12-26",
+  "version": "3.2.0",
+  "data_origin": "synthetic",
+  "build": "aa752319bee75273dfd4f0e50685a89e5a74d9af189f8a94a4c53e6a71931570",
+  "reviewer": "automated",
+  "scope": "Issue and dependency reconciliation, with related suites as pointers. Suite results cannot establish manual verification or approval of individual criteria.",
+  "release": "hold",
+  "independent_review": "pending",
+  "criteria_source": "docs/acceptance.json",
+  "tracker": {
+    "number": 87,
+    "state": "OPEN",
+    "criteria": [
+      "Every phase records its applicable automated and manual results, named reviewers, defects, regression tests and remaining blockers. Check all 86 linked tasks against their own criteria.",
+      "Verify all mappings above, the §10.8 equipment matrix, offline and recovery tests, all report combinations and the measured laptop budgets against the same frozen build.",
+      "Record either a formula-only rehearsal with explicit trained exclusions or a full demonstration with all 20 current revisions qualified and active, both methods and independent sign-off. Keep the release open if any applicable check is missing or fails. Use #86 for the actual decision.",
+      "Record version, applicable fixture and digest, run, method, reviewer, expected and observed behavior, and evidence links. Keep passed, failed, blocked and not run distinct.",
+      "For each discrepancy record reproducible steps and severity, add a regression check, and obtain an independent retest. Never fill a missing measurement with a target value."
+    ]
+  },
+  "common_exit_checks": {
+    "issues": [
+      9,
+      84
+    ],
+    "requirements": [
+      "Every numbered requirement has been exercised through the interface, not only through the API.",
+      "Every acceptance criterion passes as an automated test and by hand.",
+      "Wrong, missing, late, duplicate and boundary inputs have been tried.",
+      "Two users have changed the same record at the same time.",
+      "Each role has been tried, including one with no access.",
+      "The decision-history entries are correct.",
+      "Features that depend on it (12.1) still pass.",
+      "Feedback from its users has been collected, and every finding is fixed and retested."
+    ]
+  },
+  "checklist_matches": 440,
+  "stages": [
+    {
+      "wave": 1,
+      "ordered_tasks": [
+        1,
+        2,
+        9,
+        3,
+        5,
+        4,
+        6,
+        8,
+        7,
+        10,
+        11,
+        12,
+        13
+      ],
+      "checks": 65,
+      "closed": 13
+    },
+    {
+      "wave": 2,
+      "ordered_tasks": [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        22,
+        25,
+        21,
+        23,
+        24,
+        26
+      ],
+      "checks": 65,
+      "closed": 13
+    },
+    {
+      "wave": 3,
+      "ordered_tasks": [
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40
+      ],
+      "checks": 76,
+      "closed": 14
+    },
+    {
+      "wave": 4,
+      "ordered_tasks": [
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        49,
+        48,
+        50,
+        51,
+        52
+      ],
+      "checks": 62,
+      "closed": 0
+    },
+    {
+      "wave": 5,
+      "ordered_tasks": [
+        53,
+        54,
+        57,
+        55,
+        56,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63
+      ],
+      "checks": 57,
+      "closed": 0
+    },
+    {
+      "wave": 6,
+      "ordered_tasks": [
+        66,
+        67,
+        68,
+        64,
+        69,
+        65
+      ],
+      "checks": 30,
+      "closed": 0
+    },
+    {
+      "wave": 7,
+      "ordered_tasks": [
+        70,
+        72,
+        74,
+        76,
+        78,
+        71,
+        73,
+        75,
+        77,
+        79,
+        80,
+        81
+      ],
+      "checks": 60,
+      "closed": 0
+    },
+    {
+      "wave": 8,
+      "ordered_tasks": [
+        85,
+        82,
+        83,
+        84,
+        86
+      ],
+      "checks": 25,
+      "closed": 0
+    }
+  ],
+  "issues": [
+    {
+      "number": 1,
+      "wave": 1,
+      "phase": "P0",
+      "title": "[P0 · Platform] Lock the offline Windows toolchain and define package boundaries",
+      "github": "CLOSED",
+      "depends_on": [],
+      "checklist": [
+        "#1.1",
+        "#1.2",
+        "#1.3",
+        "#1.4",
+        "#1.5"
+      ],
+      "handoff": "Root locks, package roots and offline assets. Create the first shared commit with import boundaries and a local install check. Give every branch that base. Do not stage credentials or the live DB.",
+      "guide": "docs/platform.md",
+      "related_checks": [
+        "backend/tests/test_architecture.py",
+        "backend/tests/test_demo.py",
+        "backend/tests/test_offline_kit.py"
+      ]
+    },
+    {
+      "number": 2,
+      "wave": 1,
+      "phase": "P0",
+      "title": "[P0 · Database] Install the complete strict schema and enforce atomic SQLite writes",
+      "github": "CLOSED",
+      "depends_on": [
+        1
+      ],
+      "checklist": [
+        "#2.1",
+        "#2.2",
+        "#2.3",
+        "#2.4",
+        "#2.5"
+      ],
+      "handoff": "backend/migrations and core/db. Verify fresh DDL, strict tables, foreign keys, append-only triggers and atomic rollback. Give #9 a migration entry point without sharing fixture files.",
+      "guide": "docs/database.md",
+      "related_checks": [
+        "backend/tests/test_db.py",
+        "backend/tests/test_db_maintenance.py",
+        "backend/tests/test_db_recovery.py",
+        "backend/tests/test_release_recovery.py",
+        "frontend/e2e/recovery.spec.ts"
+      ]
+    },
+    {
+      "number": 9,
+      "wave": 1,
+      "phase": "P0",
+      "title": "[P0 · QA] Set up repeatable acceptance tests and the phase feedback process",
+      "github": "CLOSED",
+      "depends_on": [
+        1
+      ],
+      "checklist": [
+        "#9.1",
+        "#9.2",
+        "#9.3",
+        "#9.4",
+        "#9.5"
+      ],
+      "handoff": "Test discovery, shared fixture builders and CI. Provide isolated clocks, temp databases, actor contexts and coverage checks. Discover feature tests without editing feature directories.",
+      "guide": "docs/quality.md",
+      "related_checks": [
+        "backend/tests/test_architecture.py",
+        "backend/tests/test_quality.py",
+        "backend/tests/test_release.py"
+      ]
+    },
+    {
+      "number": 3,
+      "wave": 1,
+      "phase": "P0",
+      "title": "[P0 · Database] Create verified local backups and recover interrupted maintenance",
+      "github": "CLOSED",
+      "depends_on": [
+        2
+      ],
+      "checklist": [
+        "#3.1",
+        "#3.2",
+        "#3.3",
+        "#3.4",
+        "#3.5"
+      ],
+      "handoff": "core/backup and backup CLI command. Verify a WAL-aware online copy and retention with a disposable file. Expose one restore candidate interface for upgrades and reset.",
+      "guide": "docs/database.md",
+      "related_checks": [
+        "backend/tests/test_db.py",
+        "backend/tests/test_db_maintenance.py",
+        "backend/tests/test_db_recovery.py",
+        "backend/tests/test_release_recovery.py",
+        "frontend/e2e/recovery.spec.ts"
+      ]
+    },
+    {
+      "number": 5,
+      "wave": 1,
+      "phase": "P0",
+      "title": "[P0 · API] Standardize time, API contracts, concurrency and error handling",
+      "github": "CLOSED",
+      "depends_on": [
+        2
+      ],
+      "checklist": [
+        "#5.1",
+        "#5.2",
+        "#5.3",
+        "#5.4",
+        "#5.5"
+      ],
+      "handoff": "API composition, core/clock, core/errors and replay middleware. Freeze correlation, authorization hooks, canonical paths, version headers, keys, time and error shapes before clients and handlers integrate.",
+      "guide": "docs/platform.md",
+      "related_checks": [
+        "backend/tests/test_contract.py",
+        "backend/tests/test_platform_regressions.py",
+        "backend/tests/test_worker.py"
+      ]
+    },
+    {
+      "number": 4,
+      "wave": 1,
+      "phase": "P0",
+      "title": "[P0 · Database] Upgrade V2 and reopen V3 or V3.1 files without rewriting history",
+      "github": "CLOSED",
+      "depends_on": [
+        2,
+        3
+      ],
+      "checklist": [
+        "#4.1",
+        "#4.2",
+        "#4.3",
+        "#4.4",
+        "#4.5"
+      ],
+      "handoff": "CLI upgrade orchestration and legacy test data. Consume the shared migration and backup services. Reconcile signatures, counts and legacy history without introducing another migration head.",
+      "guide": "docs/database.md",
+      "related_checks": [
+        "backend/tests/test_db.py",
+        "backend/tests/test_db_maintenance.py",
+        "backend/tests/test_db_recovery.py",
+        "backend/tests/test_release_recovery.py",
+        "frontend/e2e/recovery.spec.ts"
+      ]
+    },
+    {
+      "number": 6,
+      "wave": 1,
+      "phase": "P0",
+      "title": "[P0 · Platform] Run leased background tasks and expose health and structured logs",
+      "github": "CLOSED",
+      "depends_on": [
+        2,
+        5
+      ],
+      "checklist": [
+        "#6.1",
+        "#6.2",
+        "#6.3",
+        "#6.4",
+        "#6.5"
+      ],
+      "handoff": "Worker loop, task registry, health handler and log setup. Prove lease expiry, safe retries and health visibility. Export one handler registration interface for all subsequent tasks.",
+      "guide": "docs/platform.md",
+      "related_checks": [
+        "backend/tests/test_contract.py",
+        "backend/tests/test_platform_regressions.py",
+        "backend/tests/test_worker.py"
+      ]
+    },
+    {
+      "number": 8,
+      "wave": 1,
+      "phase": "P0",
+      "title": "[P0 · UI] Build the Angular shell, generated client and accessible shared components",
+      "github": "CLOSED",
+      "depends_on": [
+        1,
+        5
+      ],
+      "checklist": [
+        "#8.1",
+        "#8.2",
+        "#8.3",
+        "#8.4",
+        "#8.5"
+      ],
+      "handoff": "Frontend shell, route host, shared components and client generation. Build from the published OpenAPI document. Verify typed clients, access slots and the offline banner. Keep root dependency changes with the toolchain owner.",
+      "guide": "docs/ui.md",
+      "related_checks": [
+        "backend/tests/test_identity.py",
+        "backend/tests/test_contract.py",
+        "frontend/e2e/access.spec.ts",
+        "frontend/e2e/workspace.spec.ts",
+        "frontend/e2e/defensive.spec.ts"
+      ]
+    },
+    {
+      "number": 7,
+      "wave": 1,
+      "phase": "P0",
+      "title": "[P0 · Platform] Start and stop the laptop demo with one command",
+      "github": "CLOSED",
+      "depends_on": [
+        1,
+        4,
+        5,
+        6,
+        8
+      ],
+      "checklist": [
+        "#7.1",
+        "#7.2",
+        "#7.3",
+        "#7.4",
+        "#7.5"
+      ],
+      "handoff": "Demo start/stop supervisor. Reach health with the local shell and stop cleanly. Reserve named provider hooks for later account, fixture and feed implementations.",
+      "guide": "docs/platform.md",
+      "related_checks": [
+        "backend/tests/test_architecture.py",
+        "backend/tests/test_demo.py",
+        "backend/tests/test_offline_kit.py"
+      ]
+    },
+    {
+      "number": 10,
+      "wave": 1,
+      "phase": "P1",
+      "title": "[P1 · Identity] Implement local authentication, session expiry and account administration",
+      "github": "CLOSED",
+      "depends_on": [
+        2,
+        5
+      ],
+      "checklist": [
+        "#10.1",
+        "#10.2",
+        "#10.3",
+        "#10.4",
+        "#10.5"
+      ],
+      "handoff": "core/auth and account endpoints. Expose session creation, principal lookup and revocation. Keep protected operations closed until the grant and audit adapters are connected.",
+      "guide": "docs/identity.md",
+      "related_checks": [
+        "backend/tests/test_identity.py",
+        "backend/tests/test_platform_regressions.py",
+        "backend/tests/test_route_matrix.py",
+        "frontend/e2e/access.spec.ts",
+        "frontend/e2e/workspace.spec.ts"
+      ]
+    },
+    {
+      "number": 11,
+      "wave": 1,
+      "phase": "P1",
+      "title": "[P1 · Identity] Enforce the seven-role permission matrix before every scoped read or write",
+      "github": "CLOSED",
+      "depends_on": [
+        2,
+        4,
+        5,
+        10
+      ],
+      "checklist": [
+        "#11.1",
+        "#11.2",
+        "#11.3",
+        "#11.4",
+        "#11.5"
+      ],
+      "handoff": "Permission seed, AccessScope and role assignment endpoints. Use the revocation interface. Reject out-of-scope reads and writes in SQL. Keep seed revisions separate from schema revisions.",
+      "guide": "docs/identity.md",
+      "related_checks": [
+        "backend/tests/test_identity.py",
+        "backend/tests/test_platform_regressions.py",
+        "backend/tests/test_route_matrix.py",
+        "frontend/e2e/access.spec.ts",
+        "frontend/e2e/workspace.spec.ts"
+      ]
+    },
+    {
+      "number": 12,
+      "wave": 1,
+      "phase": "P1",
+      "title": "[P1 · API] Write immutable decision history and expose audit and settings APIs",
+      "github": "CLOSED",
+      "depends_on": [
+        2,
+        5,
+        11,
+        10
+      ],
+      "checklist": [
+        "#12.1",
+        "#12.2",
+        "#12.3",
+        "#12.4",
+        "#12.5"
+      ],
+      "handoff": "core/history, settings and change-event writer. Connect identity and role changes to one transaction-level audit writer. Prove a failed audit rolls back the mutation.",
+      "guide": "docs/identity.md",
+      "related_checks": [
+        "backend/tests/test_identity.py",
+        "backend/tests/test_platform_regressions.py",
+        "backend/tests/test_route_matrix.py",
+        "frontend/e2e/access.spec.ts",
+        "frontend/e2e/workspace.spec.ts"
+      ]
+    },
+    {
+      "number": 13,
+      "wave": 1,
+      "phase": "P1",
+      "title": "[P1 · UI] Deliver sign-in, password, account, settings and audit screens",
+      "github": "CLOSED",
+      "depends_on": [
+        8,
+        10,
+        11,
+        12
+      ],
+      "checklist": [
+        "#13.1",
+        "#13.2",
+        "#13.3",
+        "#13.4",
+        "#13.5"
+      ],
+      "handoff": "Angular account pages and users, settings and audit modules. Verify role changes and sign-out, reserve the admin reset slot and avoid edits to future master-data pages.",
+      "guide": "docs/ui.md",
+      "related_checks": [
+        "backend/tests/test_identity.py",
+        "backend/tests/test_contract.py",
+        "frontend/e2e/access.spec.ts",
+        "frontend/e2e/workspace.spec.ts",
+        "frontend/e2e/defensive.spec.ts"
+      ]
+    },
+    {
+      "number": 14,
+      "wave": 2,
+      "phase": "P2",
+      "title": "[P2 · Data] Validate and freeze the 20-profile catalogue and five fixture mappings",
+      "github": "CLOSED",
+      "depends_on": [
+        2,
+        5,
+        11
+      ],
+      "checklist": [
+        "#14.1",
+        "#14.2",
+        "#14.3",
+        "#14.4",
+        "#14.5"
+      ],
+      "handoff": "Catalogue validator, frozen profiles and validation CLI. Freeze the profile shape, canonical digest and resolver interface. Test with an injected resolver. Complete real UUID binding with #15 in P2.",
+      "guide": "docs/fixtures.md",
+      "related_checks": [
+        "backend/tests/test_catalogue.py",
+        "backend/tests/test_fixtures.py"
+      ]
+    },
+    {
+      "number": 15,
+      "wave": 2,
+      "phase": "P2",
+      "title": "[P2 · API] Manage equipment master data and query authorized assets and sensor history",
+      "github": "CLOSED",
+      "depends_on": [
+        2,
+        11,
+        14
+      ],
+      "checklist": [
+        "#15.1",
+        "#15.2",
+        "#15.3",
+        "#15.4",
+        "#15.5"
+      ],
+      "handoff": "pm/assets, master resolver and asset/history queries. Supply the real ID lookup and retest catalogue publication. Use stored assessment examples before live projection exists.",
+      "guide": "docs/equipment.md",
+      "related_checks": [
+        "backend/tests/test_assets.py",
+        "backend/tests/test_condition.py",
+        "backend/tests/test_simulator_api.py",
+        "frontend/e2e/equipment.spec.ts"
+      ]
+    },
+    {
+      "number": 16,
+      "wave": 2,
+      "phase": "P2",
+      "title": "[P2 · API] Ingest readings and operational status through one validated import path",
+      "github": "CLOSED",
+      "depends_on": [
+        2,
+        5,
+        11,
+        15
+      ],
+      "checklist": [
+        "#16.1",
+        "#16.2",
+        "#16.3",
+        "#16.4",
+        "#16.5"
+      ],
+      "handoff": "pm/readings and availability input adapters. Prove row validation, conflict handling and atomic imports. Keep a separate private stage/commit interface for the later batch ledger.",
+      "guide": "docs/equipment.md",
+      "related_checks": [
+        "backend/tests/test_assets.py",
+        "backend/tests/test_condition.py",
+        "backend/tests/test_simulator_api.py",
+        "frontend/e2e/equipment.spec.ts"
+      ]
+    },
+    {
+      "number": 17,
+      "wave": 2,
+      "phase": "P2",
+      "title": "[P2 · Backend] Compute freshness, last-known severity and rebuildable condition projections",
+      "github": "CLOSED",
+      "depends_on": [
+        2,
+        16,
+        15
+      ],
+      "checklist": [
+        "#17.1",
+        "#17.2",
+        "#17.3",
+        "#17.4",
+        "#17.5"
+      ],
+      "handoff": "pm/assessment and projection rebuild. Test freshness, epoch handling, worst severity and projection equality. Consume generic signal examples without editing the June seed.",
+      "guide": "docs/equipment.md",
+      "related_checks": [
+        "backend/tests/test_assets.py",
+        "backend/tests/test_condition.py",
+        "backend/tests/test_simulator_api.py",
+        "frontend/e2e/equipment.spec.ts"
+      ]
+    },
+    {
+      "number": 18,
+      "wave": 2,
+      "phase": "P2",
+      "title": "[P2 · Fixtures] Seed the June fleet, warm-up history and planning inputs",
+      "github": "CLOSED",
+      "depends_on": [
+        14,
+        15,
+        16
+      ],
+      "checklist": [
+        "#18.1",
+        "#18.2",
+        "#18.3",
+        "#18.4",
+        "#18.5"
+      ],
+      "handoff": "fixtures/june and seed-only loader. Reconcile the 12 parents, 24 components, 60 hourly slots and North 9/10 availability. Leave calculated conditions to the assessment owner.",
+      "guide": "docs/fixtures.md",
+      "related_checks": [
+        "backend/tests/test_catalogue.py",
+        "backend/tests/test_fixtures.py"
+      ]
+    },
+    {
+      "number": 19,
+      "wave": 2,
+      "phase": "P2",
+      "title": "[P2 · UI] Build equipment administration, asset search and synchronized history views",
+      "github": "CLOSED",
+      "depends_on": [
+        8,
+        15,
+        17,
+        18
+      ],
+      "checklist": [
+        "#19.1",
+        "#19.2",
+        "#19.3",
+        "#19.4",
+        "#19.5"
+      ],
+      "handoff": "Angular asset and master-data feature modules. Check filtering, unit-specific history, missing channels and the real seed. Provide panel slots for forecasts, explanations and reports.",
+      "guide": "docs/equipment.md",
+      "related_checks": [
+        "backend/tests/test_assets.py",
+        "backend/tests/test_condition.py",
+        "backend/tests/test_simulator_api.py",
+        "frontend/e2e/equipment.spec.ts"
+      ]
+    },
+    {
+      "number": 20,
+      "wave": 2,
+      "phase": "P3",
+      "title": "[P3 · API] Manage run and scenario lifecycles with scoped commands and events",
+      "github": "CLOSED",
+      "depends_on": [
+        5,
+        11,
+        14,
+        18
+      ],
+      "checklist": [
+        "#20.1",
+        "#20.2",
+        "#20.3",
+        "#20.4",
+        "#20.5"
+      ],
+      "handoff": "Run, scenario and feed-control commands. Freeze run/version checks, event sequencing and the reservation boundary. Keep hidden fault progression out of public services.",
+      "guide": "docs/simulation.md",
+      "related_checks": [
+        "backend/tests/test_simulator_api.py",
+        "backend/tests/test_simulation.py",
+        "backend/tests/test_feed_transport.py",
+        "backend/tests/test_fixtures.py",
+        "frontend/e2e/equipment.spec.ts",
+        "frontend/e2e/recovery.spec.ts"
+      ]
+    },
+    {
+      "number": 22,
+      "wave": 2,
+      "phase": "P3",
+      "title": "[P3 · Simulation] Generate deterministic hourly signals and implement S01–S14 scenarios",
+      "github": "CLOSED",
+      "depends_on": [
+        14,
+        18
+      ],
+      "checklist": [
+        "#22.1",
+        "#22.2",
+        "#22.3",
+        "#22.4",
+        "#22.5"
+      ],
+      "handoff": "Feed-only physics and private scenario definitions. Test seeded slice equivalence, masks, S01–S14 compatibility and expected counts without modifying public catalogue files.",
+      "guide": "docs/simulation.md",
+      "related_checks": [
+        "backend/tests/test_simulator_api.py",
+        "backend/tests/test_simulation.py",
+        "backend/tests/test_feed_transport.py",
+        "backend/tests/test_fixtures.py",
+        "frontend/e2e/equipment.spec.ts",
+        "frontend/e2e/recovery.spec.ts"
+      ]
+    },
+    {
+      "number": 25,
+      "wave": 2,
+      "phase": "P3",
+      "title": "[P3 · UI] Refresh visible operational data without disrupting edits or selections",
+      "github": "CLOSED",
+      "depends_on": [
+        5,
+        8,
+        11,
+        12
+      ],
+      "checklist": [
+        "#25.1",
+        "#25.2",
+        "#25.3",
+        "#25.4",
+        "#25.5"
+      ],
+      "handoff": "Scoped update endpoint and Angular update service. Verify three-second polling, hidden-tab recovery and five-second visibility. Expose a topic subscription hook without editing every host screen.",
+      "guide": "docs/simulation.md",
+      "related_checks": [
+        "backend/tests/test_simulator_api.py",
+        "backend/tests/test_simulation.py",
+        "backend/tests/test_feed_transport.py",
+        "backend/tests/test_fixtures.py",
+        "frontend/e2e/equipment.spec.ts",
+        "frontend/e2e/recovery.spec.ts"
+      ]
+    },
+    {
+      "number": 21,
+      "wave": 2,
+      "phase": "P3",
+      "title": "[P3 · Backend] Reserve, stage and acknowledge complete feed batches exactly once",
+      "github": "CLOSED",
+      "depends_on": [
+        2,
+        6,
+        16,
+        20
+      ],
+      "checklist": [
+        "#21.1",
+        "#21.2",
+        "#21.3",
+        "#21.4",
+        "#21.5"
+      ],
+      "handoff": "Reservation, staging and acknowledgement service. Prove 118 readings plus two gaps, one committed effect and rejection of expired leases. This is the sole owner of clock advancement.",
+      "guide": "docs/simulation.md",
+      "related_checks": [
+        "backend/tests/test_simulator_api.py",
+        "backend/tests/test_simulation.py",
+        "backend/tests/test_feed_transport.py",
+        "backend/tests/test_fixtures.py",
+        "frontend/e2e/equipment.spec.ts",
+        "frontend/e2e/recovery.spec.ts"
+      ]
+    },
+    {
+      "number": 23,
+      "wave": 2,
+      "phase": "P3",
+      "title": "[P3 · Simulation] Run the separate API-only feed and control its cadence and pause points",
+      "github": "CLOSED",
+      "depends_on": [
+        7,
+        16,
+        20,
+        21,
+        22
+      ],
+      "checklist": [
+        "#23.1",
+        "#23.2",
+        "#23.3",
+        "#23.4",
+        "#23.5"
+      ],
+      "handoff": "HTTP feed process and its retry loop. Test lost acknowledgements and pause boundaries against a separate API instance. Use the reservation contract without writing the DB.",
+      "guide": "docs/simulation.md",
+      "related_checks": [
+        "backend/tests/test_simulator_api.py",
+        "backend/tests/test_simulation.py",
+        "backend/tests/test_feed_transport.py",
+        "backend/tests/test_fixtures.py",
+        "frontend/e2e/equipment.spec.ts",
+        "frontend/e2e/recovery.spec.ts"
+      ]
+    },
+    {
+      "number": 24,
+      "wave": 2,
+      "phase": "P3",
+      "title": "[P3 · Platform] Reset or switch fixtures safely with archive verification and run fencing",
+      "github": "CLOSED",
+      "depends_on": [
+        3,
+        4,
+        6,
+        11,
+        18,
+        20,
+        21
+      ],
+      "checklist": [
+        "#24.1",
+        "#24.2",
+        "#24.3",
+        "#24.4",
+        "#24.5"
+      ],
+      "handoff": "Reset coordinator and CLI reset/prepare commands. Fence writers, install a verified seed, issue a fresh UUID and reject stale leases. Never exercise replacement against a peer’s running file.",
+      "guide": "docs/simulation.md",
+      "related_checks": [
+        "backend/tests/test_simulator_api.py",
+        "backend/tests/test_simulation.py",
+        "backend/tests/test_feed_transport.py",
+        "backend/tests/test_fixtures.py",
+        "frontend/e2e/equipment.spec.ts",
+        "frontend/e2e/recovery.spec.ts"
+      ]
+    },
+    {
+      "number": 26,
+      "wave": 2,
+      "phase": "P3",
+      "title": "[P3 · UI] Add scoped feed controls, fixture selection and reset confirmation",
+      "github": "CLOSED",
+      "depends_on": [
+        8,
+        13,
+        20,
+        24,
+        25,
+        23
+      ],
+      "checklist": [
+        "#26.1",
+        "#26.2",
+        "#26.3",
+        "#26.4",
+        "#26.5"
+      ],
+      "handoff": "Operational control bar and Settings reset adapter. Check full versus partial scope, consent boundaries, reset sign-out and heartbeat state with the real HTTP process.",
+      "guide": "docs/simulation.md",
+      "related_checks": [
+        "backend/tests/test_simulator_api.py",
+        "backend/tests/test_simulation.py",
+        "backend/tests/test_feed_transport.py",
+        "backend/tests/test_fixtures.py",
+        "frontend/e2e/equipment.spec.ts",
+        "frontend/e2e/recovery.spec.ts"
+      ]
+    },
+    {
+      "number": 27,
+      "wave": 3,
+      "phase": "P4",
+      "title": "[P4 · Backend] Detect persistent changes in comparable operating conditions",
+      "github": "CLOSED",
+      "depends_on": [
+        14,
+        16,
+        17,
+        22
+      ],
+      "checklist": [
+        "#27.1",
+        "#27.2",
+        "#27.3",
+        "#27.4",
+        "#27.5",
+        "#27.6"
+      ],
+      "handoff": "pm/detection and comparable sample selection. Prove context changes stay healthy, limit crossings are immediate and independent fault groups retain separate histories.",
+      "guide": "docs/forecasting.md",
+      "related_checks": [
+        "backend/tests/test_forecasting.py",
+        "backend/tests/test_forecast_pipeline.py",
+        "frontend/e2e/analysis.spec.ts"
+      ]
+    },
+    {
+      "number": 28,
+      "wave": 3,
+      "phase": "P4",
+      "title": "[P4 · Backend] Estimate directional remaining life with independent Theil–Sen bounds",
+      "github": "CLOSED",
+      "depends_on": [
+        14,
+        27
+      ],
+      "checklist": [
+        "#28.1",
+        "#28.2",
+        "#28.3",
+        "#28.4",
+        "#28.5"
+      ],
+      "handoff": "pm/forecasting trend functions. Return an intact ordered range or reason. Verify both directions, 19/20 samples and sign-normalized bounds.",
+      "guide": "docs/forecasting.md",
+      "related_checks": [
+        "backend/tests/test_forecasting.py",
+        "backend/tests/test_forecast_pipeline.py",
+        "frontend/e2e/analysis.spec.ts"
+      ]
+    },
+    {
+      "number": 29,
+      "wave": 3,
+      "phase": "P4",
+      "title": "[P4 · API] Map remaining hours to deadlines and retain immutable forecast versions",
+      "github": "CLOSED",
+      "depends_on": [
+        5,
+        11,
+        28
+      ],
+      "checklist": [
+        "#29.1",
+        "#29.2",
+        "#29.3",
+        "#29.4",
+        "#29.5",
+        "#29.6"
+      ],
+      "handoff": "Usage-plan routes, calendar mapper and forecast repository. Verify reliable dates, hours-only fallback, timing boundaries and version preservation. Publish the response shape before worker and UI integration.",
+      "guide": "docs/forecasting.md",
+      "related_checks": [
+        "backend/tests/test_forecasting.py",
+        "backend/tests/test_forecast_pipeline.py",
+        "frontend/e2e/analysis.spec.ts"
+      ]
+    },
+    {
+      "number": 30,
+      "wave": 3,
+      "phase": "P4",
+      "title": "[P4 · Backend] Process reassessments and time sweeps in observation order",
+      "github": "CLOSED",
+      "depends_on": [
+        6,
+        17,
+        21,
+        27,
+        28,
+        29,
+        23
+      ],
+      "checklist": [
+        "#30.1",
+        "#30.2",
+        "#30.3",
+        "#30.4",
+        "#30.5"
+      ],
+      "handoff": "Worker reassessment and sweep handlers. Commit task, results, events and checkpoint atomically. Publish stage hooks without changing the worker queue implementation.",
+      "guide": "docs/forecasting.md",
+      "related_checks": [
+        "backend/tests/test_forecasting.py",
+        "backend/tests/test_forecast_pipeline.py",
+        "frontend/e2e/analysis.spec.ts"
+      ]
+    },
+    {
+      "number": 31,
+      "wave": 3,
+      "phase": "P4",
+      "title": "[P4 · UI] Show anomaly timelines, forecast history and usage-plan editing",
+      "github": "CLOSED",
+      "depends_on": [
+        8,
+        19,
+        25,
+        27,
+        29
+      ],
+      "checklist": [
+        "#31.1",
+        "#31.2",
+        "#31.3",
+        "#31.4",
+        "#31.5"
+      ],
+      "handoff": "Angular anomaly timeline, forecast panels and usage dialog. Show original issue time, hours, revisions and missing dates. Integrate through existing asset slots using fixed responses.",
+      "guide": "docs/forecasting.md",
+      "related_checks": [
+        "backend/tests/test_forecasting.py",
+        "backend/tests/test_forecast_pipeline.py",
+        "frontend/e2e/analysis.spec.ts"
+      ]
+    },
+    {
+      "number": 32,
+      "wave": 3,
+      "phase": "P5",
+      "title": "[P5 · ML] Generate 8,800 independent synthetic histories and lock the data splits",
+      "github": "CLOSED",
+      "depends_on": [
+        1,
+        14,
+        22
+      ],
+      "checklist": [
+        "#32.1",
+        "#32.2",
+        "#32.3",
+        "#32.4",
+        "#32.5"
+      ],
+      "handoff": "ML generator, split manifests and cohort caches. Lock parent-disjoint histories with seed and exclusion evidence. Never send presentation identities or future labels to fitting.",
+      "guide": "docs/training.md",
+      "related_checks": [
+        "backend/tests/test_ml_features.py",
+        "backend/tests/test_ml_offline.py",
+        "backend/tests/test_model_serving.py"
+      ]
+    },
+    {
+      "number": 33,
+      "wave": 3,
+      "phase": "P5",
+      "title": "[P5 · ML] Share one causal 42-feature vector across training, inference and replay",
+      "github": "CLOSED",
+      "depends_on": [
+        14,
+        27,
+        32
+      ],
+      "checklist": [
+        "#33.1",
+        "#33.2",
+        "#33.3",
+        "#33.4",
+        "#33.5",
+        "#33.6"
+      ],
+      "handoff": "ml/inputs and golden vectors. Publish a versioned 42-column vector. Reproduce the same inputs offline and in the worker before fitting.",
+      "guide": "docs/training.md",
+      "related_checks": [
+        "backend/tests/test_ml_features.py",
+        "backend/tests/test_ml_offline.py",
+        "backend/tests/test_model_serving.py"
+      ]
+    },
+    {
+      "number": 34,
+      "wave": 3,
+      "phase": "P5",
+      "title": "[P5 · ML] Fit exactly three shared estimators and freeze the validation policy",
+      "github": "CLOSED",
+      "depends_on": [
+        1,
+        32,
+        33
+      ],
+      "checklist": [
+        "#34.1",
+        "#34.2",
+        "#34.3",
+        "#34.4",
+        "#34.5"
+      ],
+      "handoff": "Training command, fit masks and validation policy. Freeze three estimators and validation thresholds. Publish the pure first-confirmation eligibility predicate before using calibration data.",
+      "guide": "docs/training.md",
+      "related_checks": [
+        "backend/tests/test_ml_features.py",
+        "backend/tests/test_ml_offline.py",
+        "backend/tests/test_model_serving.py"
+      ]
+    },
+    {
+      "number": 35,
+      "wave": 3,
+      "phase": "P5",
+      "title": "[P5 · ML] Calibrate one pooled 80% remaining-life interval and validate its binding",
+      "github": "CLOSED",
+      "depends_on": [
+        33,
+        34
+      ],
+      "checklist": [
+        "#35.1",
+        "#35.2",
+        "#35.3",
+        "#35.4",
+        "#35.5"
+      ],
+      "handoff": "Calibration selector, residuals and radius metadata. Use the frozen predicate, one eligible checkpoint per parent and one bound radius. Share the same selector with evaluation.",
+      "guide": "docs/training.md",
+      "related_checks": [
+        "backend/tests/test_ml_features.py",
+        "backend/tests/test_ml_offline.py",
+        "backend/tests/test_model_serving.py"
+      ]
+    },
+    {
+      "number": 36,
+      "wave": 3,
+      "phase": "P5",
+      "title": "[P5 · ML] Combine statistical, known-pattern and novelty evidence at runtime",
+      "github": "CLOSED",
+      "depends_on": [
+        27,
+        28,
+        30,
+        33,
+        35
+      ],
+      "checklist": [
+        "#36.1",
+        "#36.2",
+        "#36.3",
+        "#36.4",
+        "#36.5"
+      ],
+      "handoff": "Worker method-selection and streak logic. Prove the statistical path runs independently. Inject a verified-bundle interface with controlled scores until the registry is connected.",
+      "guide": "docs/training.md",
+      "related_checks": [
+        "backend/tests/test_ml_features.py",
+        "backend/tests/test_ml_offline.py",
+        "backend/tests/test_model_serving.py"
+      ]
+    },
+    {
+      "number": 37,
+      "wave": 3,
+      "phase": "P5",
+      "title": "[P5 · ML] Evaluate locked candidates and record 20 separate qualification decisions",
+      "github": "CLOSED",
+      "depends_on": [
+        28,
+        32,
+        35,
+        36
+      ],
+      "checklist": [
+        "#37.1",
+        "#37.2",
+        "#37.3",
+        "#37.4",
+        "#37.5"
+      ],
+      "handoff": "Independent evaluator, metrics and signed-off result data. Evaluate locked candidates per profile. Preserve failures and denominators. Never tune the candidate from the independent run.",
+      "guide": "docs/training.md",
+      "related_checks": [
+        "backend/tests/test_ml_features.py",
+        "backend/tests/test_ml_offline.py",
+        "backend/tests/test_model_serving.py"
+      ]
+    },
+    {
+      "number": 38,
+      "wave": 3,
+      "phase": "P5",
+      "title": "[P5 · API] Verify one local model bundle and activate eligible revisions atomically",
+      "github": "CLOSED",
+      "depends_on": [
+        2,
+        11,
+        34,
+        35,
+        37,
+        36
+      ],
+      "checklist": [
+        "#38.1",
+        "#38.2",
+        "#38.3",
+        "#38.4",
+        "#38.5",
+        "#38.6"
+      ],
+      "handoff": "Trusted loader, version registry and metadata/activation routes. Verify digest, classes, calibration, scope and atomic activation or fallback. Provide a verified handle to the hybrid service.",
+      "guide": "docs/wave-3.md",
+      "related_checks": [
+        "backend/tests/test_model_serving.py",
+        "backend/tests/test_ml_offline.py",
+        "frontend/e2e/analysis.spec.ts"
+      ]
+    },
+    {
+      "number": 39,
+      "wave": 3,
+      "phase": "P5",
+      "title": "[P5 · ML] Persist decision provenance and reproduce signed signal explanations",
+      "github": "CLOSED",
+      "depends_on": [
+        30,
+        33,
+        36,
+        38
+      ],
+      "checklist": [
+        "#39.1",
+        "#39.2",
+        "#39.3",
+        "#39.4",
+        "#39.5",
+        "#39.6",
+        "#39.7"
+      ],
+      "handoff": "Explanation replay and component evidence persistence. Prove signed perturbations and record separate detection and lifetime methods within the assessment transaction.",
+      "guide": "docs/wave-3.md",
+      "related_checks": [
+        "backend/tests/test_model_serving.py",
+        "backend/tests/test_ml_offline.py",
+        "frontend/e2e/analysis.spec.ts"
+      ]
+    },
+    {
+      "number": 40,
+      "wave": 3,
+      "phase": "P5",
+      "title": "[P5 · UI] Show model qualification, activation and per-decision explanations",
+      "github": "CLOSED",
+      "depends_on": [
+        8,
+        11,
+        25,
+        38,
+        39,
+        19
+      ],
+      "checklist": [
+        "#40.1",
+        "#40.2",
+        "#40.3",
+        "#40.4",
+        "#40.5"
+      ],
+      "handoff": "Angular metadata page and evidence panels. Confirm admin-only activation, scoped evidence and no asset calls from metadata views. Record failed or pending revisions explicitly.",
+      "guide": "docs/wave-3.md",
+      "related_checks": [
+        "backend/tests/test_model_serving.py",
+        "backend/tests/test_ml_offline.py",
+        "frontend/e2e/analysis.spec.ts"
+      ]
+    },
+    {
+      "number": 41,
+      "wave": 4,
+      "phase": "P6",
+      "title": "[P6 · Backend] Share daily capacity calculations across urgency, scheduling and readiness",
+      "github": "OPEN",
+      "depends_on": [
+        11,
+        16,
+        18,
+        29
+      ],
+      "checklist": [
+        "#41.1",
+        "#41.2",
+        "#41.3",
+        "#41.4",
+        "#41.5"
+      ],
+      "handoff": "pm/readiness daily capacity functions. Freeze distinct parent/day sets and the margin function with proposed intervals. Do not require a booking screen to compute availability impact.",
+      "guide": "docs/maintenance-ui.md",
+      "related_checks": [
+        "backend/tests/test_alerts.py",
+        "backend/tests/test_scheduling.py",
+        "frontend/e2e/maintenance.spec.ts"
+      ]
+    },
+    {
+      "number": 42,
+      "wave": 4,
+      "phase": "P6",
+      "title": "[P6 · API] Rank persistent alerts and manage ownership, follow-up and closure",
+      "github": "OPEN",
+      "depends_on": [
+        11,
+        12,
+        27,
+        29,
+        36,
+        41,
+        30
+      ],
+      "checklist": [
+        "#42.1",
+        "#42.2",
+        "#42.3",
+        "#42.4",
+        "#42.5"
+      ],
+      "handoff": "pm/alerts, urgency, transition methods and worklist. Use the capacity service. Preserve first warning, one unresolved alert and both confirmation orders. Expose transition methods to the later booking service.",
+      "guide": "docs/maintenance-ui.md",
+      "related_checks": [
+        "backend/tests/test_alerts.py",
+        "backend/tests/test_scheduling.py",
+        "frontend/e2e/maintenance.spec.ts"
+      ]
+    },
+    {
+      "number": 43,
+      "wave": 4,
+      "phase": "P6",
+      "title": "[P6 · API] Explain provisional diagnoses and approve a versioned action into a planned job",
+      "github": "OPEN",
+      "depends_on": [
+        11,
+        14,
+        29,
+        39,
+        42
+      ],
+      "checklist": [
+        "#43.1",
+        "#43.2",
+        "#43.3",
+        "#43.4",
+        "#43.5"
+      ],
+      "handoff": "Recommendations, immutable decision and initial job creation. Create one planned job transactionally for a current decision. Reserve subsequent job mutation for the job execution service.",
+      "guide": "docs/maintenance-ui.md",
+      "related_checks": [
+        "backend/tests/test_alerts.py",
+        "backend/tests/test_scheduling.py",
+        "frontend/e2e/maintenance.spec.ts"
+      ]
+    },
+    {
+      "number": 44,
+      "wave": 4,
+      "phase": "P6",
+      "title": "[P6 · UI] Deliver the alert queue, evidence timeline and approval workflow",
+      "github": "OPEN",
+      "depends_on": [
+        8,
+        25,
+        31,
+        40,
+        42,
+        43
+      ],
+      "checklist": [
+        "#44.1",
+        "#44.2",
+        "#44.3",
+        "#44.4",
+        "#44.5"
+      ],
+      "handoff": "Angular alert queue and decision dialogs. Verify evidence comparison and supersession against live endpoints. Leave planned-alert confirmation to P7.",
+      "guide": "docs/maintenance-ui.md",
+      "related_checks": [
+        "backend/tests/test_alerts.py",
+        "backend/tests/test_scheduling.py",
+        "frontend/e2e/maintenance.spec.ts"
+      ]
+    },
+    {
+      "number": 45,
+      "wave": 4,
+      "phase": "P7",
+      "title": "[P7 · API] Reserve parts and crew atomically and invalidate affected bookings",
+      "github": "OPEN",
+      "depends_on": [
+        2,
+        11,
+        43
+      ],
+      "checklist": [
+        "#45.1",
+        "#45.2",
+        "#45.3",
+        "#45.4",
+        "#45.5"
+      ],
+      "handoff": "pm/resources supply records and allocation writer. Provide separate read and transactional reserve interfaces. Race two claimants for the last kit, with no partial crew allocation.",
+      "guide": "docs/maintenance-ui.md",
+      "related_checks": [
+        "backend/tests/test_scheduling.py",
+        "backend/tests/test_options_june.py",
+        "frontend/e2e/maintenance.spec.ts",
+        "frontend/e2e/transactions.spec.ts"
+      ]
+    },
+    {
+      "number": 46,
+      "wave": 4,
+      "phase": "P7",
+      "title": "[P7 · Backend] Evaluate service windows and explain feasible, provisional or unresolved plans",
+      "github": "OPEN",
+      "depends_on": [
+        29,
+        41,
+        43,
+        45
+      ],
+      "checklist": [
+        "#46.1",
+        "#46.2",
+        "#46.3",
+        "#46.4",
+        "#46.5",
+        "#46.6"
+      ],
+      "handoff": "pm/scheduling candidate evaluation and planning inputs. Publish a pure evaluator with conflict, unconfirmed and feasible states. Never reserve or reschedule from an evaluation.",
+      "guide": "docs/maintenance-ui.md",
+      "related_checks": [
+        "backend/tests/test_scheduling.py",
+        "backend/tests/test_options_june.py",
+        "frontend/e2e/maintenance.spec.ts",
+        "frontend/e2e/transactions.spec.ts"
+      ]
+    },
+    {
+      "number": 47,
+      "wave": 4,
+      "phase": "P7",
+      "title": "[P7 · API] Confirm, reschedule and review bookings and compatible shared stops",
+      "github": "OPEN",
+      "depends_on": [
+        12,
+        42,
+        43,
+        45,
+        46
+      ],
+      "checklist": [
+        "#47.1",
+        "#47.2",
+        "#47.3",
+        "#47.4",
+        "#47.5",
+        "#47.6"
+      ],
+      "handoff": "pm/scheduling booking commands, revisions and shared stops. Bind the evaluator, allocation and alert transitions in one transaction. Publish a composable reschedule operation and a review trigger.",
+      "guide": "docs/maintenance-ui.md",
+      "related_checks": [
+        "backend/tests/test_scheduling.py",
+        "backend/tests/test_options_june.py",
+        "frontend/e2e/maintenance.spec.ts",
+        "frontend/e2e/transactions.spec.ts"
+      ]
+    },
+    {
+      "number": 49,
+      "wave": 4,
+      "phase": "P7",
+      "title": "[P7 · API] Assign work and record immutable technician completions and corrections",
+      "github": "OPEN",
+      "depends_on": [
+        11,
+        12,
+        43,
+        47
+      ],
+      "checklist": [
+        "#49.1",
+        "#49.2",
+        "#49.3",
+        "#49.4",
+        "#49.5"
+      ],
+      "handoff": "pm/jobs assignment, work and completion commands. Publish the assignment endpoint and typed check callback. Preserve completion versions. Keep unresolved evidence pending until the actual verifiers attach.",
+      "guide": "docs/maintenance-ui.md",
+      "related_checks": [
+        "backend/tests/test_jobs.py",
+        "backend/tests/test_scheduling.py",
+        "frontend/e2e/maintenance.spec.ts"
+      ]
+    },
+    {
+      "number": 48,
+      "wave": 4,
+      "phase": "P7",
+      "title": "[P7 · UI] Build the service calendar, planning inputs and booking review worklist",
+      "github": "OPEN",
+      "depends_on": [
+        8,
+        25,
+        31,
+        45,
+        46,
+        47,
+        49
+      ],
+      "checklist": [
+        "#48.1",
+        "#48.2",
+        "#48.3",
+        "#48.4",
+        "#48.5"
+      ],
+      "handoff": "Angular calendar, planning inputs and allocation dialog. Use the existing assignment endpoint. Reserve the technician-control slot for the jobs page. Keep the allocation dialog reusable by the advanced resource UI.",
+      "guide": "docs/maintenance-ui.md",
+      "related_checks": [
+        "backend/tests/test_scheduling.py",
+        "backend/tests/test_options_june.py",
+        "frontend/e2e/maintenance.spec.ts",
+        "frontend/e2e/transactions.spec.ts"
+      ]
+    },
+    {
+      "number": 50,
+      "wave": 4,
+      "phase": "P7",
+      "title": "[P7 · API] Record profile-specific checks and independent subsystem status",
+      "github": "OPEN",
+      "depends_on": [
+        11,
+        14,
+        49
+      ],
+      "checklist": [
+        "#50.1",
+        "#50.2",
+        "#50.3",
+        "#50.4",
+        "#50.5"
+      ],
+      "handoff": "Typed check validators and subsystem event endpoints. Bind the completion hook with M03/M04 and A04/N05 schemas. Scope status by cutoff and keep parent availability independent.",
+      "guide": "docs/maintenance-ui.md",
+      "related_checks": [
+        "backend/tests/test_jobs.py",
+        "backend/tests/test_scheduling.py",
+        "frontend/e2e/maintenance.spec.ts"
+      ]
+    },
+    {
+      "number": 51,
+      "wave": 4,
+      "phase": "P7",
+      "title": "[P7 · Backend] Verify post-service evidence and reflect actual work in the feed",
+      "github": "OPEN",
+      "depends_on": [
+        23,
+        27,
+        42,
+        49,
+        50,
+        30
+      ],
+      "checklist": [
+        "#51.1",
+        "#51.2",
+        "#51.3",
+        "#51.4",
+        "#51.5"
+      ],
+      "handoff": "Verification service and effective-work feed adapter. Apply the actual service to the correct epoch. Prove early abnormal follow-up, five-sample resolution and recorded status feedback.",
+      "guide": "docs/maintenance-ui.md",
+      "related_checks": [
+        "backend/tests/test_jobs.py",
+        "backend/tests/test_scheduling.py",
+        "frontend/e2e/maintenance.spec.ts"
+      ]
+    },
+    {
+      "number": 52,
+      "wave": 4,
+      "phase": "P7",
+      "title": "[P7 · UI] Build assigned job lists, completion forms and before/after verification",
+      "github": "OPEN",
+      "depends_on": [
+        8,
+        25,
+        49,
+        50,
+        51,
+        48
+      ],
+      "checklist": [
+        "#52.1",
+        "#52.2",
+        "#52.3",
+        "#52.4",
+        "#52.5"
+      ],
+      "handoff": "Angular job pages, completion forms and assignment control. Fill the calendar slot from the jobs module. Test completion, correction, control permissions and both outcomes without forking schedule UI.",
+      "guide": "docs/maintenance-ui.md",
+      "related_checks": [
+        "backend/tests/test_jobs.py",
+        "backend/tests/test_scheduling.py",
+        "frontend/e2e/maintenance.spec.ts"
+      ]
+    },
+    {
+      "number": 53,
+      "wave": 5,
+      "phase": "P8",
+      "title": "[P8 · API] Project scoped fleet readiness, forecast exposure and shortfall contributors",
+      "github": "OPEN",
+      "depends_on": [
+        11,
+        29,
+        41,
+        47,
+        50
+      ],
+      "checklist": [
+        "#53.1",
+        "#53.2",
+        "#53.3",
+        "#53.4",
+        "#53.5",
+        "#53.6"
+      ],
+      "handoff": "pm/readiness projected totals and contributor queries. Reuse capacity and current status. Verify distinct parents, subsystem populations and projected shortfalls.",
+      "guide": "docs/operations.md",
+      "related_checks": [
+        "backend/tests/test_operations.py",
+        "backend/tests/test_cost_inputs.py",
+        "frontend/e2e/operations.spec.ts"
+      ]
+    },
+    {
+      "number": 54,
+      "wave": 5,
+      "phase": "P8",
+      "title": "[P8 · API] Compare planned work with breakdown or fixed-interval maintenance",
+      "github": "OPEN",
+      "depends_on": [
+        11,
+        47,
+        49
+      ],
+      "checklist": [
+        "#54.1",
+        "#54.2",
+        "#54.3",
+        "#54.4",
+        "#54.5",
+        "#54.6"
+      ],
+      "handoff": "pm/costs assumption versions, interval union and comparisons. Prove shared intervals count once and unknown costs stay distinct from zero. Publish one read-only comparison calculator.",
+      "guide": "docs/operations.md",
+      "related_checks": [
+        "backend/tests/test_operations.py",
+        "backend/tests/test_cost_inputs.py",
+        "frontend/e2e/operations.spec.ts"
+      ]
+    },
+    {
+      "number": 57,
+      "wave": 5,
+      "phase": "P8",
+      "title": "[P8 · UI] Trace maintenance decisions and corrections in scoped history",
+      "github": "OPEN",
+      "depends_on": [
+        8,
+        12,
+        25,
+        47,
+        49
+      ],
+      "checklist": [
+        "#57.1",
+        "#57.2",
+        "#57.3",
+        "#57.4",
+        "#57.5"
+      ],
+      "handoff": "Angular scoped decision-history view. Use existing immutable events. Verify old and new dates, actor and reason without editing global audit or writing history.",
+      "guide": "docs/operations.md",
+      "related_checks": [
+        "backend/tests/test_operations.py",
+        "backend/tests/test_cost_inputs.py",
+        "frontend/e2e/operations.spec.ts"
+      ]
+    },
+    {
+      "number": 55,
+      "wave": 5,
+      "phase": "P8",
+      "title": "[P8 · UI] Present current and projected readiness with traceable asset counts",
+      "github": "OPEN",
+      "depends_on": [
+        8,
+        25,
+        53
+      ],
+      "checklist": [
+        "#55.1",
+        "#55.2",
+        "#55.3",
+        "#55.4",
+        "#55.5"
+      ],
+      "handoff": "Angular readiness views and charts. Reconcile counts with scoped assets and verify parent versus subsystem status. Reserve a report host slot.",
+      "guide": "docs/operations.md",
+      "related_checks": [
+        "backend/tests/test_operations.py",
+        "backend/tests/test_cost_inputs.py",
+        "frontend/e2e/operations.spec.ts"
+      ]
+    },
+    {
+      "number": 56,
+      "wave": 5,
+      "phase": "P8",
+      "title": "[P8 · UI] Explain downtime, savings assumptions and missing cost inputs",
+      "github": "OPEN",
+      "depends_on": [
+        8,
+        25,
+        54
+      ],
+      "checklist": [
+        "#56.1",
+        "#56.2",
+        "#56.3",
+        "#56.4",
+        "#56.5"
+      ],
+      "handoff": "Angular cost editor and result views. Verify shared-stop, partial and negative results with the correct basis. Reserve a report host slot.",
+      "guide": "docs/operations.md",
+      "related_checks": [
+        "backend/tests/test_operations.py",
+        "backend/tests/test_cost_inputs.py",
+        "frontend/e2e/operations.spec.ts"
+      ]
+    },
+    {
+      "number": 58,
+      "wave": 5,
+      "phase": "P8",
+      "title": "[P8 · QA] Automate the 13-step June journey and rehearse both alert orders and endings",
+      "github": "OPEN",
+      "depends_on": [
+        18,
+        23,
+        26,
+        44,
+        48,
+        52,
+        55,
+        56,
+        57,
+        24,
+        51
+      ],
+      "checklist": [
+        "#58.1",
+        "#58.2",
+        "#58.3",
+        "#58.4",
+        "#58.5"
+      ],
+      "handoff": "J1 browser tests, actor helpers and evidence. Execute all 13 steps, both alert orders and service endings. Publish reusable read-only actor helpers for the later journeys.",
+      "guide": "docs/june-rehearsal.md",
+      "related_checks": [
+        "backend/tests/test_operations.py",
+        "backend/tests/test_options_june.py",
+        "backend/tests/test_playback.py",
+        "frontend/e2e/operations.spec.ts",
+        "frontend/e2e/playback.spec.ts"
+      ]
+    },
+    {
+      "number": 59,
+      "wave": 5,
+      "phase": "P9",
+      "title": "[P9 · Fixtures] Exercise the supplementary land fixture and high-altitude context",
+      "github": "OPEN",
+      "depends_on": [
+        14,
+        20,
+        22,
+        44,
+        48,
+        52,
+        58
+      ],
+      "checklist": [
+        "#59.1",
+        "#59.2",
+        "#59.3",
+        "#59.4",
+        "#59.5"
+      ],
+      "handoff": "fixtures/land-extra and land-only tests. Verify both contexts, independent histories and the unchanged June denominator. Use a unique database, seed namespace and outputs.",
+      "guide": "docs/domain-rehearsal.md",
+      "related_checks": [
+        "backend/tests/test_fixtures.py",
+        "backend/tests/test_matrix.py",
+        "backend/tests/test_playback.py",
+        "frontend/e2e/playback.spec.ts"
+      ]
+    },
+    {
+      "number": 60,
+      "wave": 5,
+      "phase": "P9",
+      "title": "[P9 · Fixtures] Run J2 factory scheduling, calibration and quality evidence cases",
+      "github": "OPEN",
+      "depends_on": [
+        14,
+        20,
+        22,
+        48,
+        50,
+        52,
+        55,
+        58
+      ],
+      "checklist": [
+        "#60.1",
+        "#60.2",
+        "#60.3",
+        "#60.4",
+        "#60.5"
+      ],
+      "handoff": "fixtures/factory and J2 tests. Verify M01 production commitment, M03/M04 evidence and four of five available. Publish the site mapping for later import tests.",
+      "guide": "docs/domain-rehearsal.md",
+      "related_checks": [
+        "backend/tests/test_fixtures.py",
+        "backend/tests/test_matrix.py",
+        "backend/tests/test_playback.py",
+        "frontend/e2e/playback.spec.ts"
+      ]
+    },
+    {
+      "number": 61,
+      "wave": 5,
+      "phase": "P9",
+      "title": "[P9 · Fixtures] Run J3 avionics inspection and corrective branches with separate support counts",
+      "github": "OPEN",
+      "depends_on": [
+        14,
+        20,
+        22,
+        48,
+        50,
+        52,
+        55,
+        58
+      ],
+      "checklist": [
+        "#61.1",
+        "#61.2",
+        "#61.3",
+        "#61.4",
+        "#61.5"
+      ],
+      "handoff": "fixtures/air and J3 tests. Keep two support parents separate from three aircraft, test both service endings and independently recorded status.",
+      "guide": "docs/domain-rehearsal.md",
+      "related_checks": [
+        "backend/tests/test_fixtures.py",
+        "backend/tests/test_matrix.py",
+        "backend/tests/test_playback.py",
+        "frontend/e2e/playback.spec.ts"
+      ]
+    },
+    {
+      "number": 62,
+      "wave": 5,
+      "phase": "P9",
+      "title": "[P9 · Fixtures] Run J4 propulsion service and verify distinct vessel and subsystem totals",
+      "github": "OPEN",
+      "depends_on": [
+        14,
+        20,
+        22,
+        48,
+        50,
+        52,
+        55,
+        58
+      ],
+      "checklist": [
+        "#62.1",
+        "#62.2",
+        "#62.3",
+        "#62.4",
+        "#62.5"
+      ],
+      "handoff": "fixtures/marine and J4 tests. Count three vessels, preserve auxiliary evidence and charge the four-hour stop once. Keep independent scenario and evidence files.",
+      "guide": "docs/domain-rehearsal.md",
+      "related_checks": [
+        "backend/tests/test_fixtures.py",
+        "backend/tests/test_matrix.py",
+        "backend/tests/test_playback.py",
+        "frontend/e2e/playback.spec.ts"
+      ]
+    },
+    {
+      "number": 63,
+      "wave": 5,
+      "phase": "P9",
+      "title": "[P9 · QA] Run the full profile, driver, duration and speed replay matrix",
+      "github": "OPEN",
+      "depends_on": [
+        14,
+        22,
+        38,
+        58,
+        59,
+        60,
+        61,
+        62
+      ],
+      "checklist": [
+        "#63.1",
+        "#63.2",
+        "#63.3",
+        "#63.4",
+        "#63.5"
+      ],
+      "handoff": "Equipment matrix runner and consolidated evidence. Consume all four fixture outputs read-only. Reconcile profile, direction, speed and duration cases. Append facility evidence only when P11 is available.",
+      "guide": "docs/wave-4-5.md",
+      "related_checks": [
+        "backend/tests/test_matrix.py",
+        "backend/tests/test_simulation.py",
+        "backend/tests/test_catalogue.py",
+        "backend/tests/test_ml_offline.py"
+      ]
+    },
+    {
+      "number": 66,
+      "wave": 6,
+      "phase": "P10",
+      "title": "[P10 · API] Freeze authorized report snapshots and protect status and download routes",
+      "github": "OPEN",
+      "depends_on": [
+        2,
+        6,
+        11,
+        12
+      ],
+      "checklist": [
+        "#66.1",
+        "#66.2",
+        "#66.3",
+        "#66.4",
+        "#66.5"
+      ],
+      "handoff": "Report queue, authorization and immutable storage. Freeze the scoped snapshot envelope and alternate-format identity contract. Offer sample providers and renderer fakes before attaching real implementations.",
+      "guide": "docs/reports.md",
+      "related_checks": [
+        "backend/tests/test_reports.py",
+        "backend/tests/test_report_sources.py",
+        "frontend/e2e/reports.spec.ts"
+      ]
+    },
+    {
+      "number": 67,
+      "wave": 6,
+      "phase": "P10",
+      "title": "[P10 · Backend] Map all 13 report kinds to scoped data and reconcile model metrics",
+      "github": "OPEN",
+      "depends_on": [
+        29,
+        37,
+        39,
+        43,
+        47,
+        49,
+        50,
+        53,
+        54,
+        66,
+        12,
+        42,
+        51
+      ],
+      "checklist": [
+        "#67.1",
+        "#67.2",
+        "#67.3",
+        "#67.4",
+        "#67.5"
+      ],
+      "handoff": "Per-kind source mappings and metric reconciliation. Populate all 13 snapshot kinds without changing the queue or renderer. Include the actual scoped journey summary for playback.",
+      "guide": "docs/reports.md",
+      "related_checks": [
+        "backend/tests/test_reports.py",
+        "backend/tests/test_report_sources.py",
+        "frontend/e2e/reports.spec.ts"
+      ]
+    },
+    {
+      "number": 68,
+      "wave": 6,
+      "phase": "P10",
+      "title": "[P10 · Reports] Render offline PDF and safe UTF-8 CSV for all 26 report combinations",
+      "github": "OPEN",
+      "depends_on": [
+        1,
+        66,
+        67
+      ],
+      "checklist": [
+        "#68.1",
+        "#68.2",
+        "#68.3",
+        "#68.4",
+        "#68.5"
+      ],
+      "handoff": "PDF and CSV adapters and output equivalence tests. Prove 26 combinations including empty sets and scope checks. Return bytes and digest to the snapshot service.",
+      "guide": "docs/reports.md",
+      "related_checks": [
+        "backend/tests/test_reports.py",
+        "backend/tests/test_report_sources.py",
+        "frontend/e2e/reports.spec.ts"
+      ]
+    },
+    {
+      "number": 64,
+      "wave": 6,
+      "phase": "P10",
+      "title": "[P10 · Backend] Orchestrate consented playback through real actor sessions and checkpoints",
+      "github": "OPEN",
+      "depends_on": [
+        6,
+        10,
+        11,
+        20,
+        21,
+        24,
+        47,
+        49,
+        51,
+        58,
+        60,
+        61,
+        62,
+        66,
+        67,
+        68
+      ],
+      "checklist": [
+        "#64.1",
+        "#64.2",
+        "#64.3",
+        "#64.4",
+        "#64.5"
+      ],
+      "handoff": "Actor orchestration and playback command handlers. Use real consent, checkpoints and the approved summary service. Keep the task registry and report source writers unchanged.",
+      "guide": "docs/playback.md",
+      "related_checks": [
+        "backend/tests/test_playback.py",
+        "backend/tests/test_playback_fences.py",
+        "backend/tests/test_release_recovery.py",
+        "frontend/e2e/playback.spec.ts"
+      ]
+    },
+    {
+      "number": 69,
+      "wave": 6,
+      "phase": "P10",
+      "title": "[P10 · UI] Request, track and download scoped reports from operational pages",
+      "github": "OPEN",
+      "depends_on": [
+        8,
+        19,
+        55,
+        56,
+        57,
+        66,
+        67,
+        68
+      ],
+      "checklist": [
+        "#69.1",
+        "#69.2",
+        "#69.3",
+        "#69.4",
+        "#69.5"
+      ],
+      "handoff": "Angular report controls in existing host slots. Exercise authorized paired downloads with real files. Use the report client without editing playback state or individual host layouts.",
+      "guide": "docs/reports.md",
+      "related_checks": [
+        "backend/tests/test_reports.py",
+        "backend/tests/test_report_sources.py",
+        "frontend/e2e/reports.spec.ts"
+      ]
+    },
+    {
+      "number": 65,
+      "wave": 6,
+      "phase": "P10",
+      "title": "[P10 · UI] Present checkpointed journeys and time the three June playback modes",
+      "github": "OPEN",
+      "depends_on": [
+        8,
+        26,
+        58,
+        60,
+        61,
+        62,
+        64,
+        69
+      ],
+      "checklist": [
+        "#65.1",
+        "#65.2",
+        "#65.3",
+        "#65.4",
+        "#65.5"
+      ],
+      "handoff": "Presenter panel, timed scripts and journey evidence. Join the playback worker and download controls. Time each June mode twice and verify all journey summaries on the available methods.",
+      "guide": "docs/playback.md",
+      "related_checks": [
+        "backend/tests/test_playback.py",
+        "backend/tests/test_playback_fences.py",
+        "backend/tests/test_release_recovery.py",
+        "frontend/e2e/playback.spec.ts"
+      ]
+    },
+    {
+      "number": 70,
+      "wave": 7,
+      "phase": "P11",
+      "title": "[P11 · API] Evaluate isolated what-if plans and apply job changes atomically",
+      "github": "OPEN",
+      "depends_on": [
+        11,
+        46,
+        47,
+        53,
+        54
+      ],
+      "checklist": [
+        "#70.1",
+        "#70.2",
+        "#70.3",
+        "#70.4",
+        "#70.5"
+      ],
+      "handoff": "pm/plans option store, overlay and apply. Call the common evaluator, projections and cost calculator. Apply all job changes in one transaction through the booking service.",
+      "guide": "docs/options.md",
+      "related_checks": [
+        "backend/tests/test_options.py",
+        "backend/tests/test_options_june.py",
+        "frontend/e2e/options.spec.ts"
+      ]
+    },
+    {
+      "number": 72,
+      "wave": 7,
+      "phase": "P11",
+      "title": "[P11 · API] Find shared patterns among comparable assets and retain evidence",
+      "github": "OPEN",
+      "depends_on": [
+        11,
+        27,
+        42
+      ],
+      "checklist": [
+        "#72.1",
+        "#72.2",
+        "#72.3",
+        "#72.4",
+        "#72.5"
+      ],
+      "handoff": "pm/recurring queries, findings and follow-up. Read immutable evidence, check comparable groups and save scoped snapshots. Do not change detection logic or booking code.",
+      "guide": "docs/operator.md",
+      "related_checks": [
+        "backend/tests/test_insights.py",
+        "backend/tests/test_report_sources.py",
+        "frontend/e2e/insights.spec.ts"
+      ]
+    },
+    {
+      "number": 74,
+      "wave": 7,
+      "phase": "P11",
+      "title": "[P11 · API] Calculate resource demand, shortage dates and feasible resolutions",
+      "github": "OPEN",
+      "depends_on": [
+        29,
+        43,
+        45,
+        46,
+        47
+      ],
+      "checklist": [
+        "#74.1",
+        "#74.2",
+        "#74.3",
+        "#74.4",
+        "#74.5"
+      ],
+      "handoff": "pm/resources demand and conflict readers. Compute supply timelines and permitted options against the existing read APIs. Do not change the allocator or reschedule a job.",
+      "guide": "docs/options.md",
+      "related_checks": [
+        "backend/tests/test_demand.py",
+        "backend/tests/test_options.py",
+        "frontend/e2e/options.spec.ts"
+      ]
+    },
+    {
+      "number": 76,
+      "wave": 7,
+      "phase": "P11",
+      "title": "[P11 · API] Review warning accuracy and verify lifetime only at observed crossings",
+      "github": "OPEN",
+      "depends_on": [
+        11,
+        29,
+        42,
+        49,
+        51
+      ],
+      "checklist": [
+        "#76.1",
+        "#76.2",
+        "#76.3",
+        "#76.4",
+        "#76.5"
+      ],
+      "handoff": "pm/reviews summaries and completion subscriber. Attach via the completion hook. Preserve original warning and eligible crossing evidence. Keep the training evaluator and original decisions immutable.",
+      "guide": "docs/operator.md",
+      "related_checks": [
+        "backend/tests/test_insights.py",
+        "backend/tests/test_report_sources.py",
+        "frontend/e2e/insights.spec.ts"
+      ]
+    },
+    {
+      "number": 78,
+      "wave": 7,
+      "phase": "P11",
+      "title": "[P11 · API] Import delayed site records and reassess gaps without moving bookings",
+      "github": "OPEN",
+      "depends_on": [
+        11,
+        16,
+        17,
+        30,
+        42,
+        47,
+        60
+      ],
+      "checklist": [
+        "#78.1",
+        "#78.2",
+        "#78.3",
+        "#78.4",
+        "#78.5"
+      ],
+      "handoff": "pm/continuity import validation and effect queries. Publish the site-file schema. Send delayed input through the existing ingestion and reassessment path without owning the clock or bookings.",
+      "guide": "docs/site-exchange.md",
+      "related_checks": [
+        "backend/tests/test_insights.py",
+        "backend/tests/test_report_sources.py",
+        "backend/tests/test_release.py",
+        "frontend/e2e/insights.spec.ts"
+      ]
+    },
+    {
+      "number": 71,
+      "wave": 7,
+      "phase": "P11",
+      "title": "[P11 · UI] Compare alternatives and require explicit approval before applying dates",
+      "github": "OPEN",
+      "depends_on": [
+        8,
+        25,
+        70
+      ],
+      "checklist": [
+        "#71.1",
+        "#71.2",
+        "#71.3",
+        "#71.4",
+        "#71.5"
+      ],
+      "handoff": "Angular what-if option and comparison pages. Verify stored options, stale fingerprints and explicit all-or-none application with the real plan endpoints.",
+      "guide": "docs/options.md",
+      "related_checks": [
+        "backend/tests/test_options.py",
+        "backend/tests/test_options_june.py",
+        "frontend/e2e/options.spec.ts"
+      ]
+    },
+    {
+      "number": 73,
+      "wave": 7,
+      "phase": "P11",
+      "title": "[P11 · UI] Review comparable groups, evidence and shared follow-up",
+      "github": "OPEN",
+      "depends_on": [
+        8,
+        25,
+        72
+      ],
+      "checklist": [
+        "#73.1",
+        "#73.2",
+        "#73.3",
+        "#73.4",
+        "#73.5"
+      ],
+      "handoff": "Angular recurring and shared-finding views. Show the assessed denominator, scoped evidence and reasoned follow-up through the established recurring endpoints.",
+      "guide": "docs/operator.md",
+      "related_checks": [
+        "backend/tests/test_insights.py",
+        "backend/tests/test_report_sources.py",
+        "frontend/e2e/insights.spec.ts"
+      ]
+    },
+    {
+      "number": 75,
+      "wave": 7,
+      "phase": "P11",
+      "title": "[P11 · UI] Compare supply and demand and resolve part or crew conflicts",
+      "github": "OPEN",
+      "depends_on": [
+        8,
+        25,
+        45,
+        48,
+        74
+      ],
+      "checklist": [
+        "#75.1",
+        "#75.2",
+        "#75.3",
+        "#75.4",
+        "#75.5"
+      ],
+      "handoff": "Angular demand, conflict and delivery views. Reuse the allocation dialog. Verify a competing claim and a delayed delivery without editing calendar modules.",
+      "guide": "docs/options.md",
+      "related_checks": [
+        "backend/tests/test_demand.py",
+        "backend/tests/test_options.py",
+        "frontend/e2e/options.spec.ts"
+      ]
+    },
+    {
+      "number": 77,
+      "wave": 7,
+      "phase": "P11",
+      "title": "[P11 · UI] Separate warning confirmation, missed faults and lifetime review on screen",
+      "github": "OPEN",
+      "depends_on": [
+        8,
+        25,
+        76
+      ],
+      "checklist": [
+        "#77.1",
+        "#77.2",
+        "#77.3",
+        "#77.4",
+        "#77.5"
+      ],
+      "handoff": "Angular warning and forecast review views. Verify corrected links, confirmation rates and zero eligible crossings. Use the published review API.",
+      "guide": "docs/operator.md",
+      "related_checks": [
+        "backend/tests/test_insights.py",
+        "backend/tests/test_report_sources.py",
+        "frontend/e2e/insights.spec.ts"
+      ]
+    },
+    {
+      "number": 79,
+      "wave": 7,
+      "phase": "P11",
+      "title": "[P11 · Fixtures] Validate the three fictional factory exchanges and correction cases",
+      "github": "OPEN",
+      "depends_on": [
+        14,
+        60,
+        78
+      ],
+      "checklist": [
+        "#79.1",
+        "#79.2",
+        "#79.3",
+        "#79.4",
+        "#79.5"
+      ],
+      "handoff": "Dedicated exchange examples and file validation tests. Run the three scoped site files and negative cases against the frozen factory mapping. Publish the import-effect examples without changing the J2 seed.",
+      "guide": "docs/site-exchange.md",
+      "related_checks": [
+        "backend/tests/test_insights.py",
+        "backend/tests/test_report_sources.py",
+        "backend/tests/test_release.py",
+        "frontend/e2e/insights.spec.ts"
+      ]
+    },
+    {
+      "number": 80,
+      "wave": 7,
+      "phase": "P11",
+      "title": "[P11 · UI] Show reporting gaps, delayed imports and their operational effects",
+      "github": "OPEN",
+      "depends_on": [
+        8,
+        25,
+        78,
+        79
+      ],
+      "checklist": [
+        "#80.1",
+        "#80.2",
+        "#80.3",
+        "#80.4",
+        "#80.5"
+      ],
+      "handoff": "Angular continuity and import-effect views. Exercise late-report effects using the published examples. Keep permissions and server-side query behavior unchanged.",
+      "guide": "docs/site-exchange.md",
+      "related_checks": [
+        "backend/tests/test_insights.py",
+        "backend/tests/test_report_sources.py",
+        "backend/tests/test_release.py",
+        "frontend/e2e/insights.spec.ts"
+      ]
+    },
+    {
+      "number": 81,
+      "wave": 7,
+      "phase": "P11",
+      "title": "[P11 · QA] Enforce the full route, role, scope and concurrent-command matrix",
+      "github": "OPEN",
+      "depends_on": [
+        5,
+        10,
+        11,
+        12,
+        38,
+        64,
+        66,
+        78,
+        9,
+        50,
+        70,
+        72,
+        74,
+        76,
+        79
+      ],
+      "checklist": [
+        "#81.1",
+        "#81.2",
+        "#81.3",
+        "#81.4",
+        "#81.5"
+      ],
+      "handoff": "Cross-route tests and final access evidence. Discover every actual route and verify role, scope, error, file, version and replay cases. Use test-only infrastructure independent of the UI suite.",
+      "guide": "docs/route-matrix.md",
+      "related_checks": [
+        "backend/tests/test_route_matrix.py",
+        "backend/tests/test_identity.py",
+        "backend/tests/test_platform_regressions.py",
+        "frontend/e2e/access.spec.ts",
+        "frontend/e2e/defensive.spec.ts",
+        "frontend/e2e/transactions.spec.ts",
+        "frontend/e2e/round.spec.ts"
+      ]
+    },
+    {
+      "number": 85,
+      "wave": 8,
+      "phase": "P12",
+      "title": "[P12 · Docs] Deliver the offline operator guide, four presenter scripts and limitations",
+      "github": "OPEN",
+      "depends_on": [
+        1,
+        3,
+        7,
+        14,
+        58,
+        59,
+        60,
+        61,
+        62,
+        65,
+        79
+      ],
+      "checklist": [
+        "#85.1",
+        "#85.2",
+        "#85.3",
+        "#85.4",
+        "#85.5"
+      ],
+      "handoff": "Operator instructions and versioned rehearsal scripts. Review all four scripts against the P11 candidate. Freeze instructions and build identity before laptop runs. Record the clean presenter result in the final round.",
+      "guide": "docs/presenter.md",
+      "related_checks": [
+        "backend/tests/test_release.py",
+        "backend/tests/test_playback.py",
+        "frontend/e2e/playback.spec.ts"
+      ]
+    },
+    {
+      "number": 82,
+      "wave": 8,
+      "phase": "P12",
+      "title": "[P12 · QA] Measure startup, reset, 4× playback and export budgets on the target laptop",
+      "github": "OPEN",
+      "depends_on": [
+        7,
+        21,
+        25,
+        68,
+        85
+      ],
+      "checklist": [
+        "#82.1",
+        "#82.2",
+        "#82.3",
+        "#82.4",
+        "#82.5"
+      ],
+      "handoff": "Dedicated benchmark harness and raw timing logs. Run alone on the target laptop. Check cold starts, reset, sustained 4× sessions and export budgets against one pinned candidate.",
+      "guide": "docs/benchmark.md",
+      "related_checks": [
+        "backend/tests/test_benchmark.py",
+        "backend/tests/test_demo.py"
+      ]
+    },
+    {
+      "number": 83,
+      "wave": 8,
+      "phase": "P12",
+      "title": "[P12 · QA] Prove offline operation, restart safety and verified recovery under failure",
+      "github": "OPEN",
+      "depends_on": [
+        3,
+        4,
+        6,
+        7,
+        21,
+        24,
+        38,
+        47,
+        82
+      ],
+      "checklist": [
+        "#83.1",
+        "#83.2",
+        "#83.3",
+        "#83.4",
+        "#83.5"
+      ],
+      "handoff": "Disposable failure harness and recovery report. Run after timing tests with isolated copies. Prove exactly-once recovery, archive integrity and fencing, then restore a clean equivalent seed.",
+      "guide": "docs/recovery.md",
+      "related_checks": [
+        "backend/tests/test_db_recovery.py",
+        "backend/tests/test_release_recovery.py",
+        "backend/tests/test_worker.py",
+        "frontend/e2e/recovery.spec.ts"
+      ]
+    },
+    {
+      "number": 84,
+      "wave": 8,
+      "phase": "P12",
+      "title": "[P12 · QA] Run the complete screen, feature and reviewer feedback round",
+      "github": "OPEN",
+      "depends_on": [
+        8,
+        9,
+        25,
+        58,
+        63,
+        65,
+        69,
+        81,
+        80,
+        83,
+        85
+      ],
+      "checklist": [
+        "#84.1",
+        "#84.2",
+        "#84.3",
+        "#84.4",
+        "#84.5"
+      ],
+      "handoff": "Complete automated and independent screen review records. Run on the same build after recovery. Capture every role, workflow and clean retest with no remaining defects in the declared scope.",
+      "guide": "docs/quality.md",
+      "related_checks": [
+        "backend/tests/test_quality.py",
+        "backend/tests/test_release.py",
+        "backend/tests/test_route_matrix.py",
+        "frontend/e2e/round.spec.ts"
+      ]
+    },
+    {
+      "number": 86,
+      "wave": 8,
+      "phase": "P12",
+      "title": "[P12 · Release] Decide formula rehearsal or full demonstration from one frozen evidence set",
+      "github": "OPEN",
+      "depends_on": [
+        4,
+        9,
+        37,
+        38,
+        58,
+        63,
+        65,
+        68,
+        81,
+        82,
+        83,
+        84,
+        85
+      ],
+      "checklist": [
+        "#86.1",
+        "#86.2",
+        "#86.3",
+        "#86.4",
+        "#86.5"
+      ],
+      "handoff": "Final evidence manifest and classification. Verify one build across the complete record. Declare full demonstration, documented formula-only rehearsal or hold. Reconcile the tracker against the dated decision.",
+      "guide": "docs/release.md",
+      "related_checks": [
+        "backend/tests/test_release.py",
+        "backend/tests/test_quality.py",
+        "backend/tests/test_benchmark.py"
+      ]
+    }
+  ]
+}

@@ -53,7 +53,7 @@ export class ProblemHandler {
   }
 }
 const VERSION = new HttpContextToken<number | null>(() => null);
-const COMMAND = new HttpContextToken<string>(() => '');
+export const COMMAND = new HttpContextToken<string>(() => '');
 const BACKGROUND = new HttpContextToken<boolean>(() => false);
 export const clientHeaders: HttpInterceptorFn = (request, next) => {
   const session = inject(SessionStore);

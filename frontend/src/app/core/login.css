@@ -1,0 +1,971 @@
+/* The shared demonstration notice keeps its normal placement on every other route. */
+app-root:has(app-login) app-synthetic-banner {
+  display: none;
+}
+app-login {
+  --accent: #007752;
+  --muted-text: #506860;
+  display: block;
+  color-scheme: light;
+  color: #102b35;
+  -webkit-font-smoothing: antialiased;
+}
+app-login .access-screen {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background:
+    radial-gradient(ellipse 45% 70% at 98% 10%, #91efc8, transparent),
+    radial-gradient(ellipse 45% 46% at 75% 95%, #b4f2e3, transparent),
+    radial-gradient(ellipse 61% 58% at 12% 65%, #aff2d8, transparent),
+    linear-gradient(155deg, #e1fcf0, #fbfffd 30%, #e5fdf6 64%, #cbf8df);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(23rem, 33.5vw, 31rem);
+  grid-template-rows: auto 1fr auto;
+  gap: clamp(1rem, 2.8svh, 2.5rem) clamp(2rem, 4.4vw, 5.5rem);
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(1rem, 3.6svh, 3rem) max(5vw, (100% - 95rem) / 2) clamp(0.9rem, 2.5svh, 2.5rem);
+}
+app-login .access-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(#12986f48 1px, transparent 1.4px) top right / 18px 18px;
+  mask-image: radial-gradient(ellipse 35% 51% at 100% 0%, black, transparent);
+}
+app-login .access-waves {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: min(32svh, 22rem);
+  z-index: -1;
+  pointer-events: none;
+  fill: none;
+  stroke: #23ba8b;
+  stroke-width: 1;
+  opacity: 0.3;
+  mask-image: linear-gradient(to top, transparent, black 53%, black);
+}
+app-login .access-brand {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.68rem;
+  font-size: clamp(1.4rem, 1.8vw, 1.85rem);
+  letter-spacing: -0.045em;
+  font-weight: 750;
+}
+app-login .access-brand strong {
+  color: var(--accent);
+  font-weight: 600;
+}
+app-login .access-product {
+  padding-left: 1.2em;
+  border-left: 1px solid #97cbb7;
+  color: #275d50;
+  font-size: clamp(0.88rem, 1.08vw, 1.1rem);
+  font-weight: 580;
+  letter-spacing: -0.015em;
+}
+app-login .access-brand svg {
+  width: 1.62em;
+  height: 1.62em;
+  padding: 0.24em;
+  border-radius: 31%;
+  color: white;
+  background: linear-gradient(145deg, #13ad79, #007459);
+  box-shadow:
+    inset 0 1px 1px #ffffff5c,
+    0 4px 10px #04876120;
+  stroke-width: 3.3;
+}
+app-login .access-copy {
+  align-self: center;
+  text-align: center;
+  min-width: 0;
+}
+app-login .access-copy h2 {
+  font-size: clamp(1.9rem, min(3.55vw, 6.6svh), 3.85rem);
+  font-weight: 710;
+  line-height: 1.12;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+app-login .access-copy h2 span {
+  color: #00885e;
+}
+app-login .access-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  list-style: none;
+  margin: clamp(0.72rem, 1.9svh, 1.25rem) 0 0;
+  padding: 0;
+  font-size: clamp(0.82rem, 1.08vw, 1.09rem);
+  font-weight: 555;
+  color: #224f47;
+  letter-spacing: -0.012em;
+}
+app-login .access-steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.48em;
+}
+app-login .access-steps li + li::before {
+  content: '';
+  background: #53ae91;
+  width: clamp(1.3em, 2.45vw, 2.5em);
+  height: 0.7em;
+  margin: 0 0.55em 0 1em;
+  clip-path: polygon(0 44%, 85% 44%, 73% 9%, 79% 9%, 100% 50%, 79% 91%, 73% 91%, 85% 56%, 0 56%);
+}
+app-login .access-steps svg {
+  width: 1.37em;
+  height: 1.37em;
+  color: #00855f;
+}
+app-login .access-scene {
+  --cycle: 6.4s;
+  position: relative;
+  width: min(100%, 92svh, 60rem);
+  margin: clamp(1rem, 2.9svh, 2.4rem) auto 0;
+  animation: login-enter 0.6s ease-out backwards;
+}
+app-login .access-scene::before {
+  content: '';
+  position: absolute;
+  inset: -12% -32%;
+  background:
+    radial-gradient(ellipse 32% 38% at 50% 49%, #fff 18%, #f5fffdcf 42%, transparent 95%),
+    radial-gradient(ellipse 19% 27% at 32% 25%, #ffffffa3, transparent),
+    radial-gradient(ellipse 19% 26% at 66% 26%, #ffffffa3, transparent),
+    linear-gradient(#2f9b8721 1px, transparent 1px) center / 3.4% 5.8%,
+    linear-gradient(90deg, #2f9b8721 1px, transparent 1px) center / 3.4% 5.8%,
+    radial-gradient(ellipse at 61% 48%, #a8f1dc, #c8f9ed 28%, #8ceab677 73%, transparent);
+  mask-image: radial-gradient(ellipse 53% 54%, black 34%, transparent 98%);
+  pointer-events: none;
+}
+app-login .access-telemetry {
+  position: absolute;
+  /* Allow 600 units of signal on either side of the 1536-unit artwork. */
+  top: 0;
+  left: -39.0625%;
+  width: 178.125%;
+  height: 100%;
+  mask-image:
+    linear-gradient(transparent, black 21%, black 78%, transparent),
+    linear-gradient(to right, transparent, black 13%, black 87%, transparent);
+  mask-composite: intersect;
+  pointer-events: none;
+  fill: none;
+  stroke: #128d772f;
+  stroke-width: 2;
+}
+app-login .sensor-wave {
+  stroke: #0bb28780;
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+app-login .wave-pulse {
+  opacity: 0;
+  stroke: #009e79;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 10 100;
+  animation: login-signal var(--cycle) ease-in-out infinite;
+}
+app-login .sensor-wave circle {
+  fill: #01ae88;
+  stroke: #e7fffb;
+  stroke-width: 3;
+}
+app-login .access-scene img {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: auto;
+  mix-blend-mode: multiply;
+  mask-image:
+    linear-gradient(90deg, transparent, black 2%, black 98%, transparent),
+    linear-gradient(transparent, black 2%, black 98%, transparent);
+  mask-composite: intersect;
+}
+app-login .access-equipment,
+app-login .access-signals {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+app-login .flight-trails path {
+  stroke: #39bfaf;
+  stroke-width: 3;
+  stroke-dasharray: 70 180;
+  opacity: 0.64;
+  animation: login-flow 1.7s ease-out infinite;
+}
+app-login .flight-trails path + path {
+  animation-delay: -0.85s;
+  stroke-width: 2;
+  opacity: 0.38;
+}
+@keyframes login-flow {
+  to {
+    stroke-dashoffset: -250;
+  }
+}
+app-login .canopy-light {
+  animation: login-reflection 4s ease-in-out infinite;
+}
+@keyframes login-reflection {
+  0%,
+  42% {
+    transform: translateX(0);
+  }
+  85%,
+  100% {
+    transform: translateX(280px);
+  }
+}
+app-login .ship-wake path {
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-dasharray: 13 12 36 23 6 8 14 30 43 65;
+  opacity: 0.86;
+  animation: login-flow 3.6s linear infinite;
+}
+app-login .ship-wake path:nth-child(2) {
+  animation-duration: 5s;
+  stroke-width: 4;
+  opacity: 0.7;
+}
+app-login .ship-wake path:last-child {
+  animation-duration: 6.5s;
+  stroke-width: 3;
+  opacity: 0.56;
+}
+app-login .tank-drive {
+  stroke: #eefbe2;
+  opacity: 0.72;
+}
+app-login .tank-drive path {
+  stroke-width: 7;
+  stroke-dasharray: 3 17;
+  animation: login-track 0.45s linear infinite;
+}
+@keyframes login-track {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+app-login .tank-drive circle,
+app-login .motor-shaft circle {
+  stroke-width: 5;
+  stroke-dasharray: 14 36;
+  animation: login-rotor 4.6s linear infinite reverse;
+}
+app-login .motor-shaft circle {
+  stroke: #c6fff2;
+  stroke-width: 7;
+  stroke-dasharray: 16 24 6 54;
+  animation: login-rotor 2.2s linear infinite;
+}
+app-login .motor-shaft circle + circle {
+  stroke: #fff;
+  stroke-width: 4;
+  animation-delay: -0.64s;
+}
+app-login .coil-light {
+  animation: login-coil 2.2s ease-in-out alternate infinite;
+}
+@keyframes login-coil {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+/* One cycle moves from the four sensors to the forecast and then to service. */
+app-login .access-signals {
+  color: #00ba90;
+  stroke: currentColor;
+}
+app-login .signal-source:nth-child(2) {
+  --delay: 0.33s;
+}
+app-login .signal-source:nth-child(3) {
+  --delay: 0.66s;
+}
+app-login .signal-source:nth-child(4) {
+  --delay: 0.99s;
+}
+app-login .access-signals circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  stroke-width: 4;
+  filter: drop-shadow(0 0 5px currentColor);
+  opacity: 0;
+  animation: login-ping var(--cycle) ease-out var(--delay, 0s) infinite;
+}
+app-login .access-signals path {
+  opacity: 0;
+  stroke-width: 7;
+  stroke-dasharray: 10 100;
+  filter: drop-shadow(0 0 6px #00e3bd);
+  animation: login-signal var(--cycle) ease-in-out var(--delay, 0s) infinite;
+}
+app-login .access-signals .signal-history {
+  --delay: 2s;
+  stroke: #00ebba;
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+app-login .signal-reading {
+  --delay: 3.55s;
+}
+app-login .access-signals .signal-projection {
+  --delay: 3.7s;
+  stroke: #ff9d00;
+  stroke-dasharray: 2 108;
+  stroke-width: 11;
+  filter: drop-shadow(0 0 7px #ffbb26);
+}
+app-login .signal-target {
+  --delay: 5.4s;
+  color: #f6a426;
+  stroke: currentColor;
+}
+@keyframes login-ping {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  4% {
+    opacity: 0.95;
+  }
+  26%,
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+@keyframes login-signal {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 10;
+  }
+  5%,
+  24% {
+    opacity: 1;
+  }
+  30%,
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -100;
+  }
+}
+app-login .access-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.8rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  margin: 0 auto 1.35rem;
+  background: linear-gradient(150deg, #e1faec, #c2f4de);
+  border: 1px solid #b3ebd3;
+  color: var(--accent);
+  box-shadow: 0 0 0 7px #f2fcf6;
+}
+app-login .access-mark::before,
+app-login .access-mark::after {
+  content: '';
+  position: absolute;
+  width: 130%;
+  height: 8px;
+  background:
+    radial-gradient(circle at calc(100% - 4px) 50%, #65cfa7 0 2.5px, transparent 3px),
+    linear-gradient(90deg, transparent, #92dfbe) left center / calc(100% - 6px) 1px no-repeat;
+  right: calc(100% + 1.25rem);
+}
+app-login .access-mark::after {
+  left: calc(100% + 1.25rem);
+  transform: scaleX(-1);
+}
+app-login .access-intro {
+  color: var(--muted-text);
+  font-size: clamp(0.93rem, 1.05vw, 1.02rem);
+  margin-top: 0.56rem;
+}
+app-login .access-footer {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: clamp(0.81rem, 0.9vw, 1rem);
+  font-weight: 580;
+  color: var(--accent);
+}
+app-login .access-status,
+app-login .access-feed {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+}
+app-login .access-status {
+  gap: 0.26em;
+}
+app-login .access-status app-glyph svg {
+  width: 18px;
+}
+app-login .access-feed svg {
+  width: 6em;
+  opacity: 0.8;
+  mask-image: linear-gradient(90deg, transparent, black 38%);
+}
+app-login .access-feed[data-feed='paused'] {
+  color: #42665e;
+}
+app-login .access-footer .caution,
+app-login .access-feed[data-feed='offline'] {
+  color: #91400c;
+}
+app-login .access-feed[data-feed='offline'] svg {
+  transform: scaleY(0.15);
+}
+app-login .access-feed[data-feed='ready'] path {
+  transform-origin: center;
+  animation: login-feed 1.35s ease-in-out infinite alternate;
+}
+app-login .access-feed path:nth-child(2) {
+  animation-delay: -0.9s;
+}
+app-login .access-feed path:nth-child(3) {
+  animation-delay: -1.8s;
+}
+@keyframes login-feed {
+  to {
+    transform: scaleY(0.36);
+  }
+}
+app-login app-glyph,
+app-login app-glyph svg {
+  display: block;
+  flex: none;
+}
+app-login button,
+app-login summary {
+  cursor: pointer;
+  background: transparent;
+  color: var(--muted-text);
+  border: 1px solid transparent;
+  padding: 0;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 0.62rem;
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    transform 0.18s,
+    box-shadow 0.18s;
+}
+app-login :is(button, summary):hover {
+  color: var(--accent);
+  background: #e9f8f2;
+}
+app-login :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+app-login button:active:enabled {
+  transform: translateY(1px);
+}
+app-login .access-panel {
+  color: #102b35;
+  background: white;
+  border: 1px solid #cfe9de;
+  border-radius: clamp(1.45rem, 2.1vw, 2rem);
+  box-shadow:
+    0 22px 64px #12694813,
+    0 4px 16px #12694808;
+  --field: clamp(3.25rem, 3.65vw, 3.65rem);
+  --space: clamp(1.22rem, 2.8svh, 1.7rem);
+  --inset: clamp(1.7rem, 2.9vw, 3.15rem);
+  align-self: center;
+  min-width: 0;
+  padding: calc(var(--inset) + 0.2rem) var(--inset) calc(var(--inset) * 0.55);
+  animation: login-enter 0.44s ease-out both;
+}
+app-login .access-heading {
+  text-align: center;
+}
+app-login .access-panel h1 {
+  margin: 0;
+  font-size: clamp(2rem, 2.5vw, 2.55rem);
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+  font-weight: 690;
+}
+app-login .access-help {
+  margin-top: var(--space);
+  border-top: 1px solid #e0eee8;
+  padding-top: calc(var(--space) * 0.53);
+}
+app-login .access-help summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: auto;
+  gap: 0.48rem;
+  list-style: none;
+  color: var(--accent);
+  font-size: clamp(0.855rem, 1vw, 0.97rem);
+  font-weight: 555;
+  letter-spacing: -0.01em;
+}
+app-login .access-help summary::-webkit-details-marker {
+  display: none;
+}
+app-login .access-help summary svg {
+  width: 1.25em;
+  height: 1.25em;
+}
+app-login .access-help[open] summary {
+  background: #edf9f2;
+}
+app-login .access-help p,
+app-login .notice,
+app-login .problem {
+  font-size: 0.88rem;
+  margin: 1rem 0 0;
+  background: #e8f6f0;
+  color: #224b42;
+  padding: 0.75rem 1rem;
+  border-radius: 0.7rem;
+  animation: login-enter 0.22s ease-out;
+}
+app-login .problem {
+  background: #fff1ef;
+  color: #982133;
+}
+app-login .problem p {
+  color: inherit;
+}
+app-login .access-panel label {
+  display: block;
+  margin: var(--space) 0 0.52rem;
+  color: #213e41;
+  font-size: clamp(0.925rem, 0.97vw, 1.06rem);
+  letter-spacing: -0.01em;
+  font-weight: 595;
+}
+app-login .credential {
+  position: relative;
+}
+app-login .credential > app-glyph {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #597671;
+  pointer-events: none;
+  transition: color 0.18s;
+}
+app-login .credential:focus-within > app-glyph {
+  color: var(--accent);
+}
+app-login .credential input:not([type='checkbox']) {
+  width: 100%;
+  height: var(--field);
+  padding: 0 0.8rem 0 3.05rem;
+  margin: 0;
+  background: #fcfefd;
+  border: 1px solid #819d93;
+  border-radius: 0.84rem;
+  font-weight: 415;
+  font-size: clamp(1rem, 1vw, 1.1rem);
+  color: #152f35;
+  caret-color: var(--accent);
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+app-login .credential input::placeholder {
+  color: #617672;
+  opacity: 1;
+}
+app-login .credential #login-password {
+  padding-right: 3.2rem;
+}
+app-login .credential input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #1dad851f;
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+app-login .credential input:-webkit-autofill {
+  -webkit-text-fill-color: #152f35;
+  box-shadow: inset 0 0 0 5rem #f1fcf7;
+}
+app-login .credential input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+app-login .access-reveal {
+  position: absolute;
+  right: 0.28rem;
+  top: calc(50% - 22px);
+}
+app-login .access-reveal:focus-visible {
+  outline-offset: -2px;
+}
+app-login .field-error,
+app-login .caps {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+  font-size: 0.88rem;
+}
+app-login .caps {
+  color: #96540d;
+}
+app-login .access-panel .login-action {
+  display: flex;
+  width: 100%;
+  min-height: var(--field);
+  margin: calc(1.28 * var(--space)) 0 0;
+  border: none;
+  border-radius: 0.84rem;
+  gap: 0.78rem;
+  color: #fff;
+  font-size: clamp(1.02rem, 1.11vw, 1.19rem);
+  font-weight: 685;
+  background: linear-gradient(102deg, #00865c, #007753);
+  box-shadow: 0 6px 26px #00745422;
+}
+app-login .access-panel .login-action:hover:enabled {
+  box-shadow: 0 6px 17px #00745438;
+  transform: translateY(-1px);
+  background: #005d49;
+}
+app-login .login-action svg {
+  transition: transform 0.21s;
+}
+app-login .login-action:is(:hover, :focus-visible) svg {
+  transform: translateX(0.28rem);
+}
+app-login .login-action.busy svg {
+  display: none;
+}
+app-login .login-action.busy {
+  cursor: wait;
+}
+@keyframes login-enter {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+@keyframes login-rotor {
+  to {
+    transform: rotate(360deg);
+  }
+}
+app-login .busy::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: login-rotor 850ms linear infinite;
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  app-login .access-screen {
+    padding-inline: 3vw;
+    column-gap: 2.8vw;
+  }
+  app-login .access-steps li + li::before {
+    margin: 0 0.2em 0 0.65em;
+    width: 1.65em;
+  }
+}
+@media (min-width: 901px) and (max-height: 790px) {
+  app-login .access-screen {
+    padding-block: 1rem 0.7rem;
+    row-gap: 1rem;
+  }
+  app-login .access-panel {
+    --field: 3.16rem;
+    --space: 1.12rem;
+    padding-block: 2rem 1rem;
+  }
+  app-login .access-mark {
+    width: 3.25rem;
+    margin-bottom: 1rem;
+  }
+  app-login .access-scene {
+    margin-top: 1.25rem;
+    width: min(100%, 91svh);
+  }
+}
+@media (min-width: 901px) and (max-height: 665px) {
+  app-login .access-panel {
+    --space: 0.93rem;
+    --field: 2.94rem;
+    padding-block: 1.4rem 0.66rem;
+  }
+  app-login .access-mark {
+    display: none;
+  }
+  app-login .access-copy h2 {
+    font-size: min(3.5vw, 7.5vh);
+  }
+}
+@media (max-width: 900px) {
+  app-login .access-screen::before {
+    mask-image: radial-gradient(ellipse 60% 16% at 100% 0%, black, transparent);
+  }
+  app-login .access-screen {
+    background:
+      radial-gradient(ellipse 76% 40% at 90% 14%, #a1f4d4, transparent),
+      radial-gradient(ellipse 72% 49% at 11% 42%, #b3f5e4, transparent),
+      linear-gradient(158deg, #f2fff8, #ecfff7 54%, #bcf6df);
+    padding: 1.05rem 5vw 0.65rem;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    row-gap: clamp(0.85rem, 1.9svh, 1.6rem);
+  }
+  app-login .access-brand {
+    font-size: 1.2rem;
+    gap: 0.5rem;
+  }
+  app-login .access-copy h2 {
+    font-size: clamp(1.45rem, 5.8vw, 2.15rem);
+  }
+  app-login .access-steps {
+    font-size: 0.81rem;
+    margin-top: 0.65rem;
+  }
+  app-login .access-scene {
+    width: min(100%, 42svh, 31rem);
+    margin-top: 0.85rem;
+  }
+  app-login .access-panel {
+    --space: 1rem;
+    --field: 3.15rem;
+    --inset: clamp(1.2rem, 5.7vw, 2.2rem);
+    justify-self: center;
+    width: min(100%, 29rem);
+    padding-block: 1.25rem 0.7rem;
+  }
+  app-login .access-panel .access-heading {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.1rem 0.85rem;
+    align-items: center;
+    text-align: left;
+  }
+  app-login .access-panel h1 {
+    font-size: 1.65rem;
+  }
+  app-login .access-intro {
+    font-size: 0.85rem;
+    margin: 0;
+  }
+  app-login .access-mark {
+    width: 2.65rem;
+    grid-row: 1 / 3;
+    margin: 0;
+    box-shadow: 0 0 0 4px #f2fcf6;
+  }
+  app-login .access-mark svg {
+    width: 1.6rem;
+  }
+  app-login .access-mark::before,
+  app-login .access-mark::after {
+    display: none;
+  }
+  app-login .access-footer {
+    font-size: 0.8rem;
+  }
+}
+@media (min-width: 611px) and (max-width: 900px) and (min-height: 950px) {
+  app-login .access-scene {
+    width: min(100%, 48svh, 36rem);
+    margin-top: 1.3rem;
+  }
+}
+@media (max-width: 610px) {
+  app-login .access-screen {
+    padding-block: 0.8rem 0.3rem;
+    row-gap: 0.6rem;
+  }
+  app-login .access-brand {
+    font-size: 1.06rem;
+  }
+  app-login .access-product {
+    font-size: clamp(0.72rem, 3.1vw, 0.85rem);
+    padding-left: 0.78em;
+  }
+  app-login .access-steps {
+    font-size: clamp(0.68rem, 3vw, 0.78rem);
+    margin: 0 auto 0.52rem;
+  }
+  app-login .access-steps li + li::before {
+    width: 1.5em;
+    margin: 0 0.25em 0 0.72em;
+  }
+  app-login .access-steps app-glyph {
+    display: none;
+  }
+  app-login .access-copy h2,
+  app-login .access-intro {
+    display: none;
+  }
+  app-login .access-scene {
+    margin: 0 auto;
+    width: min(100%, 42svh, 25rem);
+  }
+  app-login .access-footer {
+    gap: 0.3rem;
+    font-size: clamp(0.68rem, 3vw, 0.79rem);
+  }
+  app-login .access-feed {
+    gap: 0.45em;
+  }
+  app-login .access-feed svg {
+    width: clamp(1.65em, 33vw - 5.5rem, 4em);
+    mask-image: none;
+  }
+  app-login .access-panel .access-heading {
+    display: flex;
+  }
+  app-login .access-mark {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+  app-login .access-mark svg {
+    width: 1.34rem;
+  }
+}
+@media (max-width: 380px), (max-width: 900px) and (max-height: 765px) {
+  app-login .access-screen {
+    row-gap: 0.6rem;
+    padding-bottom: 0.2rem;
+  }
+  app-login .access-panel {
+    --space: 0.8rem;
+    --field: 2.95rem;
+    --inset: 1rem;
+    padding-block: 1rem 0.55rem;
+  }
+  app-login .access-panel h1 {
+    font-size: 1.5rem;
+  }
+  app-login .access-panel label {
+    margin-bottom: 0.31rem;
+    font-size: 0.88rem;
+  }
+  app-login .credential > app-glyph {
+    left: 0.7rem;
+  }
+  app-login .credential input:not([type='checkbox']) {
+    padding-left: 2.45rem;
+  }
+  app-login .credential input::placeholder {
+    font-size: 0.9rem;
+  }
+  app-login .access-brand {
+    font-size: 0.93rem;
+    gap: 0.37rem;
+  }
+}
+@media (max-width: 340px) {
+  app-login .access-steps li + li::before {
+    width: 1.15em;
+    margin: 0 0 0 0.5em;
+  }
+  app-login .access-brand {
+    font-size: 0.84rem;
+  }
+  app-login .access-help summary {
+    font-size: 0.79rem;
+  }
+}
+/* Keep both columns on short landscape displays. */
+@media (min-width: 540px) and (max-width: 900px) and (max-height: 540px) {
+  app-login .access-screen {
+    grid-template-columns: minmax(0, 1fr) clamp(18rem, 43vw, 23rem);
+    grid-template-rows: auto 1fr auto;
+    padding: 0.65rem 3vw 0.45rem;
+    column-gap: 3vw;
+  }
+  app-login .access-panel {
+    --space: 0.56rem;
+    --field: 2.75rem;
+    padding-block: 0.7rem 0.4rem;
+  }
+  app-login .access-mark {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+  app-login .access-mark svg {
+    width: 1.3rem;
+  }
+  app-login .access-help summary {
+    font-size: 0.8rem;
+  }
+  app-login .access-copy h2 {
+    display: block;
+    font-size: 3.3vw;
+  }
+  app-login .access-scene {
+    width: min(100%, 65svh);
+    margin-top: 0.75rem;
+  }
+  app-login .access-intro,
+  app-login .access-steps {
+    display: none;
+  }
+  app-login .access-panel .access-heading {
+    display: flex;
+  }
+  app-login .access-footer {
+    font-size: 0.68rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  app-login *,
+  app-login *::before,
+  app-login *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  app-login .access-equipment {
+    display: none;
+  }
+  app-login button:active:enabled,
+  app-login .login-action:is(:hover, :focus-visible) svg {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  app-login .access-scene {
+    display: none;
+  }
+  app-login .access-panel .login-action {
+    border: 1px solid Highlight;
+  }
+}

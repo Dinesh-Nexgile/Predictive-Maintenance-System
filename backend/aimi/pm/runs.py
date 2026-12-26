@@ -193,7 +193,7 @@ def notice(c, topic, object_id, affected=None):
         )
 
 
-def event(c, ctx, kind, object_id, *, affected=None, details=None, at=None):
+def event(c, ctx, kind, object_id, *, affected=None, details=None, at=None, event_key=None):
     run = current(c)
     affected = sorted(groups(c) if affected is None else affected)
     seq = c.exec_driver_sql(
@@ -201,14 +201,15 @@ def event(c, ctx, kind, object_id, *, affected=None, details=None, at=None):
     ).scalar()
     public = {"object_id": object_id, "groups": affected, **(details or {})}
     c.exec_driver_sql(
-        """INSERT INTO demo_event(run_id,seq,event_key,kind,actor_id,synthetic_at,real_at,details_json)
-        VALUES(?,?,?,?,?,?,?,?)""",
+        """INSERT INTO demo_event(run_id,seq,event_key,kind,actor_id,presenter_id,synthetic_at,real_at,details_json)
+        VALUES(?,?,?,?,?,?,?,?,?)""",
         (
             run["id"],
             seq,
-            str(uuid4()),
+            event_key or str(uuid4()),
             kind,
             ctx.uid,
+            ctx.initiated_by,
             feed_row(c)["batch_to_at"] if at is None else at,
             ctx.at,
             json.dumps(public),
@@ -236,7 +237,16 @@ def read(request, operation):
 
 
 def write(
-    request, body, operation, *, permission=CONTROL, created=False, versioned=True, permanent=None
+    request,
+    body,
+    operation,
+    *,
+    permission=CONTROL,
+    created=False,
+    versioned=True,
+    permanent=None,
+    preflight=None,
+    fingerprint=None,
 ):
     def txn(c):
         uid = auth.authenticate(c, request, allow_change=False).user_id
@@ -255,6 +265,9 @@ def write(
             if not codes.issuperset(targets):
                 raise Problem(403, "PERMISSION_DENIED")
 
+        if preflight:
+            preflight(c, uid)
+
         def apply():
             return operation(c, uid, history.actor(request))
 
@@ -262,7 +275,7 @@ def write(
             c,
             request,
             uid,
-            body.model_dump(mode="json"),
+            body.model_dump(mode="json") if fingerprint is None else fingerprint,
             apply,
             status=201 if created else 200,
             run_id=body.run_id if versioned else None,

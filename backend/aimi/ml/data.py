@@ -20,7 +20,8 @@ DEFAULT_SEED = 731904
 PARTITIONS = {"train": 240, "validation": 40, "calibration": 40, "test": 80, "stress": 40}
 DRIVERS = ("normal", "primary_drift", "alternate_drift")
 STREAMS = ("equipment", "noise", "load", "wear", "stress", "sampling")
-CACHE_VERSION = "v3.2.1"
+CACHE_VERSION = "v3.2.2"
+LEGACY_CACHE_VERSION = "v3.2.1"
 PRESENTATION_SEEDS = {20260601}
 PRESENTATION_TAGS = {tag for g in reference()["groups"].values() for tag in g["tags"]}
 PROFILES = {p["code"]: p for p in reference()["profiles"]}
@@ -51,19 +52,56 @@ def _classes(n, i):
     return [0] * normal + [1] * primary + [2] * (remaining - primary)
 
 
+def _short(p, s, d, i, role):
+    return role in (1, 2) and (p + 3 * i + d + s) % 13 == 0
+
+
+def _perturbations(seed, prefix, p, s, groups):
+    """Assign nuisance events independently of the ordered class labels."""
+    assigned = {}
+    for role in range(len(DRIVERS)):
+        # The extra duration index lies outside every parent's random streams.
+        stream = np.random.SeedSequence(seed, spawn_key=(*prefix, p, s, len(DAYS), role))
+        rng = np.random.default_rng(stream)
+        available = []
+        total = 0
+        for d, roles in enumerate(groups):
+            indices = [i for i, r in enumerate(roles) if r == role]
+            total += len(indices)
+            rng.shuffle(indices)
+            # Reserve a clean, complete control in each duration, where available.
+            control = next((i for i in indices if not _short(p, s, d, i, role)), indices[0])
+            indices.remove(control)
+            available.append(indices)
+        # Round one twelfth of each stratum per event. Cap tiny development sets.
+        events = ("spike", "gap", "drift")
+        count = min((total + 6) // 12, sum(map(len, available)) // len(events))
+        order = list(range(len(groups)))
+        rng.shuffle(order)
+        cursor = 0
+        for event in events:
+            for _ in range(count):
+                while not available[order[cursor]]:
+                    cursor = (cursor + 1) % len(order)
+                d = order[cursor]
+                assigned[d, available[d].pop()] = event
+                cursor = (cursor + 1) % len(order)
+    return assigned
+
+
 def plan(seed=DEFAULT_SEED, *, sample=False):
     if type(seed) is not int or not 0 <= seed < 2**32 or seed in PRESENTATION_SEEDS:
         raise ValueError("exclude presentation seeds and use uint32")
+    # Development parents must remain disjoint even when given the same seed.
+    prefix = (2**31,) if sample else ()
     for p, profile in enumerate(PROFILES):
         if sample and profile not in ("L01", "L03"):
             continue
         for s, (split, n) in enumerate(PARTITIONS.items()):
+            groups = [_classes(20 if sample else n, d) for d in range(len(DAYS))]
+            events = {} if split == "stress" else _perturbations(seed, prefix, p, s, groups)
             for d, days in enumerate(DAYS):
-                roles = _classes(20 if sample else n, d)
-                for i, role in enumerate(roles):
-                    # Development parents must remain disjoint even when the
-                    # operator passes the same seed as the full evaluation.
-                    prefix = (2**31,) if sample else ()
+                for i, role in enumerate(groups[d]):
                     stream = np.random.SeedSequence(seed, spawn_key=(*prefix, p, s, d, i))
                     lineage = {
                         k: int(r.generate_state(1, dtype=np.uint64)[0])
@@ -72,7 +110,7 @@ def plan(seed=DEFAULT_SEED, *, sample=False):
                     cohort = "development" if sample else "lab"
                     parent = f"{cohort}-{seed}-{profile}-{s}-{d}-{i}"
                     # Unseen combinations and shifted rates never enter supervised labels.
-                    perturbation = "none"
+                    perturbation = events.get((d, i), "none")
                     if split == "stress":
                         perturbation = (
                             "joint",
@@ -92,13 +130,7 @@ def plan(seed=DEFAULT_SEED, *, sample=False):
                             "noise": 0,
                             "fast": 1,
                         }[perturbation]
-                    elif i % 11 == 1:
-                        perturbation = "spike"
-                    elif i % 11 == 2:
-                        perturbation = "gap"
-                    elif i % 17 == 5:
-                        perturbation = "drift"
-                    short = role in (1, 2) and (p + 3 * i + d + s) % 13 == 0
+                    short = _short(p, s, d, i, role)
                     yield {
                         "parent": parent,
                         "variant": parent + "-epoch1",
@@ -430,6 +462,18 @@ def generate(path, seed=DEFAULT_SEED, *, sample=False):
             if stored["seed"] != seed or stored["sample"] != sample:
                 raise ValueError("use a separate directory for an independent cohort")
             return stored
+        if any(
+            (root / marker).exists()
+            for marker in (
+                "candidate.json",
+                "calibration.json",
+                "evaluation.lock.json",
+                "report.json",
+            )
+        ):
+            raise ValueError(
+                "existing cohort has no dataset manifest, use a fresh seed and directory"
+            )
         return _generate(root, seed, sample)
 
 
@@ -438,7 +482,7 @@ def read(path):
     frozen = {k: v for k, v in manifest.items() if k not in ("preparation", "data_sha256")}
     if (
         manifest["schema"] != features.SCHEMA
-        or manifest["version"] != CACHE_VERSION
+        or manifest["version"] not in (CACHE_VERSION, LEGACY_CACHE_VERSION)
         or manifest["catalogue"] != REFERENCE_DIGEST
         or digest(frozen) != manifest["data_sha256"]
     ):

@@ -67,6 +67,7 @@ def approve(c, manifest, report, qualified):
 
 
 def verify(output, home, seed, replay_seed, reviewer=None):
+    home = home.absolute()
     build = build_id()
     independent = check(home, seed, replay_seed)
     selected = [x for x in cases() if x["category"] == "functional"]

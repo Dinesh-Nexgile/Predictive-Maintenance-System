@@ -2,12 +2,12 @@
 
 ## Operator workflow
 
-Run from the repository root in the locked Windows virtual environment. Start once to provision the catalogue and local accounts, then stop the demo. Keep the working directory on a local disk under operator control. Allow several minutes for preparation and evaluation on a two-core machine.
+Run from the repository root in the locked Windows virtual environment. Start once to provision the catalogue and local accounts, then stop the demo. Keep the working directory on a local disk under operator control. Allow several minutes for preparation and evaluation on a two-core machine. The commands show the first prospective campaign. For another candidate, reserve an unused seed before generation and use it for all three commands.
 
 ```powershell
-aimi model generate --home runtime --seed 731904
-aimi model train --home runtime --seed 731904
-aimi model evaluate --home runtime --seed 731904
+aimi model generate --home runtime --seed 731906
+aimi model train --home runtime --seed 731906
+aimi model evaluate --home runtime --seed 731906
 ```
 
 Generation creates the cohort manifest and checkpoint arrays under `runtime/cohorts/731904`. Training validates the manifest, fits the three estimators, freezes the decision policy and then opens calibration. Evaluation verifies the candidate, computes a sealed report and registers each revision in the installed database. Administrator activation is a separate decision. A blocked revision remains on the statistical path. Startup never fits a model.
@@ -29,6 +29,29 @@ The V3.2 catalogue has 20 profile types. For each, the generator assigns parents
 NumPy SeedSequence gives every parent separate equipment, noise, load, wear, stress and sampling streams. The generation guard rejects presentation tags and variants, the June seed 20260601, shared lineages and matching trajectory fingerprints. The fingerprints cover raw values through the first observed crossing or cutoff, including actual gaps. Only checkpoint arrays and reconstruction metadata are cached. A bounded profile/partition batch is the largest unit written at once.
 
 Each parent has at least 72 steady warm-up samples. The running-hour generator shares the feed's keyed noise, baseline, limits and progression arithmetic. Startup affects usage and observed crossings. Stopped time contributes no operating hours. Synthetic utilization, load phase, onset, ambient temperature, context and severity vary. The predeclared short-follow-up subset ends at about 44% of the intended progression. These histories remain in warning evaluation. They provide no regression or coverage truth.
+
+### Prospective cohort protocol v3.2.2
+
+The v3.2.1 generator assigned nuisance events by the same list index used to order driver classes. Its validation set had no healthy drift and no single-driver spikes or gaps. Its test set put every fault spike and gap on the alternate driver. This made the nuisance mix depend on the role and partition. Preserve both historical records below. Existing v3.2.1 manifests remain readable for verification and sealed evaluations. Training on those cohorts is disabled. Reusing a historical seed in another directory would repeat parent streams.
+
+For each profile, main partition and role, v3.2.2 allocates one twelfth of the parents, rounded to the nearest integer, to **each** of spike, gap and drift. Each parent receives at most one perturbation. The remainder are clean. A separate SeedSequence branch shuffles the assignments, spreads each event across durations and reserves a complete clean control for every role and duration. The small development cohort caps assignments at the available capacity. Stress histories keep their separate assignment, streams and challenge definitions.
+
+| Main partition | Healthy parents per event | Primary parents per event | Alternate parents per event |
+| --- | ---: | ---: | ---: |
+| Training | 8 | 6 | 6 |
+| Validation | 1 | 1 | 1 |
+| Calibration | 1 | 1 | 1 |
+| Test | 3 | 2 | 2 |
+
+Validation now counts visible episode starts through the same one-hour processing rule used for independent evaluation. A confirmation must start at or after fault onset and become visible strictly before the cutoff. A retained pre-onset confirmation cannot become a new hit. Healthy episode burden includes the combined statistical and model path. Known-fault recall requires the correct confirmed driver. Censored histories remain in recall. Lead comparisons use observed crossings with visible confirmations from both methods and record the paired count and both medians. The estimator settings, threshold search grid, selection order, pooled interval rule and qualification gates are unchanged. Seed 731906 was reserved before this campaign. A new design still requires its own independent decisions for all 20 profiles.
+
+### Prospective results for 731906
+
+Generation produced 4,800 training, 800 validation, 800 calibration, 1,600 test and 800 stress parents. Preparation took 70.61 seconds and fitting took 12.29 seconds here. The independent check reconciled 2,400 test and stress parents, including 861 matched comparisons, with the registered report. The CSV and 206-page PDF reconciled across all 20 profiles.
+
+Only **M01** qualified. The [per-profile record](evidence/qualification-731906.json) lists every missed gate. On the separate 831906 replay, M01 confirmed and selected a model result for each of the ten driver and duration combinations. Its five functional scenarios passed. Of 140 qualification, replay and functional rows, seven passed and 133 remained blocked. These counts apply to this campaign alone. The two older campaigns below remain independent. Do not combine their qualified profiles or select a seed after seeing the results.
+
+### Saved records
 
 - `dataset.json` records version, parent, partition, lineage, role, duration, perturbation, observed follow-up, censoring, trajectory checksum, checkpoint offsets, sampled peak RSS, array size and preparation time. Timings and memory are excluded from the deterministic data checksum.
 - `candidate.json` in the cohort folder fixes the estimator fingerprints, features, reference values, selected cutoffs, alternatives, versions, seeds, support envelope and training membership counts before calibration.

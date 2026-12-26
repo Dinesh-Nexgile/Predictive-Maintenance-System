@@ -9,6 +9,7 @@ import tempfile
 import time
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
+from copy import deepcopy
 from pathlib import Path
 from uuid import uuid4
 
@@ -103,8 +104,13 @@ def verify_archive(archive: PathLike) -> dict:
 
 
 def _rotate(folder: Path) -> None:
+    files = sorted(folder.glob("aimi-*.db"), reverse=True)
+    # No file can be evicted at or below the limit. The published copy
+    # already passed _snapshot. Never reuse a previous verification to delete.
+    if len(files) <= KEEP:
+        return
     verified = 0
-    for file in sorted(folder.glob("aimi-*.db"), reverse=True):
+    for file in files:
         if not _ARCHIVE.fullmatch(file.name) or file.is_symlink():
             continue
         try:
@@ -222,13 +228,82 @@ def archived_report(
         return data
 
 
-def _rebind_copy(db: Connection, run_id: str) -> None:
+def _restore_tasks(db: Connection, run_id: str) -> None:
+    """Renew durable worker inputs without reviving a lease from the source run."""
+    tasks = db.exec_driver_sql(
+        """SELECT * FROM core_task
+           WHERE status IN ('queued','running') AND run_id=(SELECT id FROM demo_run)
+             AND json_type(payload_json,'$.version')='integer'
+             AND json_extract(payload_json,'$.version')>=1
+             AND json_type(payload_json,'$.input')='object'
+           ORDER BY json_extract(payload_json,'$.version') DESC,rowid DESC"""
+    ).all()
+    db.exec_driver_sql("DELETE FROM core_task WHERE status IN ('queued','running')")
+    renewed = set()
+    for task in tasks:
+        key = task.dedupe_key
+        if key is not None:
+            # A processing task may already have a newer queued successor.
+            # Keep its most recent revision under the new run's namespace.
+            if key in renewed:
+                continue
+            renewed.add(key)
+            prior, kind, resource = json.loads(key)
+            if prior != task.run_id or kind != task.kind:
+                raise ValueError("RESTORE_VERIFICATION_FAILED")
+            key = json.dumps([run_id, kind, resource])
+        payload = json.loads(task.payload_json)
+        payload.pop("lease", None)
+        db.exec_driver_sql(
+            """INSERT INTO core_task
+               (id,kind,payload_json,dedupe_key,not_before_at,created_at,run_id)
+               VALUES(?,?,?,?,?,?,?)""",
+            (
+                task.id,
+                task.kind,
+                json.dumps(payload),
+                key,
+                task.not_before_at,
+                task.created_at,
+                run_id,
+            ),
+        )
+
+
+def _paused_checkpoint(checkpoint: dict) -> dict:
+    """Only committed work survives. Restored sessions cannot authorize future commands."""
+    saved = deepcopy(checkpoint)
+    saved.pop("pending", None)
+    playback = saved.get("playback", {})
+    if playback.get("state") in {"running", "paused"}:
+        playback.update(state="paused", message="Archive restored. Sign in and renew consent.")
+        playback.pop("intent", None)
+        playback.pop("hold_reserved", None)
+        marks = playback.get("marks", {})
+        if "booking" not in marks:
+            marks.pop("evaluate", None)
+        saved.pop("next_action_at", None)
+    return saved
+
+
+def _rebind_copy(db: Connection, run_id: str, checkpoint: dict) -> None:
     """Rebuild run links on an isolated, schema-verified replacement only.
 
     Copy protected rows into the replacement with their new foreign key rather
     than attempting to UPDATE append-only events, reports or batch records.
     """
     db.exec_driver_sql("PRAGMA defer_foreign_keys=ON")
+    # An open reservation belongs to a revoked lease. Restoring it while
+    # paused would queue Start behind an interval that can never finish.
+    staged = (
+        db.exec_driver_sql("DELETE FROM demo_batch WHERE state<>'committed' RETURNING import_id")
+        .scalars()
+        .all()
+    )
+    for import_id in staged:
+        if import_id is not None:
+            db.exec_driver_sql("DELETE FROM core_import_batch WHERE id=?", (import_id,))
+    _restore_tasks(db, run_id)
     for table in ("demo_batch", "demo_report", "demo_event"):
         definitions = (
             db.exec_driver_sql(
@@ -253,9 +328,11 @@ def _rebind_copy(db: Connection, run_id: str) -> None:
     db.exec_driver_sql(
         "UPDATE demo_scenario SET state='paused', version=version+1 WHERE state='running'"
     )
-    db.exec_driver_sql("UPDATE demo_batch SET token=? WHERE state<>'committed'", (str(uuid4()),))
     db.exec_driver_sql("UPDATE core_task SET run_id=? WHERE run_id IS NOT NULL", (run_id,))
-    db.exec_driver_sql("UPDATE demo_run SET id=?,state='paused',version=version+1", (run_id,))
+    db.exec_driver_sql(
+        "UPDATE demo_run SET id=?,state='paused',version=version+1,checkpoint_json=?",
+        (run_id, json.dumps(checkpoint)),
+    )
 
 
 def restore(archive: PathLike, path: PathLike, *, actor_id: str | None = None) -> str | None:
@@ -275,6 +352,7 @@ def restore(archive: PathLike, path: PathLike, *, actor_id: str | None = None) -
             if _metadata(staged) != {k: meta[k] for k in ("schema", "run_id", "checkpoint")}:
                 raise ValueError("RESTORE_VERIFICATION_FAILED")
         run_id = str(uuid4()) if meta["run_id"] else None
+        checkpoint = _paused_checkpoint(meta["checkpoint"])
         previous = 0
         if target.is_file():
             with connect(target) as db:
@@ -286,9 +364,10 @@ def restore(archive: PathLike, path: PathLike, *, actor_id: str | None = None) -
             check_integrity(db, 3)
             db.exec_driver_sql("DELETE FROM core_session")
             db.exec_driver_sql("DELETE FROM core_idempotency")
-            db.exec_driver_sql("DELETE FROM core_task WHERE status IN ('queued','running')")
             if run_id:
-                _rebind_copy(db, run_id)
+                _rebind_copy(db, run_id, checkpoint)
+            else:
+                db.exec_driver_sql("DELETE FROM core_task WHERE status IN ('queued','running')")
             db.exec_driver_sql(
                 "UPDATE core_feed SET state='paused',run_no=max(run_no,?)+1,"
                 "batch_no=max(0,batch_no-(1-batch_confirmed)),"
@@ -320,7 +399,7 @@ def restore(archive: PathLike, path: PathLike, *, actor_id: str | None = None) -
         write(candidate, prepare)
         with _snapshot(candidate) as prepared:
             actual = _metadata(prepared)
-            if actual["run_id"] != run_id or actual["checkpoint"] != meta["checkpoint"]:
+            if actual["run_id"] != run_id or actual["checkpoint"] != checkpoint:
                 raise ValueError("RESTORE_VERIFICATION_FAILED")
         if target.is_file():
             _publish_backup(target, candidate)

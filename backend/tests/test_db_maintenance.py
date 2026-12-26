@@ -298,6 +298,27 @@ def test_online_wal_archive_and_restore(tmp_path):
     assert backup.verify_archive(saved)["run_id"] == "x"
 
 
+def test_rotation_skips_old_copies_until_eviction_is_possible(tmp_path, monkeypatch):
+    path = tmp_path / "active.db"
+    db.initialize(path)
+    saved = backup.backup(path)
+    inspected = []
+    original = backup.verify_archive
+
+    def inspect_archive(file):
+        inspected.append(file)
+        return original(file)
+
+    monkeypatch.setattr(backup, "verify_archive", inspect_archive)
+    for _ in range(backup.KEEP - 1):
+        backup.backup(path)
+    assert saved not in inspected
+    assert saved.exists()
+    backup.backup(path)
+    assert saved in inspected
+    assert not saved.exists()
+
+
 def test_retention_damage_and_full_disk(tmp_path, monkeypatch):
     path = tmp_path / "active.db"
     db.initialize(path)

@@ -1,5 +1,6 @@
 """Exclusive, fail-closed fixture switching shared by HTTP and the stopped CLI."""
 
+import json
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
@@ -55,7 +56,9 @@ def _authorize(c, request, body):
     permissions.require_run(c, user.user_id, runs.groups(c), reset=True)
     if not body.confirm:
         raise Problem(422, "VALIDATION_FAILED", "Confirm archival and sign-out before resetting.")
-    target = body.fixture if body.fixture is not None else run["fixture"]
+    target = getattr(body, "fixture", None)
+    if target is None:
+        target = run["fixture"]
     if target not in fixtures.FIXTURES:
         raise Problem(422, "VALIDATION_FAILED", "Choose a supported fixture.")
     if target not in runs.fixture_options(c, rights):
@@ -66,7 +69,25 @@ def _authorize(c, request, body):
     # The prior file remains usable if seeding or replacement fails.
     if run["state"] == "running":
         runs.apply_control(c, "pause", {}, history.actor(request))
-    return {"target": target, "seed": run["seed"], "run_no": runs.feed_row(c)["run_no"] + 1}
+    receipt = {"target": target, "seed": run["seed"], "run_no": runs.feed_row(c)["run_no"] + 1}
+    if getattr(body, "action", None) == "replay":
+        permissions.require_run(c, user.user_id, runs.groups(c))
+        playback = runs.checkpoint(run).get("playback", {})
+        if (
+            playback.get("state") not in ("done", "stopped")
+            or playback["planner_id"] != user.user_id
+        ):
+            raise Problem(409, "INVALID_TRANSITION")
+        # Only the action timetable and comparison digest cross this boundary.
+        # No old IDs, authorizations or operational records survive replacement.
+        receipt["reason"] = history.required_reason(body.reason)
+        receipt["replay"] = {
+            "mode": playback["mode"],
+            "script_digest": playback["script_digest"],
+            "trace": playback["trace"],
+            "result_digest": playback["facts"].get("result_digest"),
+        }
+    return receipt
 
 
 def _candidate(path, archive, actor, receipt, new_id):
@@ -75,27 +96,30 @@ def _candidate(path, archive, actor, receipt, new_id):
     def build(c):
         # Copy the security boundary from the sealed snapshot, never its sessions,
         # operational rows, command receipts, jobs, or change cursors.
-        with backup._snapshot(archive) as src:
-            for table in (
-                "core_user",
-                "core_role",
-                "core_permission",
-                "core_role_permission",
-                "pm_asset_group",
-                "core_role_assignment",
-                "core_setting",
-            ):
-                records = src.execute(f"SELECT * FROM {table}").fetchall()
-                if records:
-                    placeholders = ",".join(["?"] * len(records[0]))
-                    c.exec_driver_sql(f"INSERT INTO {table} VALUES({placeholders})", records)
+        for table in (
+            "core_user",
+            "core_role",
+            "core_permission",
+            "core_role_permission",
+            "pm_asset_group",
+            "core_role_assignment",
+            "core_setting",
+        ):
+            records = src.execute(f"SELECT * FROM {table}").fetchall()
+            if records:
+                placeholders = ",".join(["?"] * len(records[0]))
+                c.exec_driver_sql(f"INSERT INTO {table} VALUES({placeholders})", records)
         history.record(
             c,
             actor,
             "feed.reset",
             "run",
             new_id,
-            after={"archive": archive.name, "run_no": receipt["run_no"]},
+            after={
+                "archive": archive.name,
+                "run_no": receipt["run_no"],
+                "reason": receipt.get("reason"),
+            },
             notify=False,
         )
         target = receipt["target"]
@@ -118,22 +142,27 @@ def _candidate(path, archive, actor, receipt, new_id):
                     for group in sorted(selected - previous):
                         permissions.grant(c, actor, uid, role, group)
         fixtures.seed(c, target, new_id, receipt["seed"])
+        if replay := receipt.get("replay"):
+            cp = runs.checkpoint(runs.current(c))
+            cp["replay"] = replay
+            c.exec_driver_sql("UPDATE demo_run SET checkpoint_json=?", (json.dumps(cp),))
         # Only frozen revisions identically installed in the destination can serve results.
-        with backup._snapshot(archive) as src:
-            catalogue = dict(c.exec_driver_sql("SELECT id,digest FROM demo_profile").all())
-            for version in src.execute("""SELECT v.*,p.digest FROM pm_model_version v
-                    JOIN demo_profile p ON v.profile_id=p.id"""):
-                if catalogue.get(version[-2]) == version[-1]:
-                    columns = ",".join("?" for _ in version[:-1])
-                    c.exec_driver_sql(
-                        f"INSERT INTO pm_model_version VALUES({columns})", tuple(version[:-1])
-                    )
+        catalogue = dict(c.exec_driver_sql("SELECT id,digest FROM demo_profile").all())
+        for version in src.execute("""SELECT v.*,p.digest FROM pm_model_version v
+                JOIN demo_profile p ON v.profile_id=p.id"""):
+            if catalogue.get(version[-2]) == version[-1]:
+                columns = ",".join("?" for _ in version[:-1])
+                c.exec_driver_sql(
+                    f"INSERT INTO pm_model_version VALUES({columns})", tuple(version[:-1])
+                )
         c.exec_driver_sql("UPDATE core_feed SET run_no=?", (receipt["run_no"],))
         if selected != runs.groups(c):
             raise ValueError("FIXTURE_SCOPE")
         permissions.require_run(c, actor.uid, selected, reset=True)
 
-    db.write(path, build)
+    # Copy grants and compatible model versions from the same sealed snapshot.
+    with backup._snapshot(archive) as src:
+        db.write(path, build)
     verify_seed(path, new_id, receipt)
 
 

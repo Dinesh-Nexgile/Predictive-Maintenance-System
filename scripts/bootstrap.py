@@ -13,7 +13,11 @@ WHEELS = KIT / "wheels"
 
 def main():
     args = argparse.ArgumentParser()
-    args.add_argument("--stage", action="store_true", help="allow downloads to provision the kit")
+    source = args.add_mutually_exclusive_group()
+    source.add_argument("--stage", action="store_true", help="allow downloads to provision the kit")
+    source.add_argument(
+        "--prebuilt", action="store_true", help="Install a checked distribution without Node or npm"
+    )
     args.add_argument("--environment", type=Path, default=Path(".venv"))
     opts = args.parse_args()
     os.chdir(ROOT)
@@ -38,12 +42,19 @@ def main():
         run(*npm, frontend=True)
     if not BASE.exists() or not WHEELS.is_dir():
         raise SystemExit("Missing offline kit. Run bootstrap.py --stage on the staging machine.")
+    if opts.prebuilt:
+        from package_demo import verify
+
+        verify(ROOT)
     env.update(PIP_NO_INDEX="1", npm_config_offline="true")
     run(BASE, "-m", "venv", opts.environment)
     py = opts.environment.resolve() / "Scripts/python.exe"
     run(py, "-m", "pip", "install", "--no-index", "--find-links", WHEELS, *wheels)
     run(py, "-m", "pip", "install", "--no-index", "--no-build-isolation", "-e", ".")
     run(py, "-m", "pip", "check")
+    if opts.prebuilt:
+        run(py, "scripts/runtime.py", "--prebuilt")
+        return
     run(py, "scripts/runtime.py")
     run(*npm, "--offline", frontend=True)
     run("npm.cmd", "run", "build", frontend=True)

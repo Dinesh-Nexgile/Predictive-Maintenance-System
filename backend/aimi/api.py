@@ -204,7 +204,9 @@ def create_app(path, static_dir=None):
         bookings,
         capacity,
         catalogue,
+        continuity,
         decisions,
+        demand,
         finance,
         forecasts,
         ingest,
@@ -213,9 +215,14 @@ def create_app(path, static_dir=None):
         master,
         models,
         planning,
+        plans,
+        playback,
         recommendations,
+        recurring,
+        reports,
         reset,
         resources,
+        reviews,
         runs,
         scheduling,
         subsystems,
@@ -236,6 +243,7 @@ def create_app(path, static_dir=None):
     app.state.resetting = False
     app.state.active = 0
     app.state.missing_accounts = MissingAccounts()
+    playback.install(app)
     app.add_middleware(LocalBoundary)
 
     @app.exception_handler(Problem)
@@ -273,6 +281,13 @@ def create_app(path, static_dir=None):
     }
     app.include_router(router, prefix="/api/v1", responses=problems)
     for module in (
+        continuity,
+        reviews,
+        playback,
+        demand,
+        plans,
+        reports,
+        recurring,
         decisions,
         finance,
         jobs,
@@ -299,6 +314,13 @@ def create_app(path, static_dir=None):
             []
             if module
             in (
+                continuity,
+                reviews,
+                playback,
+                demand,
+                plans,
+                reports,
+                recurring,
                 decisions,
                 finance,
                 jobs,

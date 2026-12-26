@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "site": "DPSU-B",
+  "reporting_group": "FACTORY-086ed48a",
+  "records": [
+    {
+      "kind": "reading",
+      "external_ref": "DPSU-B-M-03-R1",
+      "asset_tag": "M-03",
+      "component_code": "M03",
+      "channel": "D",
+      "unit": "index",
+      "value": 3.0,
+      "observed_at": "2026-06-01T05:55:00+05:30",
+      "context": {
+        "state": "steady",
+        "load": "low",
+        "environment": "standard"
+      }
+    },
+    {
+      "kind": "reading",
+      "external_ref": "DPSU-B-M-04-R1",
+      "asset_tag": "M-04",
+      "component_code": "M04",
+      "channel": "Q",
+      "unit": "index",
+      "value": 2.5,
+      "observed_at": "2026-06-01T05:55:00+05:30",
+      "context": {
+        "state": "steady",
+        "load": "low",
+        "environment": "standard"
+      }
+    }
+  ]
+}

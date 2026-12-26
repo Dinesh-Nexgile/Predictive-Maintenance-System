@@ -5,6 +5,16 @@ import numpy as np
 from .data import DRIVERS
 from .hybrid import advance
 
+# A left-edge sample becomes visible only after its one-hour reservation.
+DELAY = 1
+
+
+def visible(item, starts):
+    minimum = 0 if not item["role"] else item["onset"]
+    return sorted(
+        {int(t) + DELAY for t in starts if t >= minimum and int(t) + DELAY < item["cutoff"]}
+    )
+
 
 def model_scores(models, x):
     classes = list(models["fault"].classes_)
@@ -102,3 +112,19 @@ def episodes(mask, usage, clear=None):
     ends = np.flatnonzero(clear[:-2] & clear[1:-1] & clear[2:]) + 2
     groups = np.searchsorted(ends, hits)
     return usage[hits[np.r_[True, np.diff(groups) > 0]]].tolist()
+
+
+def combined_warnings(item, rows, flags):
+    """First visible times of combined statistical and model warning episodes."""
+    usage = rows["usage"]
+    union = flags["novel"] | (flags["known"] != 0) | rows["persistent"]
+    quiet = ~flags["outlier"] & (flags["candidate"] == 0) & ~rows["persistent"]
+    combined = episodes(union, usage, quiet)
+    # Statistical episodes can begin between scheduled model boundaries.
+    for start in item["episodes"]:
+        j = int(np.searchsorted(usage, start))
+        if j < len(usage) and usage[j] in combined and rows["persistent"][j]:
+            combined.remove(usage[j])
+        if j == 0 or not union[j - 1]:
+            combined.append(start)
+    return visible(item, combined)

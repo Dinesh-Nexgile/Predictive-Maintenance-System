@@ -276,19 +276,56 @@
           }
         </section>
         <details class="tile mapping">
-          <summary>Equipment and sensor IDs</summary>
-          <p>Profile {{ u.profile }} · Service cycle {{ u.cycle + 1 }}</p>
-          <span
-            >Asset <code>{{ d.asset_id }}</code></span
-          >
-          <span
-            >Component <code>{{ d.component_id }}</code></span
-          >
-          @for (s of d.signals; track s.id) {
-            <span
-              >{{ s.name | titlecase }} · {{ s.code }} <code>{{ s.id }}</code></span
-            >
-          }
+          <summary class="compact-disclosure mapping-toggle">
+            <span class="mapping-icon">
+              <app-glyph path="M3 5h18v14H3zM7 10h3m-3 4h3m4-4h3m-3 4h3" />
+            </span>
+            Equipment and sensor IDs
+          </summary>
+          <div class="mapping-body">
+            <dl class="mapping-context">
+              <div><dt>Profile</dt><dd>{{ u.profile }}</dd></div>
+              <div><dt>Service cycle</dt><dd>{{ u.cycle + 1 }}</dd></div>
+            </dl>
+            @for (group of identifiers(); track group.name) {
+              <section class="mapping-group">
+                <h3>{{ group.name }}</h3>
+                <dl class="mapping-rows">
+                  @for (entry of group.rows; track entry.id) {
+                    @let label = (entry.name | titlecase) + (entry.code ? ' sensor ID' : ' ID');
+                    @let copied = idCopy()?.id === entry.id && idCopy()?.copied;
+                    <div class="mapping-row">
+                      <dt>
+                        @if (entry.code) {
+                          <span class="mapping-sensor-code">{{ entry.code }}</span>
+                        }
+                        {{ entry.name | titlecase }}
+                      </dt>
+                      <dd>
+                        <code>{{ entry.id }}</code>
+                        <button
+                          type="button"
+                          class="mapping-copy"
+                          [class.copied]="copied"
+                          [attr.aria-label]="'Copy ' + label"
+                          [attr.title]="copied ? 'Copied' : 'Copy ' + label"
+                          (click)="copyIdentifier(entry.id, label)"
+                        >
+                          <app-glyph [path]="copied ? 'm5 12 4 4L19 6' : 'M9 9h12v12H9zM15 6V3H3v12h3'" />
+                        </button>
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              </section>
+            }
+            @let copy = idCopy();
+            <p class="mapping-copy-status" [class.sr-only]="!copy || copy.copied" role="status">
+              @if (copy) {
+                {{ copy.copied ? copy.label + ' copied.' : 'Clipboard unavailable. Select the ID to copy it.' }}
+              }
+            </p>
+          </div>
         </details>
       </div>
       <div class="side">

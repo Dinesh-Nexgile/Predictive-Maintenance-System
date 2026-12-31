@@ -2,6 +2,7 @@ import { Component, computed, DestroyRef, effect, inject, signal } from '@angula
 import { DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { ApiClient, ProblemHandler } from '../core/api';
+import { GlyphComponent } from '../core/login-machine';
 import type { Types } from '../core/session';
 import { LiveMachineDirective } from './live-machine';
 
@@ -15,7 +16,7 @@ const statusOrder = ['Limit', 'Warning', 'Review', 'Watch', 'Service', 'Learning
 
 @Component({
   selector: 'app-live-monitoring',
-  imports: [DatePipe, DecimalPipe, TitleCasePipe, LiveMachineDirective],
+  imports: [DatePipe, DecimalPipe, GlyphComponent, TitleCasePipe, LiveMachineDirective],
   templateUrl: './live-monitoring.html',
   styleUrl: './live-monitoring.css',
 })
@@ -51,6 +52,24 @@ export class LiveMonitoringComponent {
   selection = signal<'primary' | 'alternate'>('primary');
   unit = computed(() => this.data()?.units?.find((x) => x.key === this.data()?.detail?.key));
   selected = computed(() => this.data()?.detail);
+  protected readonly identifiers = computed(() => {
+    const detail = this.selected();
+    if (!detail) return [];
+    return [
+      {
+        name: 'Equipment',
+        rows: [
+          { name: 'Asset', code: null, id: detail.asset_id },
+          { name: 'Component', code: null, id: detail.component_id },
+        ],
+      },
+      {
+        name: 'Sensors',
+        rows: detail.signals.map(({ name, code, id }) => ({ name, code, id })),
+      },
+    ];
+  });
+  protected readonly idCopy = signal<{ id: string; label: string; copied: boolean } | null>(null);
   alert = computed(() => urgent.has(this.unit()?.status || ''));
   readonly baselineSamples = 72;
   readonly evidenceSegments = [1, 2, 3, 4, 5];
@@ -243,6 +262,18 @@ export class LiveMonitoringComponent {
     chart.focus({ preventScroll: true });
     chart.scrollIntoView({ block: 'nearest' });
   }
+  protected async copyIdentifier(id: string, label: string) {
+    const unit = this.key;
+    this.idCopy.set(null);
+    let copied: boolean;
+    try {
+      await navigator.clipboard.writeText(id);
+      copied = true;
+    } catch {
+      copied = false;
+    }
+    if (this.key === unit) this.idCopy.set({ id, label, copied });
+  }
   matchSelection() {
     const matches = this.list();
     if (matches.length && !matches.some((x) => x.key === this.key)) this.choose(matches[0].key);
@@ -250,6 +281,7 @@ export class LiveMonitoringComponent {
   choose(key: string) {
     if (this.busy() || key === this.key) return;
     this.key = key;
+    this.idCopy.set(null);
     this.note.set('');
     this.error.set('');
     this.channel.set(-1);

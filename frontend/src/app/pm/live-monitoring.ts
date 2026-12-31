@@ -5,6 +5,7 @@ import { ApiClient, ProblemHandler } from '../core/api';
 import { GlyphComponent } from '../core/login-machine';
 import type { Types } from '../core/session';
 import { LiveMachineDirective } from './live-machine';
+import { LiveTrendComponent, type LiveTrendPoint } from './live-trend';
 
 type Fleet = Types['LiveStatus'];
 type Unit = Types['LiveUnit'];
@@ -42,7 +43,7 @@ const activityDefault = {
 
 @Component({
   selector: 'app-live-monitoring',
-  imports: [DatePipe, DecimalPipe, GlyphComponent, TitleCasePipe, LiveMachineDirective],
+  imports: [DatePipe, DecimalPipe, GlyphComponent, TitleCasePipe, LiveMachineDirective, LiveTrendComponent],
   templateUrl: './live-monitoring.html',
   styleUrl: './live-monitoring.css',
 })
@@ -233,49 +234,38 @@ export class LiveMonitoringComponent {
   };
   index = computed(() => (this.channel() >= 0 ? this.channel() : (this.selected()?.sensor ?? 0)));
   graph = computed(() => {
-    const d = this.selected(),
-      hour = this.data()?.hour ?? 0,
-      n = this.span(),
-      life = this.lifetime();
-    if (!d) return;
-    const s = d.signals[this.index()];
-    const points: [number, number | null][] = life
-      ? d.predictions
-          .filter((p) => p[0] > hour - n && p[1] === this.unit()?.cycle)
-          .map((p) => [p[0], p[2]?.[1] ?? null])
-      : d.history.filter((p) => p[0]! > hour - n).map((p) => [p[0]!, p[this.index() + 1]]);
-    const values = points.flatMap((p) => (p[1] === null ? [] : [p[1]]));
-    if (!values.length) return;
-    if (!life) values.push(s.low, s.high, s.limit);
-    const top = Math.max(...values),
-      bottom = life ? 0 : Math.min(...values),
-      margin = Math.max((top - bottom) * 0.1, 0.05);
-    const y = (val: number) => 12 + (132 * (top + margin - val)) / (top - bottom + margin * 2);
-    const x = (h: number) => 12 + (576 * (h - hour + n - 1)) / (n - 1);
-    let line = '',
-      draw = false,
-      last = [0, 0],
-      markers: number[][] = [];
-    for (const [h, v] of points) {
-      if (v === null) {
-        draw = false;
-        continue;
+    const detail = this.selected();
+    if (!detail) return;
+    const hour = this.data()?.hour ?? 0;
+    const span = this.span();
+    const start = hour - span + 1;
+    const index = this.index();
+    const cycle = this.unit()?.cycle;
+    const life = this.lifetime();
+    const signal = detail.signals[index];
+    const readings = new Map<number, LiveTrendPoint>();
+    if (life) {
+      for (const [at, serviceCycle, estimate] of detail.predictions) {
+        if (at < start || at > hour || serviceCycle !== cycle || estimate?.[1] == null) continue;
+        const range: [number, number] | undefined = estimate[0] != null && estimate[2] != null
+          ? [estimate[0], estimate[2]] : undefined;
+        readings.set(at, { hour: at, value: estimate[1], range });
       }
-      last = [x(h), y(v)];
-      if (!draw) markers.push(last);
-      line += (draw ? 'L' : 'M') + last.join(' ');
-      draw = true;
+    } else {
+      for (const row of detail.history) {
+        const at = row[0];
+        const value = row[index + 1];
+        if (at != null && at >= start && at <= hour && value != null) {
+          readings.set(at, { hour: at, value });
+        }
+      }
     }
+    if (!readings.size) return;
     return {
-      s,
-      line,
-      markers,
-      last,
-      top,
-      bottom,
-      low: y(s.low),
-      high: y(s.high),
-      limit: y(s.limit),
+      hour,
+      span,
+      points: Array.from({ length: span }, (_, offset) => readings.get(start + offset) ?? null),
+      signal: life ? null : signal,
     };
   });
   constructor() {

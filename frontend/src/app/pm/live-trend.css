@@ -1,0 +1,127 @@
+:host {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+  margin-top: 0.9rem;
+}
+
+.trend-summary {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  padding: 0 0.15rem;
+  color: #162a42;
+}
+
+.latest h2 {
+  margin: 0 0 0.15rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.metric-value {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.3rem;
+  color: #056570;
+  line-height: 1.15;
+}
+
+.metric-value strong {
+  font-size: clamp(1.6rem, 3vw, 2.05rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+
+.metric-value span {
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.trend-summary[data-condition='estimate'] .metric-value { color: #3d4f9d; }
+.trend-summary[data-condition='outside'] .metric-value { color: #884705; }
+.trend-summary[data-condition='limit'] .metric-value { color: #a0332e; }
+
+.trend-summary small {
+  font-size: 0.76rem;
+  color: #49637c;
+}
+
+.change {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.48rem 0.68rem;
+  border-radius: 0.55rem;
+  background: #eef4f9;
+  text-align: end;
+}
+
+.change strong {
+  font-size: 0.93rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-frame {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid #d9e5f0;
+  border-radius: 0.68rem;
+  background: linear-gradient(180deg, #f4f9fd, #fcfdff);
+}
+
+.trend-frame.life {
+  background: linear-gradient(180deg, #f5f6ff, #fcfdff);
+}
+
+.plot {
+  flex: 1 0 auto;
+  height: clamp(185px, 27vh, 285px);
+  max-height: max(300px, 47vh);
+  border-radius: 0.68rem 0.68rem 0 0;
+}
+
+.plot:focus-visible {
+  outline: 2px solid #087d91;
+  outline-offset: -2px;
+}
+
+.trend-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-top: auto;
+  padding: 0.58rem 0.7rem;
+  color: #36536e;
+  background: #f2f6fb;
+  border-top: 1px solid #e0e9f3;
+  border-radius: 0 0 0.68rem 0.68rem;
+  font-size: 0.75rem;
+}
+
+.trend-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+}
+
+.trend-key i {
+  flex: none;
+  inline-size: 14px;
+}
+
+.line-swatch { border-top: 2px solid #087e88; }
+.life .line-swatch { border-color: #485ab0; }
+.band-swatch {
+  block-size: 8px;
+  border-radius: 2px;
+  border: 1px solid #78bba6;
+  background: #cfece3;
+}
+.limit-swatch { border-top: 2px dashed #b94137; }

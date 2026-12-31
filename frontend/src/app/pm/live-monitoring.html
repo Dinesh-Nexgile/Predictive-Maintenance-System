@@ -211,60 +211,8 @@
               }
             </div>
           </div>
-          @if (graph(); as g) {
-            <div class="legend">
-              <strong>{{
-                lifetime() ? 'Estimated hours remaining' : (g.s.name | titlecase) + ' · ' + g.s.unit
-              }}</strong>
-              @if (!lifetime()) {
-                <span>Normal {{ g.s.low }}–{{ g.s.high }}</span
-                ><span class="red">Limit {{ g.s.limit }}</span>
-              }
-            </div>
-            <div class="plot">
-              <div class="scale">
-                <span>{{ g.top | number: '1.0-1' }}</span><span>{{ g.bottom | number: '1.0-1' }}</span>
-              </div>
-              <svg
-                viewBox="0 0 600 160"
-                preserveAspectRatio="none"
-                role="img"
-                [attr.aria-label]="
-                  lifetime()
-                    ? 'Remaining life estimates over time'
-                    : g.s.name + ' against the operating limit'
-                "
-              >
-                @for (height of [12, 45, 78, 111, 144]; track height) {
-                  <line x1="12" x2="588" [attr.y1]="height" [attr.y2]="height" stroke="#e0e8ef" />
-                }
-                @if (!lifetime()) {
-                  <rect x="12" width="576" [attr.y]="g.high" [attr.height]="g.low - g.high" fill="#dbf3ec" />
-                  <line
-                    x1="12"
-                    x2="588"
-                    [attr.y1]="g.limit"
-                    [attr.y2]="g.limit"
-                    stroke="#c84a43"
-                    stroke-dasharray="5 5"
-                  />
-                }
-                <path
-                  [attr.d]="g.line"
-                  stroke="#007782"
-                  fill="none"
-                  stroke-width="2.5"
-                  vector-effect="non-scaling-stroke"
-                />
-                @for (dot of g.markers; track $index) {
-                  <circle [attr.cx]="dot[0]" [attr.cy]="dot[1]" r="3" fill="#007782" />
-                }
-                <circle [attr.cx]="g.last[0]" [attr.cy]="g.last[1]" r="5" fill="#007782" />
-              </svg>
-            </div>
-            <div class="axis">
-              <span>{{ span() - 1 }} h ago</span><span>Now</span>
-            </div>
+          @if (graph(); as trend) {
+            <app-live-trend [data]="trend" />
           } @else {
             <p class="empty">
               {{

@@ -10,8 +10,6 @@
 }
 .strip,
 .title,
-.legend,
-.axis,
 .tabs {
   display: flex;
   align-items: center;
@@ -88,10 +86,7 @@
   font-size: 0.91rem;
 }
 .tile small,
-.muted,
-.legend,
-.axis,
-.scale {
+.muted {
   color: #506986;
   font-size: 0.84rem;
   line-height: 1.3;
@@ -99,8 +94,7 @@
 .tile p.muted {
   margin: 0.35rem 0 0.85rem;
 }
-.title,
-.axis {
+.title {
   justify-content: space-between;
 }
 .tabs {
@@ -489,36 +483,6 @@
   border-radius: 50%;
 }
 .reading .value {white-space:nowrap}
-.legend {
-  margin: 1rem 0 0.25rem;
-}
-.legend strong {
-  color: #163651;
-  margin-right: auto;
-}
-.plot {
-  display: flex;
-  align-items: stretch;
-  height: clamp(135px, 18vh, 202px);
-}
-.plot svg {
-  width: 100%;
-  min-width: 0;
-}
-.scale {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 1rem 0;
-  min-width: 2rem;
-}
-.scale,
-.axis {
-  font-size: 0.76rem;
-}
-.axis {
-  padding: 0 0.55rem 0 2.6rem;
-}
 .side .tile {
   display: grid;
   gap: 0.77rem;
@@ -1192,9 +1156,6 @@
     display: flex;
     flex: 1 0 auto;
     flex-direction: column;
-  }
-  .chart .plot {
-    flex: 1 0 auto;
   }
   .chart .empty {
     margin-block: auto;

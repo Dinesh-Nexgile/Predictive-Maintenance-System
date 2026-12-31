@@ -12,6 +12,7 @@ from aimi.core.errors import Problem
 from aimi.core.identity import CREATE, Cursor, Limit, _read, requires
 from aimi.core.wire import Input, Output, Page
 
+from .demo_mode import DemoMode
 from .equipment_api import routes, transact
 
 router = routes("Model evidence")
@@ -81,6 +82,8 @@ class Decision(Output):
     inputs: dict
     explanation: dict
     impacts: list[Impact]
+    demo_mode: DemoMode | None = None
+    demo_mode_version: int | None = None
 
 
 class DecisionPage(Page[Decision]):
@@ -113,6 +116,8 @@ def _decision(row):
         inputs=inputs,
         explanation=data,
         impacts=data.get("impacts", []),
+        demo_mode=data.get("demo_mode"),
+        demo_mode_version=data.get("demo_mode_version"),
     )
 
 

@@ -11,6 +11,24 @@ const credentials = new Map(
     .split(/\r?\n/)
     .map((line) => line.split('\t') as [string, string]),
 );
+
+export const sidebarPaths = {
+  pm_technician: ['/pm/jobs', '/pm/assets', '/pm/schedule'],
+  pm_planner: [
+    '/pm/dashboard', '/pm/categories', '/pm/alerts', '/pm/assets', '/pm/readiness', '/pm/continuity',
+    '/pm/schedule', '/pm/planning-inputs', '/pm/resources', '/pm/what-if', '/pm/costs',
+    '/pm/decisions', '/pm/recurring', '/pm/forecast-review', '/pm/models', '/pm/playback',
+  ],
+  pm_leader: ['/pm/readiness', '/pm/assets', '/pm/alerts', '/pm/schedule', '/pm/costs', '/pm/recurring'],
+  pm_reviewer: [
+    '/pm/forecast-review', '/pm/decisions', '/pm/recurring', '/pm/models',
+    '/pm/assets', '/pm/alerts', '/pm/continuity',
+  ],
+  platform_admin: ['/admin/users', '/admin/settings', '/admin/master-data', '/pm/models'],
+  security_auditor: ['/admin/audit'],
+  ingest_service: [],
+} as const;
+
 export const test = base.extend<{ observed: void }>({
   observed: [
     async ({ page, baseURL, browser }, use) => {
@@ -48,14 +66,18 @@ export async function signIn(page: Page, username: string) {
   await page.goto('/login');
   const input = page.getByLabel('Username', { exact: true });
   await input.focus();
-  await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION')).toBeHidden();
   await page.keyboard.type(username);
   await page.keyboard.press('Tab');
   await expect(page.getByLabel('Password', { exact: true })).toBeFocused();
   await page.keyboard.insertText(credentials.get(username)!);
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'My account' })).toBeVisible();
-  await expect(page.getByText('SYNTHETIC DATA · DEMONSTRATION')).toBeVisible();
+  await expect(page).not.toHaveURL(/\/login$/);
+  await expect(page.locator('main h1')).toBeVisible();
+  await expect(page.getByRole('banner')).toBeVisible();
+}
+export async function signOut(page: Page) {
+  await page.locator('button[aria-controls="profile-actions"]').click();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
 }
 export async function layout(page: Page) {
   for (const width of [1366, 683, 320]) {

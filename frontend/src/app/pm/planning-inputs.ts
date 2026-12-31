@@ -1,3 +1,6 @@
+import { PageRefreshDirective } from '../shared/page-refresh';
+import { NgTemplateOutlet } from '@angular/common';
+import { GlyphComponent } from '../core/login-machine';
 import { Component, computed, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
@@ -9,6 +12,7 @@ import {
   FieldErrorComponent,
   LoadStateComponent,
   SiteDatePipe,
+  SITE_ZONE,
 } from '../shared/display';
 import { Asset, ScopedQuery, words } from './assets';
 import { PmForecastService } from './forecast-service';
@@ -38,8 +42,8 @@ interface Target extends EditTarget {
   assets: Asset[];
 }
 const clock = new SiteDatePipe();
-function title(row: Row, assets: Asset[]) {
-  const target = row.asset_id
+function targetName(row: Row, assets: Asset[]) {
+  return row.asset_id
     ? assets.find((a) => a.id === row.asset_id)?.tag
     : row.asset_group_id
       ? assets.find((a) => a.group.id === row.asset_group_id)?.group.name
@@ -48,11 +52,14 @@ function title(row: Row, assets: Asset[]) {
         : row.equipment_type_id
           ? assets.find((a) => a.equipment_type.id === row.equipment_type_id)?.equipment_type.name
           : row.fleet_id;
+}
+
+function title(row: Row, assets: Asset[]) {
   const range = row.start_at
     ? clock.transform(row.start_at) + ' to ' + clock.transform(row.end_at)
     : row.from_date + ' to ' + (row.to_date || 'open end');
   return [
-    target || 'Unknown equipment',
+    targetName(row, assets) || 'Unknown equipment',
     range,
     row.note || row.reason || row.name,
     row.min_available != null ? 'Minimum available ' + row.min_available : '',
@@ -71,12 +78,12 @@ function title(row: Row, assets: Asset[]) {
       <mat-dialog-content>
         <app-edit-status [editor]="this">
           @if (data.row(); as current) {
-            <p>{{ title(current, data.assets) }}</p>
+            <p [class.time-text]="current.start_at">{{ title(current, data.assets) }}</p>
           }
         </app-edit-status>
         <p>Use Asia/Kolkata time. Changes can flag existing bookings for review.</p>
         @if (original) {
-          <p>{{ title(original, data.assets) }}</p>
+          <p [class.time-text]="original.start_at">{{ title(original, data.assets) }}</p>
         } @else {
           @if (kind === 'minimums') {
             <label
@@ -241,74 +248,73 @@ export class PlanningInputDialogComponent extends WorkEditor {
   }
 }
 
+const inputDate = new Intl.DateTimeFormat('en-GB', { timeZone: SITE_ZONE, dateStyle: 'medium' });
+function formatDate(value: string | null | undefined) {
+  return value ? inputDate.format(new Date(value)) : 'Open end';
+}
+
+function formatTime(value: string) {
+  const time = siteInput(value).slice(11);
+  return time.endsWith(':00') ? time.slice(0, 5) : time;
+}
+
+function duration(start: string, end: string) {
+  const seconds = Math.round((Date.parse(end) - Date.parse(start)) / 1000);
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  return [hours && hours + ' h', minutes && minutes + ' min', seconds % 60 && seconds % 60 + ' s']
+    .filter(Boolean).join(' ') || '0 min';
+}
+
+function planningPages<T>(source: () => readonly T[]) {
+  const size = 5;
+  const rows = computed(source);
+  const requested = signal(1);
+  const total = computed(() => rows().length);
+  const count = computed(() => Math.ceil(total() / size));
+  const current = computed(() => Math.max(1, Math.min(requested(), count())));
+  const start = computed(() => (current() - 1) * size);
+  const items = computed(() => rows().slice(start(), start() + size));
+  const numbers = computed(() => Array.from({ length: count() }, (_, index) => index + 1));
+  return { total, count, current, start, items, numbers, requested };
+}
+
 @Component({
   selector: 'app-planning-inputs',
   providers: live,
-  imports: [RouterLink, WorkStatusComponent, LoadStateComponent, BasisLabelComponent],
-  template: `
-    <div class="line">
-      <h1>Planning inputs</h1>
-      <div class="actions">
-        <a routerLink="/pm/schedule">View schedule</a><button (click)="refresh()">Refresh</button>
-      </div>
-    </div>
-    <app-work-status [page]="this" />
-    @if (data(); as rows) {
-      <section class="panel">
-        <h2>Constraints · <app-basis-label basis="assumed" /></h2>
-        <div class="actions">
-          @for (option of kinds; track option) {
-            <button
-              [class.primary]="kind() === option"
-              [attr.aria-pressed]="kind() === option"
-              (click)="kind.set(option)"
-            >
-              {{ words(option) }} · {{ rows[option].length }}
-            </button>
-          }
-        </div>
-        <div class="actions"><button (click)="edit()" [disabled]="!ready()">Add planning input</button></div>
-        @for (row of rows[kind()]; track row.id) {
-          <div class="line work-item">
-            <p>{{ title(row, rows.assets) }}</p>
-            <button (click)="edit(row)" [disabled]="!ready()">Edit</button>
-          </div>
-        } @empty {
-          <p>No entries in this category.</p>
-        }
-      </section>
-      <section class="panel">
-        <h2>Planned usage · <app-basis-label basis="assumed" /></h2>
-        <label
-          >Equipment<select [value]="assetId()" (change)="select($event)">
-            <option value="">Choose equipment</option>
-            @for (asset of rows.assets; track asset.id) {
-              <option [value]="asset.id">{{ asset.tag }} · {{ asset.name }}</option>
-            }
-          </select></label
-        >
-        <app-load-state [state]="versions" />
-        @if (versions.data(); as page) {
-          <p><button (click)="usage()" [disabled]="unavailable()">New usage plan</button></p>
-          @for (plan of page.plans; track plan.id) {
-            <p>
-              {{ plan.from_date }} to {{ plan.to_date }} · {{ plan.daily_usage }} h/day ·
-              {{ plan.is_reliable ? 'Reliable' : 'Unreliable' }}
-            </p>
-          } @empty {
-            <p>No usage periods recorded.</p>
-          }
-        }
-      </section>
-    }
-  `,
+  imports: [NgTemplateOutlet, GlyphComponent, PageRefreshDirective, RouterLink, WorkStatusComponent, LoadStateComponent, BasisLabelComponent],
+  templateUrl: './planning-inputs.html',
+  styleUrl: './planning-inputs.css',
 })
 export class PlanningInputsPageComponent extends WorkPage<Record<Kind, Row[]> & { assets: Asset[] }> {
-  readonly title = title;
+  readonly zone = SITE_ZONE;
+  readonly formatDate = formatDate;
+  readonly descriptionLabel = { windows: 'Note', downtime: 'Reason', commitments: 'Commitment', minimums: '' };
   readonly words = words;
   readonly kind = signal<Kind>('windows');
   readonly kinds = kinds;
   readonly versions = new ScopedQuery<Types['ForecastPage']>(planPermission);
+  readonly constraints = planningPages(() => this.data()?.[this.kind()] ?? []);
+  readonly usagePlans = planningPages(() => this.versions.data()?.plans ?? []);
+  readonly visibleInputs = computed(() => {
+    const assets = this.data()?.assets ?? [];
+    return this.constraints.items().map(row => {
+      const asset = row.asset_id ? assets.find(a => a.id === row.asset_id) : undefined;
+      let label = asset?.name ?? targetName(row, assets) ?? 'Unknown equipment';
+      if (asset && label.endsWith(' ' + asset.tag)) label = label.slice(0, -asset.tag.length).trimEnd();
+      const start = row.start_at;
+      const end = row.end_at;
+      if (!start || !end) return { row, asset, label };
+      const first = formatDate(start);
+      const last = formatDate(end);
+      return {
+        row, asset, label,
+        dates: first === last ? first : first + ' – ' + last,
+        times: formatTime(start) + ' – ' + formatTime(end),
+        duration: duration(start, end),
+      };
+    });
+  });
   readonly assetId = signal('');
   readonly asset = computed(() => this.data()?.assets.find((item) => item.id === this.assetId()));
   readonly unavailable = computed(() => !this.ready() || !this.versions.data() || !!this.versions.problem());
@@ -342,6 +348,11 @@ export class PlanningInputsPageComponent extends WorkPage<Record<Kind, Row[]> & 
     if (!this.data()) this.versions.clear();
     return ok && this.asset() ? this.loadPlans(background) : ok;
   }
+  chooseKind(kind: Kind) {
+    if (kind === this.kind()) return;
+    this.kind.set(kind);
+    this.constraints.requested.set(1);
+  }
   edit(item?: Row) {
     const rows = this.data(),
       kind = this.kind();
@@ -368,6 +379,7 @@ export class PlanningInputsPageComponent extends WorkPage<Record<Kind, Row[]> & 
       });
   }
   select(event: Event) {
+    this.usagePlans.requested.set(1);
     this.assetId.set((event.target as HTMLSelectElement).value);
     this.versions.clear();
     if (this.asset()) void this.loadPlans();

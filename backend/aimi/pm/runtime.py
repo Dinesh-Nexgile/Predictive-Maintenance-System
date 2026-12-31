@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from aimi.ml import artifacts
 
+from . import demo_mode
 from .catalogue import canonical
 from .registry import home
 
@@ -30,11 +31,16 @@ def _last(c, cid):
 
 
 def prime(c, frames):
-    if not c.exec_driver_sql(
-        "SELECT 1 FROM pm_model_version WHERE status='active' LIMIT 1"
-    ).first():
+    selection = demo_mode.selected(c)
+    if (
+        selection[0] == "synthetic_fallback"
+        or not c.exec_driver_sql(
+            "SELECT 1 FROM pm_model_version WHERE status='active' LIMIT 1"
+        ).first()
+    ):
         return
     previous = {}
+    releases = {}
     for _, packets in frames:
         for p in packets:
             if p.get("historical"):
@@ -43,25 +49,26 @@ def prime(c, frames):
             if v:
                 cid = p["component_id"]
                 prior = previous.get(cid) or _last(c, cid)
-                result = _assess(c, p, v, prior)
-                p["_prepared"] = (v.id, v.activated_at, prior[0], result)
+                result = _assess(c, p, v, prior, selection, releases=releases)
+                p["_prepared"] = (v.id, v.activated_at, prior[0], selection, result)
                 # An older slice has its own audit row but cannot rewind the serving checkpoint.
                 if result[0]["reason"] != "earlier_observation":
                     previous[cid] = (result[0]["model_result_id"], *result[:2])
 
 
 def decide(c, packet):
-    v = _version(c, packet)
+    selection = demo_mode.selected(c)
+    v = None if selection[0] == "synthetic_fallback" else _version(c, packet)
     cid = packet["component_id"]
     prior = _last(c, cid) if v else (None, {}, {})
     ready = packet.pop("_prepared", None)
-    reuse = v and ready and ready[:3] == (v.id, v.activated_at, prior[0])
-    if reuse and ready[3][2]:
+    reuse = v and ready and ready[:4] == (v.id, v.activated_at, prior[0], selection)
+    if reuse and ready[4][2]:
         try:
-            reuse = artifacts.fingerprint(home(c), ready[3][1]["bundle"]) == ready[3][2]
+            reuse = artifacts.fingerprint(home(c), ready[4][1]["bundle"]) == ready[4][2]
         except OSError, ValueError:
             reuse = False
-    decision, inputs, _ = ready[3] if reuse else _assess(c, packet, v, prior)
+    decision, inputs, _ = ready[4] if reuse else _assess(c, packet, v, prior, selection)
     c.exec_driver_sql(
         """INSERT INTO pm_model_result(id,component_id,assessed_at,method,backup_reason,
         model_version_id,score,remaining_early,remaining_expected,remaining_late,explanation_json,
@@ -70,7 +77,7 @@ def decide(c, packet):
             decision["model_result_id"],
             cid,
             packet["cutoff"],
-            decision["origin"],
+            "model" if decision["origin"] == "model" else "formula",
             decision["reason"],
             v.id if v else None,
             decision.get("score"),
@@ -96,7 +103,7 @@ def decide(c, packet):
     return decision
 
 
-def _assess(c, p, v, prior):
+def _assess(c, p, v, prior, selection, *, releases=None):
     f = p["formula"]
     d = {
         "model_result_id": str(uuid4()),
@@ -126,14 +133,31 @@ def _assess(c, p, v, prior):
     }
     inputs["evidence_ids"] = f["evidence_ids"]
     inputs["channels"] = [{k: ch[k] for k in ("signal_id", "code", "unit")} for ch in p["channels"]]
+    mode, version = selection
+    if mode is not None:
+        d.update(demo_mode=mode, demo_mode_version=version)
+        inputs["demo_mode_version"] = version
+    if mode == "trained_models":
+        d.update(origin="unavailable", hours=None, decision="unavailable")
+    elif mode == "synthetic_fallback":
+        d["reason"] = "synthetic_fallback_selected"
     if f["observed_limit"]:
         d.update(reason="observed_limit", decision="critical", hours=[0, 0, 0])
+        if mode is not None:
+            d["origin"] = "observed"
     elif p["gap"] or f["is_incomplete"]:
         d.update(reason="missing_input", decision="incomplete")
     elif v:
         inputs.update(version=v.id, activated_at=v.activated_at)
         try:
-            models, meta, stamp = artifacts.load(home(c), v)
+            release = releases.get(v.id) if releases is not None else None
+            if release is None:
+                release = artifacts.load(home(c), v)
+                if releases is not None:
+                    # Reuse the validated registration within this read snapshot.
+                    # decide() still checks the artifact fingerprint before publish.
+                    releases[v.id] = release
+            models, meta, stamp = release
         except FileNotFoundError:
             d.update(reason="missing_artifact", fault="missing_artifact")
         except Exception:  # noqa: BLE001 - estimator or I/O failure must preserve statistical operation
@@ -149,7 +173,12 @@ def _assess(c, p, v, prior):
                 "revision",
                 "trend_start_at",
             )
-            old = prior[1] if all(inputs[k] == prior[2].get(k) for k in stamp_keys) else {}
+            old = (
+                prior[1]
+                if all(inputs[k] == prior[2].get(k) for k in stamp_keys)
+                and version == prior[2].get("demo_mode_version")
+                else {}
+            )
             try:
                 _score(c, p, d, inputs, models, meta, old, prior[2])
             except (KeyError, TypeError, ValueError, IndexError, StopIteration) as exc:
@@ -221,7 +250,7 @@ def _warning(p, state):
 def _score(c, p, d, inputs, models, meta, old, prior):
     from threadpoolctl import threadpool_limits
 
-    from aimi.ml import explanations, features, hybrid
+    from aimi.ml import explanations, features, hybrid, scoring
 
     state = old.get("state")
     usage = p["usage"]
@@ -239,7 +268,8 @@ def _score(c, p, d, inputs, models, meta, old, prior):
     if state and usage < state["boundary"]:
         d["reason"] = "usage_decreased"
         return
-    if state and (usage - state["boundary"] < 8 or not p["fresh"]):
+    score_hours = meta["policy"].get("score_hours", features.STANDARD_SCORE_HOURS)
+    if state and (usage - state["boundary"] < score_hours or not p["fresh"]):
         for key in (
             "origin",
             "problem_class",
@@ -299,7 +329,7 @@ def _score(c, p, d, inputs, models, meta, old, prior):
 
     signals, window = from_channels(verified(c, p["profile_id"]), p)
     x = window["x"]
-    policy = meta["policy"]
+    policy = scoring.profile_policy(meta["policy"], p["profile"])
     reference = meta["references"][p["profile"]]
     inputs.update(
         schema=features.SCHEMA,
@@ -318,7 +348,11 @@ def _score(c, p, d, inputs, models, meta, old, prior):
             return
         winner = max(scores, key=scores.get)
         mode = _mode(c, p, winner)
-        joint = bool(((x[36:39] < policy["joint_low"]) | (x[36:39] > policy["joint_high"])).any())
+        known_cutoff, novelty_cutoff, opposition = scoring.warning_thresholds(x, policy)
+        joint = bool(
+            opposition
+            or ((x[36:39] < policy["joint_low"]) | (x[36:39] > policy["joint_high"])).any()
+        )
         a, b = (1, 13) if winner == "primary_drift" else (13, 1)
         agreement = bool(x[a] > max(0, x[b]))
         state = hybrid.advance(
@@ -327,8 +361,8 @@ def _score(c, p, d, inputs, models, meta, old, prior):
             at=p["cutoff"],
             scores=scores,
             novelty=novelty,
-            known_cutoff=policy["known_cutoff"],
-            novelty_cutoff=policy["novelty_cutoff"],
+            known_cutoff=float(known_cutoff),
+            novelty_cutoff=float(novelty_cutoff),
             joint=joint,
             persistent=bool(p["statistical"]),
             agreement=agreement,
@@ -346,6 +380,8 @@ def _score(c, p, d, inputs, models, meta, old, prior):
             score_at=p["cutoff"],
             reason="unconfirmed_pattern",
         )
+        if d.get("demo_mode") == "trained_models":
+            d["decision"] = "no_confirmation"
         if state["review"]:
             d.update(decision="review", reason="contradictory_profile")
         elif state["known"]:
@@ -383,7 +419,13 @@ def _life(p, d, models, meta, x, window):
         return
     d["diagnostic"] = point
     try:
-        hours = calibration.interval(point, meta["calibration"], meta["checksums"]["life"])
+        binding, checksum, profile = (
+            meta["calibration"],
+            meta["checksums"]["life"],
+            p.get("profile"),
+        )
+        hours = calibration.interval(point, binding, checksum, profile)
+        radius = calibration.radius(binding, checksum, profile)
     except ValueError:
         d.update(reason="unavailable_calibration", fault="unavailable_calibration")
         return
@@ -391,7 +433,7 @@ def _life(p, d, models, meta, x, window):
     d.update(
         method="model",
         hours=list(hours),
-        q=meta["calibration"]["q"],
+        q=radius,
         signal_id=p["channels"][slot]["signal_id"],
         reason=None,
         evidence_ids=window["evidence_ids"],
@@ -403,6 +445,8 @@ def _deadline(p, d):
     f = p["formula"]
     if f["hours"] and f["hours"][0] < max(0, d["hours"][0] - d["consumed"]):
         d["review"] = "earlier_statistical_deadline"
+        if d.get("demo_mode") == "trained_models":
+            return  # The scheduling layer still enforces the earlier independent boundary.
         d.update(
             method="formula",
             hours=f["hours"],

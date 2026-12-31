@@ -29,8 +29,8 @@ def ratio(value, total):
     return value / total if total else None
 
 
-def profile_checks(name, result, rows, shared):
-    check(name, len(rows), 80)
+def profile_checks(name, result, rows, shared, test_per_profile):
+    check(name, len(rows), test_per_profile)
     healthy = [p for p in rows if p["role"] == 0]
     hours = sum(p["cutoff"] for p in healthy)
     faults = [p for p in rows if p["role"] in (1, 2)]
@@ -106,11 +106,15 @@ def verify(home, seed):
     root = home / "cohorts" / str(seed)
     raw = (root / "outcomes.jsonl").read_bytes()
     report = json.loads((root / "report.json").read_bytes())
+    manifest = json.loads((root / "dataset.json").read_bytes())
+    check("cohort digest", manifest["data_sha256"], report["data_sha256"])
+    expected_splits = {"test": 6400 if manifest.get("extended_cohort") else 1600, "stress": 800}
     check("outcome digest", hashlib.sha256(raw).hexdigest(), report["outcomes_sha256"])
     rows = [json.loads(line) for line in raw.splitlines()]
-    check("independent parents", len({p["parent"] for p in rows}), 2400)
-    check("splits", Counter(p["split"] for p in rows), {"test": 1600, "stress": 800})
+    check("independent parents", len({p["parent"] for p in rows}), sum(expected_splits.values()))
+    check("splits", Counter(p["split"] for p in rows), expected_splits)
     check("profiles", len(report["profiles"]), 20)
+    test_per_profile = expected_splits["test"] // 20
     joint = [p for p in rows if p["split"] == "stress" and p["perturbation"] == "joint"]
     controls = [p for p in rows if p["split"] == "stress" and p["perturbation"] == "control"]
     healthy = [p for p in rows if p["role"] == 0]
@@ -137,7 +141,7 @@ def verify(home, seed):
     approved = []
     for name, result in report["profiles"].items():
         test = [p for p in rows if p["split"] == "test" and p["profile"] == name]
-        count += profile_checks(name, result, test, allowed)
+        count += profile_checks(name, result, test, allowed, test_per_profile)
         if result["targets_met"]:
             approved.append(name)
     return {"seed": seed, "parents": len(rows), "paired": count, "qualified": sorted(approved)}

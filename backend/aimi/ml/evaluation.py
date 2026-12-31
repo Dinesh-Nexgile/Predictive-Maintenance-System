@@ -15,7 +15,7 @@ def _warning_events(item, rows, flags):
     usage = rows["usage"]
     known = flags["known"] != 0
     classifier = scoring.episodes(known, usage, flags["candidate"] == 0)
-    forest = scoring.episodes(flags["forest"], usage, ~flags["outlier"])
+    forest = scoring.episodes(flags["forest"], usage, ~flags["forest_outlier"])
     unknown = scoring.episodes(flags["novel"], usage, ~flags["outlier"])
     return {
         "model": scoring.combined_warnings(item, rows, flags),
@@ -56,6 +56,17 @@ def _forecasts(item, rows, outputs, evidence, metadata):
         raise ValueError("test history changed after preparation")
     first = scoring.first_confirmed(rows, evidence)
     indices = np.flatnonzero((rows["usage"] >= item["onset"]) & (rows["usage"] < item["crossing"]))
+    if metadata["policy"].get("extended_cohort"):
+        # The first comparison determines qualification. Keep later diagnostics
+        # at the standard cadence while still scoring every detector boundary.
+        visits = []
+        last = -float("inf")
+        for i in indices:
+            usage = rows["usage"][i]
+            if i == first or usage - last >= features.STANDARD_SCORE_HOURS:
+                visits.append(i)
+                last = usage
+        indices = np.asarray(visits, dtype=int)
     hours = comparison.formula(h, rows["index"][indices], item["profile"])
     result = []
     selected = None
@@ -72,7 +83,7 @@ def _forecasts(item, rows, outputs, evidence, metadata):
         else:
             try:
                 model = calibration.interval(
-                    point, metadata["calibration"], metadata["checksums"]["life"]
+                    point, metadata["calibration"], metadata["checksums"]["life"], item["profile"]
                 )
                 missing = None
             except ValueError:
@@ -171,12 +182,18 @@ def _check(root, dataset, models, metadata):
         or metadata["versions"] != training.versions()
         or metadata["checksums"] != training.model_checksums(models)
         or metadata["data_sha256"] != dataset["data_sha256"]
+        or metadata["policy"].get("extended_cohort", False) != dataset.get("extended_cohort", False)
+        or metadata["policy"].get("rul_usage_agnostic", False)
+        != dataset.get("robust_campaign", False)
     ):
         raise ValueError("candidate changed after lock")
     calibration_record = json.loads((root / "calibration.json").read_text("utf8"))
     cal = metadata["calibration"]
     expected = calibration.summarize(
-        calibration_record["members"], data.PROFILES, metadata["checksums"]["life"]
+        calibration_record["members"],
+        data.PROFILES,
+        metadata["checksums"]["life"],
+        selection=metadata["selection"],
     )
     if (
         calibration_record["summary"] != cal
@@ -226,8 +243,9 @@ def _evaluate(root, dataset, models, metadata):
     temp.replace(outcomes)
     independent = [item for records in main.values() for item in records]
     challenges = [item for records in stress.values() for item in records]
+    cohort_sizes = data.EXTENDED_PARTITIONS if dataset.get("extended_cohort") else data.PARTITIONS
     full = not dataset["sample"] and dataset["counts"] == {
-        k: v * 20 for k, v in data.PARTITIONS.items()
+        k: v * len(data.PROFILES) for k, v in cohort_sizes.items()
     }
     shared = metrics.shared_gates(
         independent, challenges, integrity=full, calibration=metadata["calibration"]["valid"]

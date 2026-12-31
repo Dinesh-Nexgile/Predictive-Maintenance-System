@@ -1,0 +1,84 @@
+<div class="switcher" role="group" aria-label="Component selection">
+  <div class="selection" aria-live="polite" aria-atomic="true">
+    <app-glyph class="cube" path="M12 2 2.8 7v10L12 22l9.2-5V7L12 2ZM3 7l9 5 9-5M12 12v10M7 4.7l9.2 5v4" />
+    @if (current(); as part) {
+      <strong>{{ part.tag }} · {{ part.name }}</strong>
+      <span class="condition" [attr.data-condition]="part.condition">{{ words(part.condition) }}</span>
+      @if (part.incomplete) { <span class="incomplete">Incomplete</span> }
+    } @else {
+      <strong>Choose a component</strong>
+    }
+  </div>
+  <div class="controls">
+    @if (parts().length > 1) {
+      <div class="stepper">
+        <button type="button" aria-label="Previous component" (click)="step(-1)"><app-glyph path="m15 6-6 6 6 6" /></button>
+        <span>{{ index() < 0 ? parts().length + ' components' : (index() + 1) + ' of ' + parts().length }}</span>
+        <button type="button" aria-label="Next component" (click)="step(1)"><app-glyph path="m9 6 6 6-6 6" /></button>
+      </div>
+    }
+    <button type="button" class="browse" aria-haspopup="dialog" (click)="open(picker, field)">
+      <app-glyph path="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6" /> Find component
+    </button>
+  </div>
+</div>
+
+<dialog #picker class="picker" aria-labelledby="picker-heading" closedby="any">
+  <header>
+    <h2 id="picker-heading">Find component</h2>
+    <button type="button" class="quiet" aria-label="Close component picker" (click)="picker.close()">
+      <app-glyph path="M6 6l12 12M6 18 18 6" />
+    </button>
+  </header>
+  <div class="search">
+    <app-glyph path="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6" />
+    <input #field type="search" autocomplete="off" aria-label="Search by asset tag or component name"
+      placeholder="Asset tag or component name" [value]="search()"
+      (input)="filter(field.value, condition())"
+      (keydown.enter)="$event.preventDefault(); choose(picker, rows()[0])" (keydown.arrowdown)="focusRow($event, 0, field)" />
+  </div>
+  <div class="filters" role="group" aria-label="Component condition">
+    @for (item of conditions(); track item.key) {
+      <button type="button" [attr.aria-pressed]="condition() === item.key" (click)="filter(search(), item.key)">
+        <span [class.condition]="!!item.key" [attr.data-condition]="item.key">{{ item.key ? words(item.key) : 'All' }}</span>
+        <span class="count">{{ item.count }}</span>
+      </button>
+    }
+  </div>
+  <div class="list" role="group" aria-label="Matching components">
+    @for (part of rows(); track part.id) {
+      <button #row type="button" class="part" [attr.aria-pressed]="part.id === selectedId()" (click)="choose(picker, part)"
+        (keydown.arrowdown)="focusRow($event, $index + 1, field)" (keydown.arrowup)="focusRow($event, $index - 1, field)">
+        <span class="part-tag">{{ part.tag }}</span>
+        <strong>{{ part.name }}</strong>
+        <span class="health">
+          <span class="condition" [attr.data-condition]="part.condition">{{ words(part.condition) }}</span>
+          @if (part.incomplete) { <span class="incomplete">Incomplete</span> }
+        </span>
+        @if (part.id === selectedId()) { <app-glyph path="m5 12 4 4L19 6" /> }
+      </button>
+    } @empty {
+      <div class="empty-result">
+        <strong>No matching components</strong>
+        <button type="button" (click)="filter('', ''); field.focus()">Clear filters</button>
+      </div>
+    }
+  </div>
+  <footer>
+    <span role="status">
+      @if (matches().length > pageSize) {
+        {{ start() + 1 }}{{ rows().length > 1 ? '–' + (start() + rows().length) : '' }} of {{ matches().length }}
+      } @else { {{ matches().length }} {{ matches().length === 1 ? 'component' : 'components' }} }
+    </span>
+    @if (matches().length > pageSize) {
+      <div class="pages">
+        <button type="button" aria-label="Previous page" [disabled]="start() === 0" (click)="movePage(-1)">
+          <app-glyph path="m15 6-6 6 6 6" />
+        </button>
+        <button type="button" aria-label="Next page" [disabled]="start() + pageSize >= matches().length" (click)="movePage(1)">
+          <app-glyph path="m9 6 6 6-6 6" />
+        </button>
+      </div>
+    }
+  </footer>
+</dialog>

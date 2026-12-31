@@ -1,0 +1,508 @@
+<header class="page-header">
+  <h1>{{ startView === 'jobs' ? 'Live jobs' : 'Live monitoring' }}</h1>
+  <div class="page-header-actions">
+    @if (data(); as f) {
+      @if (f.status === 'online') {
+        <span class="stamp">{{ f.at | date: 'dd MMM yyyy, HH:mm' : '+0530' }} IST · Hour {{ f.hour }}</span>
+        @if (f.clock_control) {
+          <button
+            type="button"
+            class="outline"
+            [disabled]="busy() || detached()"
+            (click)="act(f.speed === 1 ? 'fast' : 'normal')"
+          >
+            {{ f.speed === 1 ? 'Speed up to 4×' : 'Return to 1×' }}
+          </button>
+        }
+      }
+    }
+    <button type="button" class="outline" (click)="refresh()" [disabled]="busy()">Refresh</button>
+  </div>
+</header>
+@if (data()?.status === 'online' && selected() && unit()) {
+  @let f = data()!; @let d = selected()!; @let u = unit()!;
+  <div class="strip">
+    <b [class.off]="detached() || stale()"
+      ><i></i>{{ detached() ? 'Reconnecting' : stale() ? 'Waiting for feed' : 'Feed online' }}</b
+    >
+    <span>{{ counts().all }} units · {{ counts().alerts }} alerts · {{ counts().jobs }} open jobs</span>
+    <span>Synthetic data · 1 second = {{ f.speed }} operating {{ f.speed === 1 ? 'hour' : 'hours' }}</span>
+    <span>Last packet {{ f.received | date: 'HH:mm:ss' : '+0530' }} IST</span>
+  </div>
+  <div class="workspace-grid" [class.pending]="detached()">
+    <section class="tile roster" aria-labelledby="live-roster-title">
+      <div class="roster-controls">
+        <h2 id="live-roster-title">
+          Equipment <small>{{ list().length }} of {{ counts().all }}</small>
+        </h2>
+        <select
+          aria-label="Equipment category"
+          [value]="category()"
+          [disabled]="busy()"
+          (change)="category.set($any($event.target).value); matchSelection()"
+        >
+          <option value="">All categories</option>
+          @for (item of categories; track item.prefix) {
+            <option [value]="item.prefix">{{ item.name }}</option>
+          }
+        </select>
+        <input
+          type="search"
+          placeholder="Find a unit"
+          aria-label="Find a unit"
+          [value]="query()"
+          (input)="query.set($any($event.target).value); matchSelection()"
+        />
+        <div class="tabs roster-filters" aria-label="Show equipment" role="group">
+          <button type="button" [attr.aria-pressed]="filter() === 'all'" (click)="view('all')">All</button>
+          <button type="button" [attr.aria-pressed]="filter() === 'alerts'" (click)="view('alerts')">Alerts</button>
+          <button type="button" [attr.aria-pressed]="filter() === 'jobs'" (click)="view('jobs')">Jobs</button>
+          @if (f.planner) {
+            <button type="button" class="ready-filter" [attr.aria-pressed]="filter() === 'ready'" (click)="view('ready')">
+              Ready for demo
+            </button>
+          }
+        </div>
+      </div>
+      @if (list().length) {
+        <div class="roster-list">
+          @for (row of list(); track row.key) {
+            <button
+              type="button"
+              class="unit"
+              (click)="choose(row.key)"
+              [disabled]="busy()"
+              [attr.aria-pressed]="u.key === row.key"
+            >
+              <span class="machine" [attr.data-profile]="row.profile" aria-hidden="true"></span>
+              <span class="unit-copy">
+                <span class="unit-heading">
+                  <strong>{{ row.key }}</strong>
+                  <small class="state unit-status" [attr.data-status]="filter() === 'jobs' ? null : row.status">
+                    {{ filter() === 'jobs' ? row.job : row.status }}
+                  </small>
+                </span>
+                <small class="unit-name">{{ row.name }}</small>
+              </span>
+            </button>
+          }
+        </div>
+      }
+    </section>
+    @if (!list().length) {
+      <section class="tile empty no-match">
+        <h2>No matching equipment</h2>
+        <p>Change the category, search or status to see matching units.</p>
+        <button type="button" (click)="category.set(''); query.set(''); view('all')">Clear filters</button>
+      </section>
+    } @else if (u.key.startsWith(category())) {
+      <div class="centre">
+        <section class="tile readings">
+          <div class="title">
+            <h2>{{ u.key }} · {{ u.name }}</h2>
+            <b class="state" [attr.data-status]="u.status">{{ u.status }}</b>
+          </div>
+          <p class="muted">
+            {{ d.group }} · {{ d.load | titlecase }} · {{ u.usage }} operating hours since service
+          </p>
+          <div class="sensors">
+            <div class="photo" [class.resting]="!running()">
+              <div class="machine" [attr.data-profile]="u.profile" [class.rendered]="machine.ready()">
+                <canvas
+                  [appLiveMachine]="u.profile"
+                  [moving]="moving()"
+                  [load]="d.load"
+                  [tone]="tone()"
+                  #machine="liveMachine"
+                  role="img"
+                  [attr.aria-label]="u.name + ' · ' + operation()"
+                ></canvas>
+                @for (s of d.signals; track s.id; let i = $index) {
+                  @let point = machine.positions()[s.code];
+                  @let label =
+                    (s.name | titlecase) +
+                    ' · ' +
+                    (s.value === null ? 'No reading' : (s.value | number: '1.1-2') + ' ' + s.unit);
+                  <button
+                    type="button"
+                    class="probe"
+                    [attr.data-signal]="traces()[i].state"
+                    [attr.title]="label"
+                    [attr.aria-label]="'Show ' + s.name + ' trend'"
+                    [attr.aria-pressed]="index() === i && !lifetime()"
+                    [style.left.%]="100 * (point ? point[0] : pins[u.profile][i][0] / 768)"
+                    [style.top.%]="100 * (point ? point[1] : pins[u.profile][i][1] / 512)"
+                    (click)="channel.set(i); lifetime.set(false)"
+                  >
+                    @if (moving() && s.value !== null) {
+                      @for (tick of [f.hour]; track tick) {
+                        <i aria-hidden="true" class="pulse"></i>
+                      }
+                    }
+                    <span>{{ s.code }}</span>
+                  </button>
+                }
+              </div>
+              <span class="operation" title="Illustrative motion follows the simulated load">
+                <i></i>{{ operation() }}
+              </span>
+              @if (running()) {
+                @let control = paused() ? 'Resume animation' : 'Pause animation';
+                <button
+                  type="button"
+                  class="motion"
+                  [attr.aria-label]="control"
+                  [attr.title]="control + ' · Readings stay live'"
+                  (click)="paused.set(!paused())"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 16 16">
+                    <path [attr.d]="paused() ? 'M4 2L14 8L4 14Z' : 'M3 2H6.5V14H3ZM9.5 2H13V14H9.5Z'" />
+                  </svg>
+                </button>
+              }
+            </div>
+            <div class="signal-list">
+              @for (s of d.signals; track s.id) {
+                @let trace = traces()[$index];
+                <button
+                  class="reading"
+                  [attr.data-signal]="trace.state"
+                  [attr.aria-pressed]="index() === $index && !lifetime()"
+                  (click)="channel.set($index); lifetime.set(false)"
+                >
+                  <small
+                    ><b class="signal-code" aria-hidden="true">{{ s.code }}</b
+                    >{{ s.name | titlecase }}</small
+                  >
+                  <span class="value"
+                    ><strong>{{ s.value === null ? '—' : (s.value | number: '1.1-2') }}</strong>
+                    {{ s.unit }}</span
+                  >
+                  <svg class="trace" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+                    <path [attr.d]="trace.line" vector-effect="non-scaling-stroke"></path>
+                    @if (trace.end !== null && s.value !== null) {
+                      <circle cx="97" [attr.cy]="trace.end" r="2.6"></circle>
+                      @if (moving()) {
+                        @for (tick of [f.hour]; track tick) {
+                          <circle class="pulse" cx="97" [attr.cy]="trace.end" r="3"></circle>
+                        }
+                      }
+                    }
+                  </svg>
+                </button>
+              }
+            </div>
+          </div>
+        </section>
+        <section
+          class="tile chart"
+          #liveTrend
+          tabindex="-1"
+          aria-label="Equipment trend chart"
+        >
+          <div class="title">
+            <div class="tabs">
+              <button [attr.aria-pressed]="!lifetime()" (click)="lifetime.set(false)">Degradation</button>
+              <button [attr.aria-pressed]="lifetime()" (click)="lifetime.set(true)">RUL history</button>
+            </div>
+            <div class="tabs">
+              @for (h of [24, 72, 144]; track h) {
+                <button [attr.aria-pressed]="span() === h" (click)="span.set(h)">{{ h }} h</button>
+              }
+            </div>
+          </div>
+          @if (graph(); as g) {
+            <div class="legend">
+              <strong>{{
+                lifetime() ? 'Estimated hours remaining' : (g.s.name | titlecase) + ' · ' + g.s.unit
+              }}</strong>
+              @if (!lifetime()) {
+                <span>Normal {{ g.s.low }}–{{ g.s.high }}</span
+                ><span class="red">Limit {{ g.s.limit }}</span>
+              }
+            </div>
+            <div class="plot">
+              <div class="scale">
+                <span>{{ g.top | number: '1.0-1' }}</span><span>{{ g.bottom | number: '1.0-1' }}</span>
+              </div>
+              <svg
+                viewBox="0 0 600 160"
+                preserveAspectRatio="none"
+                role="img"
+                [attr.aria-label]="
+                  lifetime()
+                    ? 'Remaining life estimates over time'
+                    : g.s.name + ' against the operating limit'
+                "
+              >
+                @for (height of [12, 45, 78, 111, 144]; track height) {
+                  <line x1="12" x2="588" [attr.y1]="height" [attr.y2]="height" stroke="#e0e8ef" />
+                }
+                @if (!lifetime()) {
+                  <rect x="12" width="576" [attr.y]="g.high" [attr.height]="g.low - g.high" fill="#dbf3ec" />
+                  <line
+                    x1="12"
+                    x2="588"
+                    [attr.y1]="g.limit"
+                    [attr.y2]="g.limit"
+                    stroke="#c84a43"
+                    stroke-dasharray="5 5"
+                  />
+                }
+                <path
+                  [attr.d]="g.line"
+                  stroke="#007782"
+                  fill="none"
+                  stroke-width="2.5"
+                  vector-effect="non-scaling-stroke"
+                />
+                @for (dot of g.markers; track $index) {
+                  <circle [attr.cx]="dot[0]" [attr.cy]="dot[1]" r="3" fill="#007782" />
+                }
+                <circle [attr.cx]="g.last[0]" [attr.cy]="g.last[1]" r="5" fill="#007782" />
+              </svg>
+            </div>
+            <div class="axis">
+              <span>{{ span() - 1 }} h ago</span><span>Now</span>
+            </div>
+          } @else {
+            <p class="empty">
+              {{
+                lifetime()
+                  ? 'No remaining-life estimate for this service cycle in the selected period.'
+                  : 'Waiting for measurements in this period.'
+              }}
+            </p>
+          }
+        </section>
+        <details class="tile mapping">
+          <summary>Equipment and sensor IDs</summary>
+          <p>Profile {{ u.profile }} · Service cycle {{ u.cycle + 1 }}</p>
+          <span
+            >Asset <code>{{ d.asset_id }}</code></span
+          >
+          <span
+            >Component <code>{{ d.component_id }}</code></span
+          >
+          @for (s of d.signals; track s.id) {
+            <span
+              >{{ s.name | titlecase }} · {{ s.code }} <code>{{ s.id }}</code></span
+            >
+          }
+        </details>
+      </div>
+      <div class="side">
+        <section class="tile insight" aria-labelledby="live-ai-title">
+          @let waiting = detached() || stale() || u.status === 'Offline';
+          @let pausedCheck = u.status === 'Service' || u.status === 'Limit';
+          @let collecting = !pausedCheck && d.samples < baselineSamples;
+          @let checkedAt = d.check_at ?? d.last;
+          @let evidence = d.last === null || checkedAt === null ? null : d.outside;
+          <div class="title insight-heading">
+            <h2 id="live-ai-title">AI monitoring</h2>
+            <span class="check-status" [class.active]="!waiting && !pausedCheck && !collecting">
+              {{ waiting ? 'Feed delayed' : pausedCheck ? 'Paused' : collecting ? 'Collecting' : 'Running' }}
+            </span>
+          </div>
+          <div class="detection-result" [class.with-dial]="evidence !== null" [attr.data-condition]="u.status">
+            @if (evidence !== null) {
+              <div
+                class="evidence-dial"
+                role="img"
+                [attr.aria-label]="evidence + ' of the last ' + evidenceSegments.length + ' steady ' +
+                  d.signals[d.sensor].name + ' readings outside the expected range for the load'"
+                [class.outside-range]="evidence > 0"
+              >
+                <div class="dial-segments" aria-hidden="true">
+                  @for (sample of evidenceSegments; track sample) {
+                    <span [class.outside-range]="sample <= evidence" [style.rotate.deg]="(sample - 1) * 54"></span>
+                  }
+                </div>
+                <div class="dial-count" aria-hidden="true">
+                  <strong>{{ evidence }}<span>/{{ evidenceSegments.length }}</span></strong>
+                  <small>Outside range</small>
+                </div>
+              </div>
+            }
+            <div class="detection-copy">
+              <h3>{{ detectionLabels[u.status] ?? u.status }}</h3>
+              @if (u.status === 'Warning' || u.status === 'Watch') {
+                <p>{{ d.message.split(' · ')[0] }}</p>
+              } @else if (u.status !== 'Learning') {
+                <p>{{ d.message }}</p>
+              } @else if (u.job === 'Verifying') {
+                <p>Checking fresh readings after repair.</p>
+              }
+              @if (evidence !== null && checkedAt !== null) {
+                <small>{{ waiting ? 'Checked at hour ' + checkedAt : f.hour === checkedAt ? 'Just checked' : 'Checked ' + (f.hour - checkedAt) + ' h ago' }}</small>
+              }
+            </div>
+          </div>
+          @if (evidence === null && collecting && u.status !== 'Offline') {
+            <div class="baseline">
+              <label for="live-baseline">Steady samples</label>
+              <strong>{{ d.samples }} / {{ baselineSamples }}</strong>
+              <progress id="live-baseline" [max]="baselineSamples" [value]="d.samples"></progress>
+            </div>
+          }
+          @if (u.life; as life) {
+            @let width = life[2] - life[0];
+            <div class="estimate">
+              <h3>Estimated remaining life</h3>
+              <strong>{{ life[1] | number: '1.0-1' }} <span>operating hours</span></strong>
+              <div
+                class="estimate-range"
+                role="img"
+                [attr.aria-label]="'Estimated range ' + (life[0] | number: '1.0-1') + ' to ' + (life[2] | number: '1.0-1') + ' hours'"
+              >
+                <div class="estimate-track" [class.fixed-estimate]="width <= 0" aria-hidden="true">
+                  <span [style.left.%]="width > 0 ? ((life[1] - life[0]) / width) * 100 : 50"></span>
+                </div>
+                <div class="estimate-bounds" aria-hidden="true">
+                  <span>{{ life[0] | number: '1.0-1' }} h</span><small>Estimated range</small><span>{{ life[2] | number: '1.0-1' }} h</span>
+                </div>
+              </div>
+            </div>
+          } @else if (!pausedCheck && d.reason && alert() && d.reason !== d.message) {
+            <p class="estimate-note"><strong>Forecast unavailable.</strong> {{ d.reason }}</p>
+          }
+          @if (evidence !== null || u.life) {
+            <div class="insight-actions">
+              @if (evidence !== null) {
+                <button type="button" (click)="showEvidence(liveTrend, d.sensor)">
+                  View sensor trend <span aria-hidden="true">→</span>
+                </button>
+              }
+              @if (u.life) {
+                <button type="button" (click)="showEvidence(liveTrend, d.sensor, true)">
+                  View RUL history <span aria-hidden="true">→</span>
+                </button>
+              }
+            </div>
+          }
+        </section>
+        <section class="tile action">
+          <h2>Maintenance</h2>
+          @if (d.order && !alert()) {
+            <p>
+              <b>{{ d.order }}</b> · {{ u.job }}
+            </p>
+          }
+          @if (u.job === 'Assigned') {
+            <p>Assigned to PM Technician. Open My jobs → Live jobs to begin.</p>
+            @if (f.technician) {
+              <button class="primary" (click)="act('start')" [disabled]="busy() || detached()">
+                Start repair
+              </button>
+            }
+          } @else if (u.status === 'Service' || u.job === 'Returning') {
+            @if (u.job === 'Returning') {
+              <p>Restarting after repair…</p>
+            } @else if (d.due !== null) {
+              <p>Simulated repair in progress · {{ d.due - f.hour }} h left</p>
+            } @else {
+              <p>Unit isolated for the technician.</p>
+              @if (f.technician) {
+                <button class="primary" (click)="act('complete')" [disabled]="busy() || detached()">
+                  Complete repair
+                </button>
+              }
+            }
+          } @else if (alert()) {
+            <p>{{ d.check }}</p>
+            <p><strong>Recommended work</strong><br />{{ d.task }}</p>
+            @if (f.planner) {
+              @if (!u.ack) {
+                <button class="primary" [disabled]="busy() || detached()" (click)="act('ack')">
+                  Acknowledge alert
+                </button>
+              } @else {
+                <button class="primary" [disabled]="busy() || detached()" (click)="act('repair')">
+                  Run simulated repair
+                </button>
+                @if (f.assignable) {
+                  <button [disabled]="busy() || detached()" (click)="act('assign')">
+                    Assign to PM Technician
+                  </button>
+                }
+              }
+            } @else {
+              <small>Waiting for PM Planner review</small>
+            }
+          } @else if (u.status === 'Learning') {
+            <p>Collecting new readings to verify the repair.</p>
+          } @else {
+            <p>
+              {{
+                u.job === 'Verified'
+                  ? 'Recovery verified. The equipment is back in
+        service.'
+                  : 'No open alert. Monitoring continues automatically.'
+              }}
+            </p>
+          }
+        </section>
+        @if (f.planner && (u.can_inject || u.controlled)) {
+          <section class="tile demo">
+            <h2>Controlled fault</h2>
+            @if (u.controlled) {
+              <p>
+                Drift started {{ f.hour - d.started! }} h ago on {{ u.key }}. The model checks the readings
+                independently.
+              </p>
+            } @else {
+              <p>Choose a sensor on {{ u.key }} to simulate gradual wear.</p>
+              <div class="tabs">
+                @for (s of d.signals.slice(0, 2); track s.id) {
+                  <button
+                    [attr.aria-pressed]="selection() === ($first ? 'primary' : 'alternate')"
+                    (click)="selection.set($first ? 'primary' : 'alternate')"
+                  >
+                    {{ s.name | titlecase }}
+                  </button>
+                }
+              </div>
+              <button [disabled]="busy() || detached()" (click)="act(selection())">Start fault demo</button>
+            }
+          </section>
+        }
+        @if (error()) {
+          <p class="feedback red" role="alert">{{ error() }}</p>
+        }
+        @if (note()) {
+          <p class="feedback" role="status">{{ note() }}</p>
+        }
+        @if (d.events.length) {
+          <section class="tile events">
+            <h2>Recent activity</h2>
+            @for (e of d.events; track $index) {
+              <p>
+                <span>{{ e.message }}</span><small>{{ f.hour - e.hour }} h ago</small>
+              </p>
+            }
+          </section>
+        }
+      </div>
+    }
+  </div>
+} @else {
+  <section class="tile empty" role="status">
+    @switch (data()?.status) {
+      @case ('offline') {
+        <h2>Simulator offline</h2>
+        <p>Open Start Simulator.cmd in live-simulator. This page reconnects automatically.</p>
+      }
+      @case ('invalid') {
+        <h2>Cannot verify the live feed</h2>
+        <p>Check the simulator version, sensor units and local Playback models. Retrying automatically.</p>
+      }
+      @case ('empty') {
+        <h2>No live equipment in your groups</h2>
+      }
+      @default {
+        <h2>Connecting to the simulator…</h2>
+        <p>Preparing sensor history and checking the Playback models.</p>
+      }
+    }
+  </section>
+}

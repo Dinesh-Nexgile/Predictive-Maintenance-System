@@ -14,7 +14,7 @@ Synthetic observation and receipt times use the run clock. Session expiration, s
 
 ## Switch or repeat a fixture
 
-Cancel leaves the current run untouched. Confirming **Reset demo** archives the whole database, replaces the run and signs everyone out. A planner also needs the target groups. For a fixture without existing group grants use a reset administrator. The available fixtures are `june`, `land-extra`, `factory`, `air` and `marine`. To reset or switch from PowerShell, stop the instance first. Choose one of the two middle commands and enter the authenticated operator's password when prompted. Use the same `--home` on all commands for a custom home.
+Cancel leaves the current run untouched. Confirming **Reset demo** archives the whole database, replaces the run and signs everyone out. The standard local demo prepares grants for every synthetic fixture. A planner with a customized scope can load the fixtures covered by their grants. A reset administrator can switch to the others. Playback and Model Visualization show progress during the reset and reopen after the next sign-in. The available fixtures are `june`, `land-extra`, `factory`, `air`, `marine` and `all-equipment`. Use `all-equipment` to advance every category together with the Equipment simulation. Guided playback uses the individual June, Factory, Aviation or Marine fixture. To reset or switch from PowerShell, stop the instance first. Choose one of the two middle commands and enter the authenticated operator's password when prompted. Use the same `--home` on all commands for a custom home.
 
 ```powershell
 .\.venv\Scripts\aimi.exe demo stop

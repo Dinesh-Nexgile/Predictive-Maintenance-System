@@ -778,6 +778,32 @@ def test_qa_keyset_pages_and_filters(env):
     assert second["next_cursor"] is None
 
 
+def test_decision_view_excludes_routine_activity_before_paging(env):
+    _, path, _ = env
+    reader = signed(env, REVIEWER)
+    group = signed(env).get(USERS).json()["groups"][0]["id"]
+
+    def add(c):
+        for action, kind in [
+            ("booking.confirm", "booking"),
+            ("assessment.publish", "component"),
+            ("job.completed", "job"),
+            ("feed.pause", "feed"),
+        ]:
+            history.record(c, history.system(), action, kind, action, group=group)
+
+    db.write(path, add)
+    filters = {"limit": 1, "decisions_only": True}
+    first = reader.get(HISTORY, params=filters).json()
+    second = reader.get(HISTORY, params={**filters, "cursor": first["next_cursor"]}).json()
+    assert first["total"] == second["total"] == 2
+    assert [item["action"] for item in first["items"] + second["items"]] == [
+        "job.completed", "booking.confirm",
+    ]
+    assert second["next_cursor"] is None
+    assert reader.get(HISTORY).json()["total"] == 4
+
+
 def test_qa_role_audit_failure_preserves_sessions_and_allows_retry(env):
     _, path, _ = env
     admin, reviewer = signed(env), signed(env, REVIEWER)

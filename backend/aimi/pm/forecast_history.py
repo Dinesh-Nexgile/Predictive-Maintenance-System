@@ -70,6 +70,10 @@ def _inputs(packet, decision):
         observed_limit=formula["observed_limit"],
         is_incomplete=formula["is_incomplete"],
     )
+    if decision.get("demo_mode"):
+        meta.update(
+            demo_mode=decision["demo_mode"], demo_mode_version=decision["demo_mode_version"]
+        )
     return meta
 
 
@@ -148,9 +152,10 @@ def publish(c, packet, decision, usage, zone, *, make_id=uuid4):
         reason = None
         review = "Inspect immediately" if metadata["observed_limit"] else None
     else:
-        reason = (
-            packet["formula"]["reason"] or decision.get("reason") or "Insufficient trend inputs"
-        )
+        reasons = (packet["formula"]["reason"], decision.get("reason"))
+        if decision.get("demo_mode") == "trained_models":
+            reasons = reasons[::-1]
+        reason = next((value for value in reasons if value), "Insufficient trend inputs")
         review = "Inspect the component and review current signal coverage."
     cause = _cause(old, prior, metadata, method, usage)
     metadata.update(

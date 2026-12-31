@@ -13,6 +13,10 @@ from aimi.core.errors import Problem
 from aimi.core.identity import CREATE, EDIT, Protected, requires
 from aimi.core.wire import Input, Instant, Output, Page, RunCommand
 
+from . import demo_mode, playback_repair, quick_assessment
+from .demo_mode import DemoMode
+from .quick_assessment import Domain, QuickAssessmentView
+
 router = APIRouter(route_class=Protected, tags=["Simulation"])
 HOUR = 3600000
 CONTROL = "pm.feed.control"
@@ -43,6 +47,10 @@ class FeedView(Output):
     pending: str | None = None
     committed_seq: int | None = None
     processed_seq: int | None = None
+    demo_mode: DemoMode | None = None
+    demo_mode_version: int | None = None
+    loaded_dataset: Domain | None = None
+    quick_assessment: QuickAssessmentView | None = None
 
 
 class StartRun(Input):
@@ -109,6 +117,10 @@ class PausePoints(RunCommand):
     enabled: bool
 
 
+class SelectDemoMode(RunCommand):
+    mode: DemoMode
+
+
 def current(c, run_id=None):
     row = c.exec_driver_sql("SELECT * FROM demo_run WHERE singleton=1").mappings().first()
     if not row or run_id is not None and row["id"] != run_id:
@@ -169,6 +181,7 @@ def view(c, uid, admin=False):
     if not affected.intersection(rights[READ]):
         raise Problem(403, "PERMISSION_DENIED")
     cp = checkpoint(run)
+    mode, mode_version = demo_mode.selected(c)
     result.update(
         clock=iso(feed["batch_to_at"]),
         can_control=full,
@@ -180,7 +193,12 @@ def view(c, uid, admin=False):
         last_update_at=iso(cp["updated_at"]) if cp.get("updated_at") else None,
         last_contact=iso(feed["last_contact_real_at"]) if feed["last_contact_real_at"] else None,
         pending=cp.get("pending", {}).get("action") if full else None,
+        demo_mode=mode,
+        demo_mode_version=mode_version,
+        loaded_dataset=cp.get("loaded_dataset") if full else None,
     )
+    if (demo := cp.get("quick_assessment")) and demo["group_id"] in rights[READ]:
+        result["quick_assessment"] = quick_assessment.view(c, demo, feed["state"], rights[READ])
     return result
 
 
@@ -511,6 +529,9 @@ def new_scenario(id: str, request: Request, body: ScenarioInput) -> ScenarioView
 
 
 def apply_control(c, action, params, ctx):
+    if action == "refresh-playback":
+        quick_assessment.clear_playback(c, ctx)
+        return
     feed = feed_row(c)
     run = current(c)
     target = run["id"]
@@ -615,10 +636,51 @@ def get_feed(request: Request, response: Response, admin: bool = False) -> FeedV
     return result
 
 
+@router.get("/feed/alert-completion")
+@requires(READ)
+def alert_completion(request: Request) -> playback_repair.AlertCompletionView:
+    return read(
+        request,
+        lambda c, uid: playback_repair.completion_view(c, permissions.require(c, uid, READ).groups),
+    )
+
+
 @router.post("/feed/start", dependencies=EDIT, response_model_exclude_none=True)
 @requires(CONTROL)
 def start(request: Request, body: RunCommand) -> FeedView:
     return write(request, body, lambda c, uid, ctx: control(c, request, body, ctx, "start"))
+
+
+@router.post("/feed/quick-assessment", dependencies=EDIT, response_model_exclude_none=True)
+@requires(CONTROL)
+def start_quick_assessment(request: Request, body: quick_assessment.QuickStart) -> FeedView:
+    return write(request, body, lambda c, uid, ctx: quick_assessment.start(c, uid, ctx, body.domain))
+
+
+@router.put("/feed/dataset", dependencies=EDIT, response_model_exclude_none=True)
+@requires(CONTROL)
+def load_dataset(request: Request, body: quick_assessment.LoadDataset) -> FeedView:
+    return write(request, body, lambda c, uid, ctx: quick_assessment.load_dataset(c, uid, ctx, body.domain))
+
+
+@router.post("/feed/quick-assessment/repair", dependencies=EDIT, response_model_exclude_none=True)
+@requires(CONTROL)
+def quick_repair(request: Request, body: playback_repair.RepairCommand) -> FeedView:
+    return write(
+        request, body, lambda c, uid, ctx: playback_repair.command(c, uid, ctx, body.action, body.job_id)
+    )
+
+
+@router.post("/feed/playback/refresh", dependencies=EDIT, response_model_exclude_none=True)
+@requires(CONTROL)
+def refresh_playback(request: Request, body: RunCommand) -> FeedView:
+    def refresh(c, uid, ctx):
+        cp = checkpoint(current(c))
+        if not (cp.get("loaded_dataset") or cp.get("quick_assessment")):
+            return view(c, uid)
+        return control(c, request, body, ctx, "refresh-playback")
+
+    return write(request, body, refresh)
 
 
 @router.post("/feed/pause", dependencies=EDIT, response_model_exclude_none=True)
@@ -637,3 +699,66 @@ def speed(request: Request, body: Speed) -> FeedView:
 @requires(CONTROL)
 def points(request: Request, body: PausePoints) -> FeedView:
     return write(request, body, lambda c, uid, ctx: control(c, request, body, ctx, "pause-points"))
+
+
+@router.put("/feed/demo-mode", dependencies=EDIT, response_model_exclude_none=True)
+@requires(CONTROL)
+def change_demo_mode(request: Request, body: SelectDemoMode) -> FeedView:
+    from .pipeline import enqueue_asset
+
+    def apply(c, uid, ctx):
+        run = current(c, body.run_id)
+        cp = checkpoint(run)
+        if (
+            feed_row(c)["state"] != "paused"
+            or owned(c)
+            or cp.get("pending")
+            or cp.get("playback", {}).get("state") == "running"
+        ):
+            raise Problem(
+                409, "INVALID_TRANSITION", "Pause the simulation before switching demo mode."
+            )
+        if json.loads(run["manifest_json"]).get("data_origin") != "synthetic":
+            raise Problem(
+                409, "INVALID_TRANSITION", "Demo mode requires a synthetic simulation run."
+            )
+        previous, _ = demo_mode.selected(c)
+        if previous != body.mode:
+            assessment = cp.get("quick_assessment")
+            if assessment and (not assessment.get("finished_at") or playback_repair.in_progress(c, assessment)):
+                raise Problem(409, "INVALID_TRANSITION", "Finish the quick assessment before changing modes.")
+            value = json.dumps({"mode": body.mode})
+            c.exec_driver_sql(
+                """INSERT INTO core_setting(key,value_json,updated_at,updated_by)
+                VALUES ('demo_inference',?,?,?) ON CONFLICT(key) DO UPDATE SET
+                value_json=excluded.value_json,updated_at=excluded.updated_at,
+                updated_by=excluded.updated_by,version=core_setting.version+1""",
+                (value, ctx.at, ctx.uid),
+            )
+            c.exec_driver_sql("UPDATE demo_run SET version=version+1")
+            c.exec_driver_sql("UPDATE core_feed SET version=version+1")
+            event(
+                c,
+                ctx,
+                "feed.demo_mode",
+                run["id"],
+                details={"mode": body.mode, "previous": previous},
+            )
+            for asset in c.exec_driver_sql(
+                "SELECT id,asset_group_id FROM pm_asset WHERE in_scope=1"
+            ).all():
+                history.record(
+                    c,
+                    ctx,
+                    "assessment.mode_changed",
+                    "asset",
+                    asset.id,
+                    before={"mode": previous},
+                    after={"mode": body.mode},
+                    group=asset.asset_group_id,
+                    notify=False,
+                )
+                enqueue_asset(c, asset.id)
+        return view(c, uid)
+
+    return write(request, body, apply)

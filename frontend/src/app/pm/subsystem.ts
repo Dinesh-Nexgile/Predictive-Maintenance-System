@@ -4,6 +4,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/d
 import { ApiClient, HealthStore } from '../core/api';
 import { SessionStore, Types } from '../core/session';
 import { FieldErrorComponent, LoadStateComponent, TimePairComponent, QuantityPipe } from '../shared/display';
+import { RecordLabelPipe } from '../shared/record-label';
 import { ScopedQuery, words } from './assets';
 import {
   EditTarget,
@@ -27,13 +28,13 @@ interface Target extends EditTarget {
 
 @Component({
   selector: 'app-subsystem-editor',
-  imports: [MatDialogModule, ReactiveFormsModule, FieldErrorComponent, EditStatusComponent],
+  imports: [MatDialogModule, ReactiveFormsModule, FieldErrorComponent, EditStatusComponent, RecordLabelPipe],
   template: `
     <form [formGroup]="form" (ngSubmit)="save()">
       <h2 mat-dialog-title>Record subsystem status</h2>
       <mat-dialog-content>
         <app-edit-status [editor]="this"
-          ><p>Latest status · {{ data.record().status }} · {{ data.record().check_id }}</p></app-edit-status
+          ><p>Latest status · {{ data.record().status }} · {{ data.record().check_id | recordLabel }}</p></app-edit-status
         >
         <p>Parent availability is recorded separately.</p>
         <label
@@ -60,8 +61,7 @@ interface Target extends EditTarget {
         ><app-field-error [control]="form.controls.reason" />
         @if (data.record().event_id) {
           <label
-            ><input type="checkbox" formControlName="correct" /> Correct check
-            {{ data.record().check_id }}</label
+            ><input type="checkbox" formControlName="correct" /> Correct the latest check</label
           >
         }
       </mat-dialog-content>
@@ -111,7 +111,7 @@ class SubsystemEditorComponent extends WorkEditor {
 
 @Component({
   selector: 'app-subsystem',
-  imports: [LoadStateComponent, TimePairComponent, QuantityPipe],
+  imports: [LoadStateComponent, TimePairComponent, QuantityPipe, RecordLabelPipe],
   template: `
     <section class="panel">
       <div class="line">
@@ -131,7 +131,7 @@ class SubsystemEditorComponent extends WorkEditor {
             <p>Parent availability · {{ words(row.parent_status) }}</p>
           </div>
           <div>
-            <p>Check · {{ row.check_id || 'Not recorded' }} · Age {{ row.age_hours | quantity: 'h' }}</p>
+            <p>Check · {{ (row.check_id || 'Not recorded') | recordLabel }} · Age {{ row.age_hours | quantity: 'h' }}</p>
             <app-time-pair [observed]="row.observed_at" [received]="row.received_at" />
             <p>{{ row.reason }}</p>
           </div>

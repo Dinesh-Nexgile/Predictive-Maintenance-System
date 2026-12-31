@@ -11,7 +11,7 @@ from aimi.core.errors import Problem
 from aimi.core.identity import Cursor, Filter, Limit
 from aimi.core.wire import Page
 
-from . import alerts, reviews, runs, subsystems, verification
+from . import alerts, playback_repair, reviews, runs, subsystems, verification
 from .equipment_api import now, routes, transact
 from .work_models import AssignJob, Complete, Correction, Job, JobDetail, JobStatus, Override, Start
 
@@ -204,6 +204,7 @@ def _start(c, job, ctx, at, body):
         raise Problem(
             422, "VALIDATION_FAILED", "Start must be between approval and the current time."
         )
+    playback_repair.start_work(c, job, start, at, ctx)
     c.exec_driver_sql(
         "UPDATE pm_job SET status='in_progress',started_at=? WHERE id=?", (start, job.id)
     )
@@ -249,12 +250,16 @@ def _complete(c, job, ctx, at, body):
     correction = isinstance(body, Correction)
     if job.status != ("completed" if correction else "in_progress"):
         raise Problem(422, "INVALID_TRANSITION")
-    start, end = body.downtime_start_at, body.downtime_end_at
-    if start != job.started_at or not start < end <= at:
+    start = body.downtime_start_at
+    automatic_end = body.downtime_end_at is None
+    end = at if automatic_end else body.downtime_end_at
+    if start != job.started_at or not start <= end <= at or (
+        start == end and not (automatic_end or correction)
+    ):
         raise Problem(
             422,
             "VALIDATION_FAILED",
-            "Use the recorded start and a later end no later than the current time.",
+            "Use the demo clock or choose a finish time after the recorded start and at or before the demo clock.",
         )
     if correction:
         current = c.exec_driver_sql(

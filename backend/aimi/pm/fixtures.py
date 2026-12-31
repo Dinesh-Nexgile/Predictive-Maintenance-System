@@ -5,7 +5,7 @@ from datetime import date, timedelta
 
 from sqlalchemy import Connection
 
-from aimi.core import history
+from aimi.core import history, permissions
 from aimi.core.clock import now_ms, parse_instant
 from aimi.core.errors import Problem
 from aimi.feed.simulation import DAY, HOUR, generate_slice, script_digest
@@ -13,14 +13,20 @@ from aimi.feed.simulation import DAY, HOUR, generate_slice, script_digest
 from .catalogue import ROOT, canonical, conditions, digest, publish, reference, stable, verified
 from .master import resolve
 
-FIXTURES = ("june", "land-extra", "factory", "air", "marine")
+CATALOGUE_FIXTURES = ("june", "land-extra", "factory", "air", "marine")
+ALL_EQUIPMENT = "all-equipment"
+FIXTURES = (*CATALOGUE_FIXTURES, ALL_EQUIPMENT)
 DEFAULT_SEED = 20260601
 START = parse_instant("2026-06-01T06:00:00+05:30")
 DAY_ONE = date(2026, 6, 1)
 
 
+def _members(fixture):
+    return CATALOGUE_FIXTURES if fixture == ALL_EQUIPMENT else (fixture,)
+
+
 def _recipe(fixture):
-    if fixture != "june":
+    if "june" not in _members(fixture):
         return {}
     recipe = json.loads((ROOT / "fixtures/june/starting.json").read_text("utf8"))
     if parse_instant(recipe["start_local"]) != START or recipe["history_days"] != 60:
@@ -31,7 +37,31 @@ def _recipe(fixture):
 def fixture_groups(fixture: str) -> list[str]:
     if fixture not in FIXTURES:
         raise Problem(422, "VALIDATION_FAILED", "Unknown fixture.")
-    return [code for code, g in reference()["groups"].items() if g["fixture"] == fixture]
+    members = _members(fixture)
+    return [code for code, group in reference()["groups"].items() if group["fixture"] in members]
+
+
+def _binding(data, fixture):
+    bindings = [data["fixtures"][member] for member in _members(fixture)]
+    return {
+        "parent_profiles": {
+            tag: codes for binding in bindings for tag, codes in binding["parent_profiles"].items()
+        },
+        "distinct_parents": sum(binding["distinct_parents"] for binding in bindings),
+        "hourly_slots": sum(binding["hourly_slots"] for binding in bindings),
+    }
+
+
+def fixture_equipment(data, fixture):
+    """Read the same synthetic asset and profile bindings used for seed and preview."""
+    profiles = {item["code"]: item for item in data["profiles"]}
+    for tag, codes in _binding(data, fixture)["parent_profiles"].items():
+        assigned = [profiles[code] for code in codes]
+        examples = assigned[0]["examples"]
+        platform = next(
+            (e["platform"] for e in examples if e["tag"] == tag), examples[0]["platform"]
+        )
+        yield tag, platform, assigned
 
 
 def ensure_groups(c: Connection, fixture: str) -> dict[str, str]:
@@ -43,6 +73,30 @@ def ensure_groups(c: Connection, fixture: str) -> dict[str, str]:
         )
         groups[code] = resolve(c, "groups", code)
     return groups
+
+
+def grant_new_demo_groups(c: Connection, actor: history.Actor, groups: set[str]) -> None:
+    """Extend the original demo roles to newly provisioned synthetic groups."""
+    if not groups:
+        return
+    for role in sorted(permissions.MATRIX.keys() - permissions.GLOBAL):
+        uid = c.exec_driver_sql(
+            """SELECT u.id FROM core_user u JOIN core_role_assignment a
+            ON u.id=a.user_id WHERE u.username=? AND u.status='active'
+            AND a.role_code=? AND a.revoked_at IS NULL
+            AND NOT EXISTS(SELECT 1 FROM core_role_assignment old WHERE old.user_id=u.id
+               AND old.role_code=a.role_code AND old.revoked_at IS NOT NULL) LIMIT 1""",
+            (role.lower(), role),
+        ).scalar()
+        if uid:
+            for group in sorted(groups):
+                permissions.grant(c, actor, uid, role, group)
+
+
+def provision_demo_fixtures(c: Connection, actor: history.Actor) -> None:
+    previous = set(c.exec_driver_sql("SELECT id FROM pm_asset_group").scalars())
+    selected = set(ensure_groups(c, ALL_EQUIPMENT).values())
+    grant_new_demo_groups(c, actor, selected - previous)
 
 
 def _catalogue(c: Connection, ctx: history.Actor, used: set[str]):
@@ -108,51 +162,92 @@ def _site(c, fixture, tag):
     return site
 
 
-def _component(c, asset, tag, group, info, profile):
+def _feed_component(tag, profile):
     code = profile["code"]
     key = tag + ":" + code
-    cid = stable("component", key)
-    history_start = START - 60 * DAY
-    c.exec_driver_sql(
-        """INSERT INTO pm_component(id,asset_id,component_type_id,name,installed_at,trend_start_at)
-                         VALUES (?,?,?,?,?,?)""",
-        (cid, asset, info["type_id"], profile["component"], history_start, history_start),
-    )
     env = reference()["contexts"].get(tag, {})
     signals = []
     for item in profile["signals"]:
-        channel = item["code"]
-        offset = env.get("offset_by_signal", {}).get(channel, 0)
-        sid = stable("channel", key, channel)
-        issue_group = "alternate_drift" if item["slot"] == "alternate" else "primary_drift"
-        c.exec_driver_sql(
-            "INSERT INTO pm_component_signal VALUES (?,?,?,?,?)",
-            (sid, cid, resolve(c, "signal_types", channel), issue_group, int(item["required"])),
-        )
+        offset = env.get("offset_by_signal", {}).get(item["code"], 0)
         signals.append(
             {
                 **item,
-                "component_signal_id": sid,
+                "component_signal_id": stable("channel", key, item["code"]),
                 **{k: item[k] + offset for k in ("low", "high", "threshold")},
             }
         )
     return {
-        **info,
         "key": key,
         "tag": tag,
-        "asset_id": asset,
-        "asset_group_id": group,
-        "component_id": cid,
+        "asset_id": stable("asset", tag),
+        "component_id": stable("component", key),
         "hours_per_day": profile["hours_per_day"],
         "environment": env.get("code", "standard"),
         "signals": signals,
     }
 
 
+def fixture_preview(fixture, equipment):
+    """Generate a labelled sample without importing readings or advancing a run."""
+    recipe = _recipe(fixture)
+    components = [
+        {**_feed_component(tag, profile), "high_load": tag == recipe.get("high_load")}
+        for tag, _, assigned in equipment
+        for profile in assigned
+    ]
+    condition_codes = {
+        f"{environment}_{load}".upper()
+        for environment in {component["environment"] for component in components}
+        for load in ("low", "high", "startup", "stopped")
+    }
+    sample_at = START + HOUR
+    sample = generate_slice(
+        {
+            "seed": DEFAULT_SEED,
+            "start_at": START,
+            "components": components,
+            "conditions": {key: stable("condition", key) for key in condition_codes},
+        },
+        sample_at,
+        sample_at + HOUR,
+        defaults=False,
+    )
+    lookup = {row["component_signal_id"]: row["value"] for row in sample["readings"]}
+    values = {
+        (component["key"], signal["code"]): lookup.get(signal["component_signal_id"])
+        for component in components
+        for signal in component["signals"]
+    }
+    return sample_at, values
+
+
+def _component(c, asset, tag, group, info, profile):
+    feed = _feed_component(tag, profile)
+    cid = feed["component_id"]
+    history_start = START - 60 * DAY
+    c.exec_driver_sql(
+        """INSERT INTO pm_component(id,asset_id,component_type_id,name,installed_at,trend_start_at)
+                         VALUES (?,?,?,?,?,?)""",
+        (cid, asset, info["type_id"], profile["component"], history_start, history_start),
+    )
+    for item in feed["signals"]:
+        issue_group = "alternate_drift" if item["slot"] == "alternate" else "primary_drift"
+        c.exec_driver_sql(
+            "INSERT INTO pm_component_signal VALUES (?,?,?,?,?)",
+            (
+                item["component_signal_id"],
+                cid,
+                resolve(c, "signal_types", item["code"]),
+                issue_group,
+                int(item["required"]),
+            ),
+        )
+    return {**info, **feed, "asset_id": asset, "asset_group_id": group}
+
+
 def _bind(c, fixture, groups, profiles, recipe):
     data = reference()
-    binding = data["fixtures"][fixture]
-    by_code = {p["code"]: p for p in data["profiles"]}
+    binding = _binding(data, fixture)
     fleet = stable("fleet", fixture)
     c.exec_driver_sql(
         "INSERT INTO pm_fleet VALUES(?,?,?)", (fleet, fixture.upper(), fixture.title())
@@ -169,20 +264,16 @@ def _bind(c, fixture, groups, profiles, recipe):
     capacities = set()
     components = []
     statuses = []
-    for tag, codes in binding["parent_profiles"].items():
+    for tag, equipment, assigned in fixture_equipment(data, fixture):
         group = next(code for code in groups if tag in data["groups"][code]["tags"])
-        site = _site(c, fixture, tag)
+        site = _site(c, data["groups"][group]["fixture"], tag)
         report = stable("reporting", site, group)
         c.exec_driver_sql(
             """INSERT INTO pm_reporting_group(id,code,name,site_id,last_contact_at)
                              VALUES(?,?,?,?,?) ON CONFLICT(id) DO NOTHING""",
             (report, group + "-" + site[:8], group, site, START),
         )
-        first = by_code[codes[0]]
-        equipment = next(
-            (e["platform"] for e in first["examples"] if e["tag"] == tag),
-            first["examples"][0]["platform"],
-        )
+        first = assigned[0]
         equipment_id = stable("equipment", equipment)
         c.exec_driver_sql(
             "INSERT INTO pm_equipment_type VALUES (?,?,?) ON CONFLICT(id) DO NOTHING",
@@ -228,8 +319,8 @@ def _bind(c, fixture, groups, profiles, recipe):
                 "note": "Long-term repair" if repair else "Initial recorded availability",
             }
         )
-        for code in codes:
-            p = by_code[code]
+        for p in assigned:
+            code = p["code"]
             comp = _component(c, asset, tag, groups[group], profiles[code], p)
             comp.update(group=group, high_load=tag == recipe.get("high_load"))
             components.append(comp)
@@ -272,10 +363,12 @@ def _june_planning(c, recipe):
         )
 
 
-def _domain_planning(c, fixture):
+def _domain_planning(c, fixture, tags):
     """Each day starts at local 06:00. Odd/even numbering continues across months."""
     special = {"factory": "M-01", "air": "A-04", "marine": "N-01"}
     for row in c.exec_driver_sql("SELECT id,tag,site_id,asset_group_id FROM pm_asset").all():
+        if row.tag not in tags:
+            continue
         periods = []
         for offset in range(121):
             start = START + offset * DAY + 2 * HOUR
@@ -388,15 +481,16 @@ def seed(conn: Connection, fixture: str, run_id: str, seed: int = DEFAULT_SEED) 
     groups = ensure_groups(conn, fixture)
     ctx = history.system()
     data = reference()
-    binding = data["fixtures"][fixture]
+    binding = _binding(data, fixture)
     used = {code for codes in binding["parent_profiles"].values() for code in codes}
     condition_ids, profiles = _catalogue(conn, ctx, used)
     recipe = _recipe(fixture)
     components, statuses = _bind(conn, fixture, groups, profiles, recipe)
-    if fixture == "june":
-        _june_planning(conn, recipe)
-    else:
-        _domain_planning(conn, fixture)
+    for member in _members(fixture):
+        if member == "june":
+            _june_planning(conn, recipe)
+        else:
+            _domain_planning(conn, member, data["fixtures"][member]["parent_profiles"])
     checkpoint = {}
     if story := recipe.get("story_component"):
         checkpoint["selected_component"] = next(
@@ -412,7 +506,9 @@ def seed(conn: Connection, fixture: str, run_id: str, seed: int = DEFAULT_SEED) 
         "profiles": profiles,
         "conditions": condition_ids,
         "catalogue_digest": digest(data),
-        "planning_recipe": "june-v1" if fixture == "june" else "odd-even-v1",
+        "planning_recipe": {"june": "june-v1", ALL_EQUIPMENT: "combined-v1"}.get(
+            fixture, "odd-even-v1"
+        ),
         "script_digest": script_digest(fixture),
     }
     conn.exec_driver_sql(

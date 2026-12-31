@@ -118,7 +118,7 @@ export function markers(issue: Anomaly) {
           <div class="line">
             <div>
               <strong>{{ event.label }}</strong>
-              <small>{{ event.at | siteDate }}</small>
+              <small><time [attr.datetime]="event.at">{{ event.at | siteDate }}</time></small>
               @if (event.method) {
                 <span>{{ words(event.method) }}</span>
               }
@@ -176,7 +176,7 @@ export class AnomalyTimelineComponent {
       ids
         .map((id) => {
           const signal = this.channels().find((channel) => channel.id === id);
-          return signal ? signal.name + ' (' + signal.unit + ')' : id;
+          return signal ? signal.name + ' (' + signal.unit + ')' : 'Signal name unavailable';
         })
         .join(', ') || 'Not recorded'
     );

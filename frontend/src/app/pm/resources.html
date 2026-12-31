@@ -1,0 +1,195 @@
+<header class="page-header">
+  <h1>Resources</h1>
+  <div class="page-header-actions">
+    <a class="secondary" routerLink="/pm/schedule">View schedule</a
+    ><button type="button" appPageRefresh>Refresh</button>
+  </div>
+</header>
+<app-work-status [page]="this" />
+@if (session.can('pm.asset.read') && filterOptions(); as options) {
+  <form [formGroup]="filters" (ngSubmit)="filter()" class="panel demand-filters" aria-label="Resource filters">
+    <label
+      >Group<select
+        formControlName="asset_group_id"
+        (change)="filters.controls.site_id.reset()"
+      >
+        <option value="">All groups</option>
+        @for (a of options.groups; track a.id) {
+          <option [value]="a.id">{{ a.name }}</option>
+        }
+      </select></label
+    >
+    <label
+      >Site<select formControlName="site_id">
+        <option value="">All sites</option>
+        @for (s of options.sites; track s.id) {
+          <option [value]="s.id">{{ s.name }}</option>
+        }
+      </select></label
+    >
+    <label>From<input type="date" required formControlName="from" /></label
+    ><label
+      >Through<input type="date" required formControlName="to"
+    /></label>
+    <label
+      >Part<select formControlName="part_id">
+        <option value="">All parts</option>
+        @for (s of options.parts; track s.id) {
+          <option [value]="s.id">{{ s.name }}</option>
+        }
+      </select></label
+    >
+    <label
+      >Skill<select formControlName="skill_id">
+        <option value="">All skills</option>
+        @for (s of options.skills; track s.id) {
+          <option [value]="s.id">{{ s.name }}</option>
+        }
+      </select></label
+    >
+    <button type="submit" class="primary" [disabled]="applying()">
+      {{ applying() ? 'Loading…' : 'Show demand' }}
+    </button>
+  </form>
+  @if (filterError()) {
+    <p class="warning" role="alert">{{ filterError() }}</p>
+  }
+}
+
+@if (data(); as page) {
+  @for (message of page.demand.unplaced; track $index) {
+    <p class="notice">{{ message }}</p>
+  }
+
+  <section class="panel reviews" [class.flagged]="page.conflicts.items.length > 0">
+    <div class="section-head">
+      <h2>Shortages and booking reviews</h2>
+      @if (page.conflicts.items.length) {
+        <span class="result">
+          <app-glyph path="M12 3 2 21h20L12 3Zm0 6v5m0 3v.1"/>
+          {{ page.conflicts.items.length }} to review
+        </span>
+      } @else if (page.demand.items.length && !applying() && ready()) {
+        <span class="result">
+          <app-glyph path="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M8 12l3 3 5-6"/>
+          No conflicts for these dates.
+        </span>
+      } @else {
+        <span class="muted">{{ applying() ? "Checking…" : "No reviews to display." }}</span>
+      }
+    </div>
+    @for (row of reviewPage.items(); track $index) {
+      <app-resource-conflict [row]="row" [work]="work()" />
+    }
+    <ng-container *ngTemplateOutlet="pager; context: { $implicit: reviewPage, label: 'Booking review' }" />
+  </section>
+
+  <section class="panel">
+    <div class="section-head">
+      <h2>Daily demand</h2>
+      <div class="demand-status" role="status">
+        @if (applying()) {
+          Loading resource demand…
+        } @else {
+          <strong class="count">{{ page.demand.items.length }} resource {{ page.demand.items.length === 1 ? 'row' : 'rows' }}</strong>
+          <span class="range">
+            <app-glyph path="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M7 3v4m10-4v4M3 10h18"/>
+            {{ page.demand.from_date }} through {{ page.demand.to_date }}
+          </span>
+          @for (label of resultScope(); track $index) { <span>{{ label }}</span> }
+        }
+      </div>
+    </div>
+    @if (page.demand.items.length) {
+      <p class="explanation">Confirmed demand includes existing reservations. Potential work is separate. Expected deliveries remain provisional until receipt.</p>
+      <app-demand-table
+        [rows]="demandPage.items()"
+        [manage]="manage()"
+        [busy]="busy() || !ready()"
+        (reserve)="reserve($event)"
+      />
+      <ng-container *ngTemplateOutlet="pager; context: { $implicit: demandPage, label: 'Daily demand' }" />
+    } @else if (!applying()) {
+      <p class="no-results">No resource rows match the selected filters.</p>
+    }
+  </section>
+
+  @if (manage()) {
+    <section class="panel">
+      <div class="section-head">
+        <h2>Supply</h2>
+        <div class="supply-actions">
+          <button (click)="edit('stock')" [disabled]="!ready()">Add stock</button>
+          <button (click)="edit('deliveries')" [disabled]="!ready()">Add delivery</button>
+          <button (click)="edit('crew')" [disabled]="!ready()">Add crew</button>
+        </div>
+      </div>
+      @if (supplyPage.items().length) {
+        <ul role="list" aria-label="Supply entries">
+          @for (row of supplyPage.items(); track key(row)) {
+            <li>
+              <div><strong>{{ resourceName(row) }}</strong><small>{{ siteName(row) }}</small></div>
+              @if ("on_hand" in row) {
+                <span class="type">Stock</span>
+                <span>{{ row.on_hand }} {{ row.on_hand === 1 ? "unit" : "units" }} on hand</span>
+              } @else if ("capacity_min" in row) {
+                <span class="type">Crew</span>
+                <span>{{ row.capacity_min }} min <small>{{ row.capacity_date | date:'dd MMM yyyy' }}</small></span>
+              } @else {
+                <span class="type">Delivery</span>
+                <span>{{ row.quantity }} {{ row.quantity === 1 ? "unit" : "units" }} <small>Expected {{ row.expected_date | date:'dd MMM yyyy' }}</small></span>
+              }
+              @if ("received_at" in row && row.received_at) {
+                <span class="received">Received <small><time [attr.datetime]="row.received_at">{{ row.received_at | siteDate }}</time></small></span>
+              } @else {
+                <button type="button" [disabled]="!ready()" (click)="edit(kind(row), row)">
+                  {{ kind(row) === 'deliveries' ? 'Edit delivery' : 'Edit ' + kind(row) }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+        <ng-container *ngTemplateOutlet="pager; context: { $implicit: supplyPage, label: 'Supply' }" />
+      } @else {
+        <p class="no-results">No supply entries match the selected filters.</p>
+      }
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <h2>Active reservations</h2>
+        @if (!page.allocations.length) { <p class="muted">No active reservations.</p> }
+      </div>
+      @if (page.allocations.length) {
+        <ul role="list" aria-label="Active reservations">
+          @for (r of allocationPage.items(); track r.id) {
+            <li>
+              <div><strong>{{ resourceName(r) }}</strong><small>{{ siteName(r) }}</small></div>
+              <span>{{ jobCode(r) }}</span>
+              @if (r.kind === "part") {
+                <span>{{ r.quantity }} {{ r.quantity === 1 ? "unit" : "units" }}</span>
+              } @else {
+                <span>{{ r.minutes }} min <small>{{ r.capacity_date | date:'dd MMM yyyy' }}</small></span>
+              }
+              <button [disabled]="!ready() || busy()" (click)="release(r)">Release</button>
+            </li>
+          }
+        </ul>
+        <ng-container *ngTemplateOutlet="pager; context: { $implicit: allocationPage, label: 'Reservation' }" />
+      }
+    </section>
+  }
+}
+
+<ng-template #pager let-pages let-label="label">
+  @if (pages.count() > 1) {
+    <div class="pager" role="group" [attr.aria-label]="label + ' pagination'">
+      <span>{{ pages.start() + 1 }}–{{ pages.start() + pages.items().length }} of {{ pages.total() }}</span>
+      <div class="controls">
+        <button type="button" (click)="pages.move(-1)" [disabled]="pages.current() === 1">Previous</button>
+        <span aria-live="polite">Page {{ pages.current() }} of {{ pages.count() }}</span>
+        <button type="button" (click)="pages.move(1)" [disabled]="pages.current() === pages.count()">Next</button>
+      </div>
+    </div>
+  }
+</ng-template>

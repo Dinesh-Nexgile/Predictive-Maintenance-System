@@ -1,0 +1,108 @@
+<table aria-label="Daily demand by site and resource">
+  <thead>
+    <tr>
+      <th scope="col">Day / Site</th>
+      <th scope="col">Resource</th>
+      <th scope="col">Supply</th>
+      <th scope="col">Reserved</th>
+      <th scope="col">Free before demand</th>
+      <th scope="col">Confirmed</th>
+      <th scope="col">Potential</th>
+      <th scope="col">Remaining</th>
+    </tr>
+  </thead>
+  @for (row of rows(); track $index) {
+    @let supply = row.available !== null && row.reserved !== null ? row.available + row.reserved : null;
+    @let orderInfo = row.kind === "part" && row.confirmed && (row.latest_order_date || row.limitation);
+    <tbody>
+      <tr class="summary-row">
+        <td class="day">
+          <time [attr.datetime]="row.date">{{ row.date | date:'dd MMM yyyy' }}</time>
+          <small>{{ row.site }}</small>
+        </td>
+        <th scope="rowgroup" class="resource">
+          <div>
+            @if (row.kind === 'crew') {
+              <app-glyph path="M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 20v-1a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v1M18 5a4 4 0 0 1 0 7m2 3q3 1 3 5"/>
+            } @else {
+              <app-glyph path="M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 20V12l9-5M3 7l9 5M7.5 4.5l9 5"/>
+            }
+            <div>{{ row.name }}<small>{{ row.kind === 'crew' ? 'Crew' : 'Part' }} · {{ row.unit }}</small></div>
+          </div>
+        </th>
+        <td data-label="Supply">{{ supply ?? "Unconfirmed" }}</td>
+        <td data-label="Reserved">
+          {{ row.reserved ?? "Unconfirmed" }}
+          @if (supply !== null && supply > 0 && row.reserved !== null && row.reserved > 0) {
+            <meter min="0" [max]="supply" [value]="row.reserved"
+              [attr.aria-label]="'Reserved share of ' + row.name + ' on ' + row.date"></meter>
+          }
+        </td>
+        <td data-label="Free before demand">{{ row.available ?? "Unconfirmed" }}</td>
+        <td data-label="Confirmed">
+          {{ row.confirmed }}
+          @if (row.confirmed || row.covered) { <small>{{ row.covered }} held</small> }
+          @if (row.provisional) { <small>{{ row.provisional }} provisional</small> }
+        </td>
+        <td data-label="Potential">
+          <app-basis-label basis="projected" [badge]="false">{{ row.potential }}</app-basis-label>
+          @if (row.potential) { <small aria-hidden="true">Forecast</small> }
+        </td>
+        <td data-label="Remaining" class="remaining" [class.short]="row.shortage" [class.available]="row.remaining !== null && row.remaining > 0 && !row.shortage">
+          {{ row.remaining ?? "Unconfirmed" }}
+          @if (row.shortage) { <small>Short by {{ row.shortage }}</small> }
+        </td>
+      </tr>
+      @if (row.deliveries.length || row.demand.length || orderInfo) {
+        <tr class="details">
+          <td colspan="8">
+            @if (row.deliveries.length) {
+              <div class="detail">
+                <strong>Expected deliveries</strong>
+                <div>
+                  @for (d of row.deliveries; track d.id) {
+                    <div>{{ d.quantity }} on {{ d.expected_date | date:'dd MMM yyyy' }} · {{ d.reserved }} held</div>
+                  }
+                </div>
+              </div>
+            }
+            @if (orderInfo) {
+              <div class="detail">
+                <strong>Ordering</strong>
+                @if (row.latest_order_date) {
+                  <span>Order by {{ row.latest_order_date | date:'dd MMM yyyy' }}</span>
+                } @else {
+                  <span>{{ row.limitation }}</span>
+                }
+              </div>
+            }
+            @for (work of row.demand; track $index) {
+              <div class="detail">
+                <strong>Work</strong>
+                <div>
+                  <div class="work">
+                    @if (work.job_id) {
+                      <a routerLink="/pm/schedule" [queryParams]="{ asset: work.asset_id, job: work.job_id }">{{ work.code || "Maintenance job" }}</a>
+                    }
+                    <span>{{ work.tag }} · {{ work.action }} · {{ work.quantity }} {{ row.kind === 'part' && work.quantity === 1 ? 'unit' : row.unit }}</span>
+                    @if (work.review_required) { <strong class="review">Review required</strong> }
+                  </div>
+                  @if (work.job_id) {
+                    <small>{{ work.basis }} @if (work.start_at) { · <time [attr.datetime]="work.start_at">{{ work.start_at | siteDate }}</time> }</small>
+                  } @else {
+                    <small>Potential only</small>
+                  }
+                </div>
+                @if (manage() && work.job_id) {
+                  <button type="button" [disabled]="busy()" (click)="reserve.emit(work)">Reserve for {{ work.code || "job" }}</button>
+                }
+              </div>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  } @empty {
+    <tbody><tr><td colspan="8">No demand or supply for this selection.</td></tr></tbody>
+  }
+</table>

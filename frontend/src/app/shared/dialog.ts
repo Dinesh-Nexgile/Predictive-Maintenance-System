@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 export interface Decision {
   action: string;
   summary: string;
+  timedSummary?: boolean;
   reason?: boolean;
 }
 @Component({
@@ -15,7 +16,7 @@ export interface Decision {
   template: ` <form (submit)="$event.preventDefault(); confirm()">
     <h2 mat-dialog-title>{{ data.action }}</h2>
     <mat-dialog-content
-      ><p class="summary">{{ data.summary }}</p>
+      ><p class="summary" [class.time-text]="data.timedSummary">{{ data.summary }}</p>
       @if (data.reason) {
         <label>Reason<textarea rows="3" [formControl]="reason" required maxlength="1000"></textarea></label>
         <app-field-error [control]="reason" message="Enter a reason." />

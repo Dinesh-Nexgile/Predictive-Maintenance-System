@@ -1,16 +1,22 @@
-import { Component, computed, DestroyRef, inject, input, OnInit, output, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, OnInit, output, resource, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { SessionStore, Types } from '../core/session';
 import { BasisLabelComponent, LoadStateComponent, SiteDatePipe } from '../shared/display';
 import { ComponentView, ScopedQuery } from './assets';
 import { AnomalyTimelineComponent } from './anomaly-timeline';
+import { FeedService } from './feed';
 import { Anomaly, EvidencePeriod, PmForecastService } from './forecast-service';
 import { ForecastHistoryComponent } from './forecast-panel';
 import { canPlan, UsagePlanData, UsagePlanDialogComponent } from './usage-plan';
 import { ModelExplanationComponent } from './model-explanation';
 import { PmModelService } from './model-service';
 import { PmUpdateService } from './updates';
+import { PmScheduleService } from './schedule-service';
+import { ApiClient } from '../core/api';
+import { collect } from './work';
+import type { WindowSources } from './maintenance-window';
 
 // A page of older decisions is immutable. Keep it across online refreshes only
 // when it overlaps a freshly authorized page for exactly the same component.
@@ -31,6 +37,7 @@ function merge<T extends { id: string }, P extends { items: T[]; total: number; 
   imports: [
     AnomalyTimelineComponent,
     LoadStateComponent,
+    NgTemplateOutlet,
     ForecastHistoryComponent,
     BasisLabelComponent,
     ModelExplanationComponent,
@@ -38,6 +45,12 @@ function merge<T extends { id: string }, P extends { items: T[]; total: number; 
   ],
   styles: [
     `
+      .asset-section {
+        scroll-margin-top: 5rem;
+      }
+      .asset-section h2 {
+        margin: 0;
+      }
       .usage {
         max-height: 16rem;
         overflow: auto;
@@ -56,8 +69,27 @@ function merge<T extends { id: string }, P extends { items: T[]; total: number; 
     `,
   ],
   template: `
-    <section class="panel" aria-label="Detection timeline">
-      <h2>Detection timeline</h2>
+    @if (assetLayout()) {
+      <div id="asset-maintenance" role="tabpanel" aria-labelledby="asset-tab-maintenance" tabindex="0"
+        [hidden]="assetView() !== 'maintenance'">
+        <ng-container [ngTemplateOutlet]="remainingLife" />
+      </div>
+      <div id="asset-evidence" role="tabpanel" aria-labelledby="asset-tab-evidence" tabindex="0"
+        [hidden]="assetView() !== 'evidence'">
+        <ng-container [ngTemplateOutlet]="detection" />
+        <ng-container [ngTemplateOutlet]="decisionsPanel" />
+        <ng-content select="[technicalTools]" />
+      </div>
+    } @else {
+      <ng-container [ngTemplateOutlet]="detection" />
+      <ng-container [ngTemplateOutlet]="remainingLife" />
+      <ng-container [ngTemplateOutlet]="decisionsPanel" />
+    }
+
+    <ng-template #detection>
+    <section class="panel" [class.asset-section]="assetLayout()" [attr.id]="assetLayout() ? 'asset-anomalies' : null"
+      [attr.tabindex]="assetLayout() ? -1 : null" aria-label="Detection timeline">
+      <h2>{{ assetLayout() ? 'Detected anomalies' : 'Detection timeline' }}</h2>
       <app-load-state [state]="timeline" />
       @if (timeline.data(); as issues) {
         @for (issue of issues; track issue.id) {
@@ -74,15 +106,25 @@ function merge<T extends { id: string }, P extends { items: T[]; total: number; 
         <p>Detection history is unavailable.</p>
       }
     </section>
-    <section class="panel" aria-label="Remaining life">
+    </ng-template>
+    <ng-template #remainingLife>
+    <section class="panel" [class.asset-section]="assetLayout()" [attr.id]="assetLayout() ? 'asset-life-estimate' : null"
+      [attr.tabindex]="assetLayout() ? -1 : null" aria-label="Remaining life">
       <div class="line">
         <h2>Remaining life</h2>
         <app-basis-label basis="projected" />
       </div>
+      @if (assetLayout()) {
+        <p>Estimated operating time before the selected component reaches a maintenance limit.</p>
+      }
       <app-load-state [state]="versions" />
       @if (versions.data(); as page) {
+        @if (page.items.length && waitingForMode(page.items[0].demo_mode_version)) {
+          <p role="status">Updating the forecast for the selected demo mode.</p>
+        } @else {
         <app-forecast-history
           [items]="page.items"
+          [sources]="windows.hasValue() ? windows.value() : undefined" [clock]="clock()"
           [total]="page.total"
           [hasMore]="!!page.next_cursor"
           [loading]="versions.loading()"
@@ -90,6 +132,12 @@ function merge<T extends { id: string }, P extends { items: T[]; total: number; 
           (inspect)="inspect.emit($event)"
           (more)="olderVersions()"
         />
+        @if(windows.isLoading()) { <p role="status">Checking service windows…</p> }
+        @if(windows.error()) {
+          <p role="alert">Service windows could not be loaded.</p>
+          <button type="button" (click)="windows.reload()">Retry</button>
+        }
+        }
         <hr />
         <div class="line">
           <h3>Planned usage</h3>
@@ -118,8 +166,14 @@ function merge<T extends { id: string }, P extends { items: T[]; total: number; 
         </details>
       }
     </section>
-    <section class="panel" aria-label="Decision evidence">
+    </ng-template>
+    <ng-template #decisionsPanel>
+    <section class="panel" [class.asset-section]="assetLayout()" [attr.id]="assetLayout() ? 'asset-decisions' : null"
+      [attr.tabindex]="assetLayout() ? -1 : null" aria-label="Decision evidence">
       <h2>Decision evidence</h2>
+      @if (assetLayout()) {
+        <p>Review what the system assessed and which sensor readings informed the result.</p>
+      }
       <app-load-state [state]="decisions" />
       @if (decisions.data(); as page) {
         @if (page.items.length > 1) {
@@ -140,32 +194,66 @@ function merge<T extends { id: string }, P extends { items: T[]; total: number; 
             }
           </div>
         }
+        @if (!selected() && waitingForMode(decision()?.demo_mode_version)) {
+          <p role="status">Updating detection for the selected demo mode.</p>
+        } @else {
         <app-model-explanation
           [record]="decision()"
+          [history]="history()"
           [channels]="part().signals"
           (inspect)="inspect.emit($event)"
         />
+        }
       }
     </section>
+    </ng-template>
   `,
 })
 export class EquipmentEvidenceComponent implements OnInit {
   readonly part = input.required<ComponentView>();
+  readonly history = input<Types['HistoryView'] | null>(null);
   readonly assetId = input.required<string>();
   readonly groupId = input.required<string>();
   readonly label = input.required<string>();
+  readonly assetView = input<string | null>(null);
+  readonly assetLayout = computed(() => this.assetView() !== null);
   readonly anomalyId = input<string | null>(null);
   readonly revisions = input<{ id: string; version_no: number; created_at: string }[]>([]);
   readonly inspect = output<EvidencePeriod>();
   readonly session = inject(SessionStore);
   readonly mayPlan = computed(() => canPlan(this.session, this.groupId()));
   private readonly models = inject(PmModelService);
+  private readonly feed = inject(FeedService, { optional: true });
   private readonly service = inject(PmForecastService);
   private readonly updates = inject(PmUpdateService);
   private readonly owner = inject(DestroyRef);
   private readonly dialog = inject(MatDialog);
   private active?: MatDialogRef<UsagePlanDialogComponent>;
   readonly versions = new ScopedQuery<Types['ForecastPage']>();
+  private readonly scheduling=inject(PmScheduleService);
+  private readonly api=inject(ApiClient);
+  readonly clock=computed(()=>this.feed?.view()?.clock ?? null);
+  readonly windows=resource({
+    params:()=>{
+      if(this.assetView()!=='maintenance') return undefined;
+      const page=this.versions.data();
+      if(page?.component_id!==this.part().id || !page.items.some(r=>r.status==='available')) return undefined;
+      return {asset:this.assetId(),version:page.items[0].id,
+        includeSlots:page.items[0].status==='available' && this.mayPlan()};
+    },
+    loader: async ({params,abortSignal:signal}):Promise<WindowSources>=>{
+      const opts={signal,background:true};
+      const [calendar,windows]=await Promise.all([
+        this.scheduling.calendar(opts),
+        params.includeSlots ? collect(query=>this.api.get('/api/v1/pm/planning/{resource}',
+          {id:'windows',query,...opts})) : null,
+      ]);
+      const slots=windows?.flatMap(item=>'asset_id' in item && item.asset_id===params.asset &&
+        'start_at' in item && item.start_at && 'end_at' in item && item.end_at ?
+        [{start_at:item.start_at,end_at:item.end_at}] : []) ?? null;
+      return {calendar,slots};
+    },
+  });
   readonly timeline = new ScopedQuery<Anomaly[]>();
   readonly decisions = new ScopedQuery<Types['DecisionPage']>();
   readonly selected = signal('');
@@ -176,8 +264,17 @@ export class EquipmentEvidenceComponent implements OnInit {
     const entries = this.decisions.data()?.items;
     return this.selected() ? entries?.find((v) => v.id === this.selected()) : entries?.[0];
   });
+  waitingForMode(resultVersion: number | null | undefined) {
+    const selectedVersion = this.feed?.view()?.demo_mode_version;
+    return selectedVersion != null && selectedVersion !== resultVersion;
+  }
   ngOnInit() {
     const id = this.part().id;
+    const stopSchedule=this.updates.subscribe({
+      topics: ['windows', 'booking', 'job', 'schedule', 'shared_stop'],
+      refetch: async ()=>{this.windows.reload();return true;},
+      clear:()=>this.windows.set(undefined),
+    });
     const unsubscribe = this.updates.subscribe({
       topics: [
         'asset',
@@ -201,6 +298,7 @@ export class EquipmentEvidenceComponent implements OnInit {
       clear: () => this.clear(),
     });
     this.owner.onDestroy(() => {
+      stopSchedule?.();
       unsubscribe?.();
       this.clear();
     });

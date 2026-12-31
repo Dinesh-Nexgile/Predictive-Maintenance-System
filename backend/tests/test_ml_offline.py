@@ -35,6 +35,15 @@ def test_preassigned_8800_parent_plan():
     assert data.verify_splits(parents, generated=False)["independent"] == 8800
     development = list(data.plan(sample=True))
     assert data.verify_splits(parents + development, generated=False)["independent"] == 9000
+    novelty = list(data.plan(novelty_validation=True))
+    assert Counter(item["perturbation"] for item in novelty) == {
+        "joint": 200,
+        "control": 200,
+        "noise": 100,
+    }
+    assert (
+        data.verify_splits(parents + development + novelty, generated=False)["independent"] == 9500
+    )
     assert Counter(i["split"] for i in parents) == {
         "train": 4800,
         "validation": 800,
@@ -85,6 +94,51 @@ def test_preassigned_8800_parent_plan():
                     assert max(counts) - min(counts) <= 1
     with pytest.raises(ValueError):
         list(data.plan(20260601))
+
+
+def test_extended_profile_campaign_keeps_training_size_and_expands_held_out_sets():
+    parents = list(data.plan(731912, profile_campaign=True, extended_cohort=True))
+    assert Counter(parent["split"] for parent in parents) == {
+        "train": 4800,
+        "validation": 800,
+        "calibration": 4800,
+        "test": 6400,
+        "stress": 800,
+    }
+    assert {parent["score_hours"] for parent in parents} == {features.PROFILE_SCORE_HOURS}
+    assert data.verify_splits(parents, generated=False)["independent"] == 17600
+
+
+def test_robust_histories_keep_physical_labels_separate_from_sensor_noise(monkeypatch):
+    standard = list(data.plan(731913, sample=True, profile_campaign=True))
+    robust = list(data.plan(731913, sample=True, profile_campaign=True, robust_campaign=True))
+    assert data.verify_splits(standard + robust, generated=False)["independent"] == len(
+        standard
+    ) + len(robust)
+    item = next(
+        p for p in robust if p["role"] == 1 and not p["short"] and p["perturbation"] == "none"
+    )
+    observed = data.history(item)
+    monkeypatch.setattr(data, "_sensor_nuisance", lambda raw, *_: raw)
+    clean = data.history(item)
+    for name in ("onset", "crossing", "cutoff"):
+        assert clean[name] == observed[name]
+    assert observed["crossing"] is not None
+
+
+def test_age_free_lifetime_keeps_other_features_and_their_support_checks():
+    x = np.ones((2, 42))
+    x[:, features.USAGE_INDEX] = [180, 420]
+    transformed = features.life_inputs(x, usage_agnostic=True)
+    np.testing.assert_array_equal(transformed[0], transformed[1])
+    np.testing.assert_array_equal(
+        transformed[:, : features.USAGE_INDEX], x[:, : features.USAGE_INDEX]
+    )
+    assert x[1, features.USAGE_INDEX] == 420
+    policy = {"minimum": [0] * 42, "maximum": [1] * 41 + [300], "rul_usage_agnostic": True}
+    assert features.unsupported(x[1], policy) is None
+    x[1, 1] = 2
+    assert features.unsupported(x[1], policy) == features.NAMES[1]
 
 
 @pytest.mark.parametrize(
@@ -178,13 +232,89 @@ def test_fit_masks_and_censored_parent():
     rows["target"] = [0, 0, 10, 20, 30, np.nan, 40, 60]
     result = training.masks(rows, np.array([0, 0, 1, 1, 2, 2, 3, 1]))
     assert np.flatnonzero(result["forest"]).tolist() == [0]
-    assert np.flatnonzero(result["fault"]).tolist() == [0, 3, 4, 5]
+    assert np.flatnonzero(result["fault"]).tolist() == [0, 1, 3, 4, 5]
     assert np.flatnonzero(result["life"]).tolist() == [2, 3, 4]
     item = next(p for p in data.plan() if p["short"] and p["days"] == 90)
     h = data.history(item)
     assert h["censored"] and h["crossing"] is None
     rows, n = data.checkpoints(item, h)
     assert len(rows) <= data.CAP and n > data.CAP and np.isnan(rows["target"]).all()
+
+
+def test_regressor_validation_uses_the_other_profiles_for_its_provisional_radius():
+    class FixedPrediction:
+        def predict(self, features):
+            return features[:, 0]
+
+    small_errors = np.zeros(10, dtype=data.DTYPE)
+    large_errors = np.zeros(10, dtype=data.DTYPE)
+    small_errors["target"] = np.arange(1, 11)
+    large_errors["target"] = np.arange(11, 21)
+    score = training._compare_life(
+        FixedPrediction(), {"small": small_errors, "large": large_errors}
+    )
+    assert score["coverage"] == {"small": 1.0, "large": 0.0}
+    assert score["within_target"] == 0
+    assert score["median_error"] == 10.5
+
+
+def test_profile_round_uses_bound_radii_and_separate_warning_thresholds():
+    members = [
+        {"parent": f"{profile}:{i}", "profile": profile, "actual": first + i, "predicted": 0}
+        for profile, first in (("L01", 1), ("L03", 11))
+        for i in range(10)
+    ]
+    cal = calibration.summarize(
+        members, ["L01", "L03"], "life", selection=calibration.PROFILE_SELECTION
+    )
+    assert cal["profile_q"] == {"L01": 9, "L03": 19}
+    assert calibration.interval(25, cal, "life", "L01") == (16, 25, 34)
+    assert calibration.interval(25, cal, "life", "L03") == (6, 25, 44)
+    with pytest.raises(ValueError):
+        calibration.interval(25, cal, "life", "unknown")
+    parents = [
+        {"profile": code, "count": 3, "offset": i * 3} for i, code in enumerate(("L01", "L03"))
+    ]
+    rows = np.zeros(6, dtype=data.DTYPE)
+    rows["usage"] = [72, 74, 76, 72, 74, 76]
+    rows["x"][:, 1] = 0.2
+    flags = scoring.sequences(
+        parents,
+        rows,
+        {"scores": np.tile([0.2, 0.7, 0.1], (6, 1)), "novelty": np.zeros(6)},
+        {
+            "known_cutoff": 0.55,
+            "novelty_cutoff": 0.8,
+            "minimum": [-1] * 42,
+            "maximum": [1] * 42,
+            "joint_low": [-1] * 3,
+            "joint_high": [1] * 3,
+            "profile_thresholds": {"L03": {"known_cutoff": 0.75, "novelty_cutoff": 0.9}},
+        },
+    )
+    assert flags["known"].tolist() == [0, 0, 1, 0, 0, 0]
+
+
+def test_opposing_drift_routes_to_novelty_without_changing_forest_comparison():
+    rows = np.zeros(3, dtype=data.DTYPE)
+    rows["usage"] = [72, 74, 76]
+    rows["x"][:, [1, 3, 15]] = [0.08, 0.07, -0.06]
+    policy = {
+        "known_cutoff": 0.55,
+        "novelty_cutoff": 0.8,
+        "joint_novelty_cutoff": 0.7,
+        "joint_floors": {"L01": [0.01, 0.01]},
+        "minimum": [-1] * 42,
+        "maximum": [1] * 42,
+        "joint_low": [-1] * 3,
+        "joint_high": [1] * 3,
+    }
+    signs = [{"profile": "L01", "count": 3, "offset": 0}]
+    scores = {"scores": np.tile([0.1, 0.8, 0.1], (3, 1)), "novelty": np.full(3, 0.75)}
+    flags = scoring.sequences(signs, rows, scores, policy)
+    assert flags["known"].tolist() == [0, 0, 0]
+    assert flags["novel"].tolist() == [False, False, True]
+    assert not flags["forest"].any()
 
 
 def test_validation_uses_visible_episode_starts_and_paired_lead():

@@ -165,6 +165,13 @@ def _normalize(c, rows, groups, now, interval):
             "SELECT id,match_json FROM pm_operating_condition ORDER BY priority,id"
         )
     }
+    candidates, problems = validate_rows(rows, signals, conditions, now, interval)
+    prior = _prior(c, [(r["component_signal_id"], r["observed_at"]) for _, r in candidates])
+    return _deduplicate(candidates, problems, signals, prior)
+
+
+def validate_rows(rows, signals, conditions, now, interval=None):
+    """Shared reading contract for the Playback database and isolated live fleet."""
     candidates = []
     problems = []
     for index, row in enumerate(rows, 1):
@@ -228,7 +235,10 @@ def _normalize(c, rows, groups, now, interval):
             problems.append(
                 {"row": index, "field": field, "message": "Unknown or invalid " + field + "."}
             )
-    prior = _prior(c, [(r["component_signal_id"], r["observed_at"]) for _, r in candidates])
+    return candidates, problems
+
+
+def _deduplicate(candidates, problems, signals, prior):
     accepted = []
     duplicates = 0
     affected = {}

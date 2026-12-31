@@ -212,6 +212,7 @@ def create_app(path, static_dir=None):
         ingest,
         jobs,
         ledger,
+        live,
         master,
         models,
         planning,
@@ -244,6 +245,7 @@ def create_app(path, static_dir=None):
     app.state.active = 0
     app.state.missing_accounts = MissingAccounts()
     playback.install(app)
+    live.install(app)
     app.add_middleware(LocalBoundary)
 
     @app.exception_handler(Problem)
@@ -305,6 +307,7 @@ def create_app(path, static_dir=None):
         ingest,
         runs,
         ledger,
+        live,
         reset,
         updates,
         forecasts,
@@ -336,6 +339,7 @@ def create_app(path, static_dir=None):
                 assets,
                 catalogue,
                 ingest,
+                live,
                 forecasts,
                 models,
             )

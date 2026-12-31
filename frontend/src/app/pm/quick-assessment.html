@@ -1,0 +1,60 @@
+@if (feed.view(); as current) {
+  @if (current.fixture === fixture && (feed.control() || result())) {
+    <section class="assessment" aria-labelledby="quick-assessment-title">
+      <div class="assessment-header">
+        <div>
+          <h2 id="quick-assessment-title">Quick model assessment</h2>
+          <p>Simulate a sensor change on one component and see what the trained model finds.</p>
+        </div>
+        @if (feed.control()) {
+          @if (current.state === 'running') {
+            <button type="button" [disabled]="feed.blocked()" (click)="feed.pause()">Pause simulation</button>
+          } @else if (current.demo_mode !== 'trained_models' && result()?.status !== 'paused') {
+            <button type="button" [disabled]="feed.blocked()" (click)="feed.command('demo-mode', 'trained_models')">Select trained models</button>
+          } @else {
+            <button type="button" class="primary" [disabled]="!feed.intervalReady()" (click)="feed.command('quick-assessment')">
+              {{ result()?.status === 'paused' ? 'Resume assessment' : result() ? 'Run another assessment' : 'Start quick simulation' }}
+            </button>
+          }
+        }
+      </div>
+
+      @if (result(); as assessment) {
+        <div class="assessment-status">
+          <div role="status">
+            <span class="phase" [class.working]="assessment.status === 'running'">{{ status() }}</span>
+            <strong>{{ assessment.tag }} · {{ assessment.component }}</strong>
+          </div>
+          <div class="time"><strong>{{ elapsed() | number:'1.0-1' }} s</strong><span>Elapsed time</span></div>
+        </div>
+        <dl class="assessment-evidence">
+          <div>
+            <dt>Detected change</dt>
+            @if (assessment.finding) {
+              <dd><strong>{{ assessment.signal }} {{ assessment.finding.includes('drift') ? 'started drifting' : 'change detected' }}</strong></dd>
+              <dd>{{ source(assessment.detection_method) }} · found after {{ assessment.detection_seconds | number:'1.0-1' }} s</dd>
+            } @else {
+              <dd>{{ assessment.finished_at ? 'No confirmed change in this window' : 'Checking ' + assessment.signal.toLowerCase() + ' readings' }}</dd>
+            }
+          </div>
+          <div>
+            <dt>Estimated remaining life</dt>
+            @if (assessment.life_hours != null) {
+              <dd><strong>{{ assessment.life_hours | number:'1.0-1' }} operating hours</strong></dd>
+              <dd>{{ source(assessment.estimate_method) }} · ready after {{ assessment.estimate_seconds | number:'1.0-1' }} s</dd>
+            } @else if (assessment.status === 'limit_reached') {
+              <dd>The sensor reached its operating limit during the demo.</dd>
+            } @else {
+              <dd>{{ assessment.finished_at ? 'There was too little evidence for an estimate.' : 'Waiting for enough readings to estimate remaining life.' }}</dd>
+            }
+          </div>
+        </dl>
+        @if (assessment.alert_id) {
+          <a class="assessment-link" [routerLink]="['/pm/alerts', assessment.alert_id]">View the alert and supporting readings</a>
+        }
+      } @else if (current.state === 'running') {
+        <p class="assessment-note">Pause the regular simulation to start a focused model assessment.</p>
+      }
+    </section>
+  }
+}

@@ -1,0 +1,170 @@
+<header class="page-header">
+  <h1>Planning inputs</h1>
+  <div class="page-header-actions">
+    <a class="secondary" routerLink="/pm/schedule">View schedule</a>
+    <button type="button" appPageRefresh>Refresh</button>
+  </div>
+</header>
+<app-work-status [page]="this" />
+@if (data(); as rows) {
+  <section class="panel constraints" aria-labelledby="constraints-title">
+    <header class="panel-heading">
+      <div class="heading">
+        <h2 id="constraints-title">Constraints</h2>
+        <app-basis-label basis="assumed" />
+      </div>
+      <button type="button" class="primary" (click)="edit()" [disabled]="!ready()">
+        <app-glyph path="M12 5v14M5 12h14" /> Add planning input
+      </button>
+    </header>
+    <div class="category-bar">
+      <div class="categories" role="group" aria-label="Constraint category">
+        @for (option of kinds; track option) {
+          <button type="button" [attr.aria-pressed]="kind() === option"
+            [attr.aria-label]="words(option) + ' · ' + rows[option].length" (click)="chooseKind(option)">
+            {{ words(option) }} <span>{{ rows[option].length }}</span>
+          </button>
+        }
+      </div>
+      @if (kind() !== 'minimums') {
+        <span class="zone"><app-glyph path="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2" />{{ zone }}</span>
+      }
+    </div>
+    @if (constraints.total()) {
+      <table [attr.aria-label]="words(kind())" class="entries">
+        <thead>
+          <tr>
+            @if (kind() === 'minimums') {
+              <th scope="col">Applies to</th><th scope="col">From</th><th scope="col">Through</th>
+              <th scope="col">Minimum available</th>
+            } @else {
+              <th scope="col">{{ kind() === 'commitments' ? 'Equipment or group' : 'Equipment' }}</th>
+              <th scope="col">Date</th><th scope="col">Time</th>
+              <th scope="col">{{ kind() === 'commitments' ? 'Required assets' : 'Duration' }}</th>
+              <th scope="col">{{ descriptionLabel[kind()] }}</th>
+            }
+            <th scope="col" class="row-action"><span class="sr-only">Action</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of visibleInputs(); track item.row.id) {
+            @let row = item.row;
+            <tr>
+              <th scope="row">
+                <div class="target">
+                  @if (item.asset) {
+                    <span class="asset-tag">{{ item.asset.tag }}</span>
+                  }
+                  {{ item.label }}
+                </div>
+              </th>
+              @if (kind() === 'minimums') {
+                <td data-label="From">{{ formatDate(row.from_date) }}</td>
+                <td data-label="Through">{{ formatDate(row.to_date) }}</td>
+                <td data-label="Minimum available"><strong>{{ row.min_available }}</strong></td>
+              } @else {
+                <td data-label="Date">{{ item.dates }}</td>
+                <td data-label="Time"><span class="time-text">{{ item.times }}</span></td>
+                @if (kind() === 'commitments') {
+                  <td data-label="Required assets"><strong>{{ row.required_assets }}</strong></td>
+                } @else {
+                  <td data-label="Duration">{{ item.duration }}</td>
+                }
+                <td [attr.data-label]="descriptionLabel[kind()]" class="description">{{ row.note || row.reason || row.name || '—' }}</td>
+              }
+              <td class="row-action">
+                <button type="button" (click)="edit(row)" [disabled]="!ready()">
+                  <app-glyph path="m15 5 4 4M4 20l4-1L20 7a2.83 2.83 0 0 0-4-4L4 15l-1 5Z" /> Edit
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <ng-container [ngTemplateOutlet]="pager" [ngTemplateOutletContext]="{ $implicit: constraints, label: 'Constraints' }" />
+    } @else {
+      <p class="no-rows" role="status">No entries in this category.</p>
+    }
+  </section>
+
+  <section class="panel usage" aria-labelledby="usage-title">
+    <header class="panel-heading">
+      <div class="heading">
+        <h2 id="usage-title">Planned usage</h2>
+        <app-basis-label basis="assumed" />
+      </div>
+      <div class="usage-actions">
+        <label>Equipment
+          <select [value]="assetId()" (change)="select($event)">
+            <option value="">Choose equipment</option>
+            @for (asset of rows.assets; track asset.id) {
+              <option [value]="asset.id">{{ asset.tag }} · {{ asset.name }}</option>
+            }
+          </select>
+        </label>
+        @if (versions.data()) {
+          <button type="button" (click)="usage()" [disabled]="unavailable()">New usage plan</button>
+        }
+      </div>
+    </header>
+    <app-load-state [state]="versions" />
+    @if (versions.data()) {
+      @if (usagePlans.total()) {
+        <table aria-label="Usage periods" class="periods">
+          <thead>
+            <tr>
+              <th scope="col">From</th><th scope="col">Through</th>
+              <th scope="col">Daily usage</th><th scope="col">Reliability</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (plan of usagePlans.items(); track plan.id) {
+              <tr>
+                <td data-label="From">{{ formatDate(plan.from_date) }}</td>
+                <td data-label="Through">{{ formatDate(plan.to_date) }}</td>
+                <td data-label="Daily usage">{{ plan.daily_usage }} h/day</td>
+                <td data-label="Reliability"><span class="tag" [class.warning]="!plan.is_reliable">
+                  {{ plan.is_reliable ? 'Reliable' : 'Unreliable' }}
+                </span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <ng-container [ngTemplateOutlet]="pager" [ngTemplateOutletContext]="{ $implicit: usagePlans, label: 'Planned usage' }" />
+      } @else {
+        <p class="no-rows">No usage periods recorded.</p>
+      }
+    }
+  </section>
+}
+<ng-template #pager let-list let-label="label">
+  <div class="pager" role="group" [attr.aria-label]="label + ' pagination'">
+    <span role="status">
+      <strong>{{ list.start() + 1 }}–{{ list.start() + list.items().length }}</strong> of {{ list.total() }}
+    </span>
+    @if (list.count() > 1) {
+      <div class="page-controls">
+        <button type="button" aria-label="First page" [disabled]="list.current() === 1" (click)="list.requested.set(1)">
+          <app-glyph path="M5 5v14M18 6l-6 6 6 6" />
+        </button>
+        <button type="button" aria-label="Previous page" [disabled]="list.current() === 1" (click)="list.requested.set(list.current() - 1)">
+          <app-glyph path="m15 6-6 6 6 6" />
+        </button>
+        <label>Page
+          <select #pageNumber [attr.aria-label]="label + ' page'" (change)="list.requested.set(+pageNumber.value)">
+            @for (number of list.numbers(); track number) {
+              <option [value]="number" [selected]="number === list.current()">{{ number }}</option>
+            }
+          </select>
+          of {{ list.count() }}
+        </label>
+        <button type="button" aria-label="Next page" [disabled]="list.current() === list.count()" (click)="list.requested.set(list.current() + 1)">
+          <app-glyph path="m9 6 6 6-6 6" />
+        </button>
+        <button type="button" aria-label="Last page" [disabled]="list.current() === list.count()" (click)="list.requested.set(list.count())">
+          <app-glyph path="M19 5v14M6 6l6 6-6 6" />
+        </button>
+      </div>
+    }
+  </div>
+</ng-template>

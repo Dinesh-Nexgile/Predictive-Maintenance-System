@@ -1,3 +1,5 @@
+import { PageRefreshDirective } from '../shared/page-refresh';
+import { RecordLabelPipe } from '../shared/record-label';
 import { Component, computed, inject, input, viewChild } from '@angular/core';
 import { ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
@@ -15,6 +17,7 @@ import {
 } from '../shared/display';
 import { words } from './assets';
 import { CompletionFormComponent } from './completion';
+import { FeedService } from './feed';
 import {
   Completion,
   confirmPermission,
@@ -94,7 +97,7 @@ export class OutcomeBadgeComponent {
           <h3>{{ series.code }} · {{ series.unit }}</h3>
           @for (item of series.points; track $index) {
             {{ item.label }} · {{ item.value | quantity: series.unit }}
-            <small>{{ item.observed_at | siteDate }}</small>
+            <small><time [attr.datetime]="item.observed_at">{{ item.observed_at | siteDate }}</time></small>
             <span
               aria-hidden="true"
               class="bar"
@@ -136,13 +139,16 @@ export class BeforeAfterChartComponent {
 
 @Component({
   selector: 'app-my-jobs',
-  imports: [RouterLink, ReactiveFormsModule, DataTableComponent, WorkStatusComponent, OutcomeBadgeComponent],
+  imports: [PageRefreshDirective, RouterLink, ReactiveFormsModule, DataTableComponent, WorkStatusComponent, OutcomeBadgeComponent],
   providers: live,
   template: `
-    <div class="line">
+    <header class="page-header">
       <h1>My jobs</h1>
-      <button (click)="refresh()" [disabled]="state.loading()">Refresh</button>
-    </div>
+      <div class="page-header-actions">
+        <a class="secondary" routerLink="/pm/live" [queryParams]="{view:'jobs'}">Live jobs</a>
+        <button type="button" appPageRefresh>Refresh</button>
+      </div>
+    </header>
     <form class="panel" [formGroup]="filters" (ngSubmit)="apply()">
       <h2>Work assignments</h2>
       <div class="pm-fields">
@@ -279,7 +285,9 @@ export class MyJobsPageComponent extends Queue<Job> {
 class JobCommandComponent extends WorkEditor {
   readonly data = inject<JobTarget>(MAT_DIALOG_DATA);
   readonly job = this.data.job();
-  readonly action = this.job.status === 'planned' ? 'Start job' : 'Override outcome';
+  readonly action = this.job.status === 'planned'
+    ? this.data.playback ? 'Accept repair' : 'Start job'
+    : 'Override outcome';
   private readonly service = inject(PmJobService);
   private readonly health = inject(HealthStore);
   readonly form = this.fb.group({
@@ -319,10 +327,12 @@ class JobCommandComponent extends WorkEditor {
   selector: 'app-job-detail',
   providers: live,
   imports: [
+    PageRefreshDirective,
     RouterLink,
     WorkStatusComponent,
     OutcomeBadgeComponent,
     SiteDatePipe,
+    RecordLabelPipe,
     DurationPipe,
     MoneyPipe,
     BasisLabelComponent,
@@ -331,11 +341,21 @@ class JobCommandComponent extends WorkEditor {
     RecommendationPanelComponent,
   ],
   template: `
-    <p><a routerLink="/pm/jobs" queryParamsHandling="preserve">‹ Back to jobs</a></p>
-    <div class="line">
-      <h1>{{ data()?.code || 'Job details' }}</h1>
-      <button (click)="refresh()" [disabled]="state.loading()">Refresh</button>
-    </div>
+    <header class="page-header">
+      @let fromSchedule = route.snapshot.queryParamMap.get('from') === 'schedule';
+      <div class="page-header-heading">
+        @if (!fromSchedule) {
+          <a routerLink="/pm/jobs" queryParamsHandling="preserve">‹ Back to jobs</a>
+        }
+        <h1>{{ data()?.code || 'Job details' }}</h1>
+      </div>
+      <div class="page-header-actions">
+        @if (fromSchedule) {
+          <a class="secondary" routerLink="/pm/schedule"><span aria-hidden="true">←</span> Back to schedule</a>
+        }
+        <button type="button" appPageRefresh>Refresh</button>
+      </div>
+    </header>
     <app-work-status [page]="this" />
     @if (data(); as job) {
       <section class="panel">
@@ -346,17 +366,26 @@ class JobCommandComponent extends WorkEditor {
         <p>
           <a [routerLink]="['/pm/alerts', job.alert_id]">View alert</a> · {{ words(job.alert.state) }} ·
           {{ words(job.alert.issue_group || 'unclassified') }} ·
-          {{ job.alert.first_identified_at | siteDate }}
+          <time [attr.datetime]="job.alert.first_identified_at">{{ job.alert.first_identified_at | siteDate }}</time>
         </p>
         <p>{{ job.action_name }} · <app-basis-label basis="estimated" /> {{ job.duration_min | minutes }}</p>
         <p>Owner · {{ job.owner_name }} · Technician · {{ job.technician_name || 'Unassigned' }}</p>
+        @if (playback(); as work) {
+          @if (work.phase === 'booking_wait' || work.phase === 'advancing') {
+            <p role="status">Waiting for the planner to reach the booked repair window.</p>
+          } @else if (work.phase === 'servicing') {
+            <p role="status">Repair in progress. Playback will pause at the simulated end of the repair so you can record the work.</p>
+          } @else if (work.phase === 'review') {
+            <p role="status">Repair submitted. The planner can review it and continue verification in Playback.</p>
+          }
+        }
         @if (job.started_at) {
-          <p>Started · {{ job.started_at | siteDate }}</p>
+          <p>Started · <time [attr.datetime]="job.started_at">{{ job.started_at | siteDate }}</time></p>
         }
         <details>
           <summary>Approval and original evidence</summary>
           <p>
-            Approved {{ decision()?.decided_at | siteDate }} · {{ decision()?.reason || job.action_name }}
+            Approved <time [attr.datetime]="decision()?.decided_at">{{ decision()?.decided_at | siteDate }}</time> · {{ decision()?.reason || job.action_name }}
           </p>
           @if (decision()?.snapshot?.recommendation; as revision) {
             <app-recommendation-panel [revision]="revision" [alert]="job.alert" heading="Approved version" />
@@ -367,11 +396,11 @@ class JobCommandComponent extends WorkEditor {
             <button (click)="open('assign')">Assign technician</button>
           }
           @if (allowed('start')) {
-            <button class="primary" (click)="open('start')">Start job</button>
+            <button class="primary" (click)="open('start')">{{ playback() ? 'Accept repair' : 'Start job' }}</button>
           }
           @if (allowed('complete')) {
             <button class="primary" (click)="open('complete')">
-              {{ job.status === 'completed' ? 'Correct finding' : 'Complete job' }}
+              {{ job.status === 'completed' ? 'Correct finding' : playback() ? 'Submit completed repair' : 'Complete job' }}
             </button>
           }
           <a routerLink="/pm/schedule" [queryParams]="{ asset: job.asset_id, job: job.id }">View schedule</a>
@@ -392,7 +421,7 @@ class JobCommandComponent extends WorkEditor {
             <p>{{ row.basis.reason }} {{ row.override_reason }}</p>
             <p>
               Healthy samples · {{ row.basis.healthy_samples ?? 'Unknown' }} · Assessed
-              {{ row.assessed_at | siteDate }}
+              <time [attr.datetime]="row.assessed_at">{{ row.assessed_at | siteDate }}</time>
             </p>
             @if (row.basis.check_result) {
               <p>Check · {{ words(row.basis.check_result) }}</p>
@@ -402,7 +431,7 @@ class JobCommandComponent extends WorkEditor {
               <summary>Outcome history · {{ outcomes().length }}</summary>
               @for (item of outcomes(); track item.id) {
                 <p>
-                  {{ item.assessed_at | siteDate }} · {{ words(item.status) }} · {{ item.basis.reason }}
+                  <time [attr.datetime]="item.assessed_at">{{ item.assessed_at | siteDate }}</time> · {{ words(item.status) }} · {{ item.basis.reason }}
                   {{ item.override_reason }}
                 </p>
               }
@@ -422,31 +451,31 @@ class JobCommandComponent extends WorkEditor {
               <p>{{ item.finding_detail }} {{ item.work_performed }}</p>
               <p>
                 <app-basis-label basis="recorded">
-                  Effective downtime {{ item.downtime_start_at | siteDate }} to
-                  {{ item.downtime_end_at | siteDate }}</app-basis-label
+                  Effective downtime <time [attr.datetime]="item.downtime_start_at">{{ item.downtime_start_at | siteDate }}</time> to
+                  <time [attr.datetime]="item.downtime_end_at">{{ item.downtime_end_at | siteDate }}</time></app-basis-label
                 >
               </p>
-              <p>Recorded {{ item.recorded_at | siteDate }} · {{ item.correction_reason || 'Original' }}</p>
+              <p>Recorded <time [attr.datetime]="item.recorded_at">{{ item.recorded_at | siteDate }}</time> · {{ item.correction_reason || 'Original' }}</p>
               @if (item.check_evidence; as proof) {
-                <p>Check · {{ proof.profile }} · {{ proof.observed_at | siteDate }}</p>
+                <p>Check · {{ proof.profile }} · <time [attr.datetime]="proof.observed_at">{{ proof.observed_at | siteDate }}</time></p>
                 @switch (proof.profile) {
                   @case ('M03') {
                     <p>
-                      Reference {{ proof.reference }} · Deviation {{ proof.pre_deviation }} to
+                      Reference {{ proof.reference | recordLabel }} · Deviation {{ proof.pre_deviation }} to
                       {{ proof.post_deviation }} {{ proof.unit }} · {{ proof.inspector }}
                     </p>
                   }
                   @case ('M04') {
                     <p>
-                      Sample {{ proof.sample_id }} · Q {{ proof.measured_Q }} {{ proof.unit }} ·
+                      Sample {{ proof.sample_id | recordLabel }} · Q {{ proof.measured_Q }} {{ proof.unit }} ·
                       {{ proof.disposition }}
                     </p>
                   }
                   @case ('general') {
-                    <p>Reference {{ proof.reference }} · {{ proof.result }}</p>
+                    <p>Reference {{ proof.reference | recordLabel }} · {{ proof.result }}</p>
                   }
                   @default {
-                    <p>Self-test {{ proof.self_test_reference }}</p>
+                    <p>Self-test {{ proof.self_test_reference | recordLabel }}</p>
                   }
                 }
               } @else {
@@ -476,6 +505,7 @@ class JobCommandComponent extends WorkEditor {
 })
 export class JobDetailPageComponent extends WorkPage<JobDetail> {
   private readonly service = inject(PmJobService);
+  private readonly feed = inject(FeedService);
   private id = '';
   private readonly subsystem = viewChild(SubsystemComponent);
   readonly words = words;
@@ -485,6 +515,10 @@ export class JobDetailPageComponent extends WorkPage<JobDetail> {
   readonly outcomes = computed(() => (this.data()?.outcomes ?? []) as unknown as Outcome[]);
   readonly completions = computed(() => (this.data()?.completions ?? []) as unknown as Completion[]);
   readonly lines = computed(() => (this.data()?.costs ?? []) as unknown as Types['Cost'][]);
+  readonly playback = computed(() => {
+    const repair = this.feed.view()?.quick_assessment?.repair;
+    return repair?.job_id === this.data()?.id ? repair : undefined;
+  });
   constructor() {
     super();
     this.watch(
@@ -510,14 +544,15 @@ export class JobDetailPageComponent extends WorkPage<JobDetail> {
     )
       return false;
     return command === 'start'
-      ? row.status === 'planned' && row.alert.state !== 'closed'
-      : row.status !== 'planned';
+      ? row.status === 'planned' && row.alert.state !== 'closed' && (!this.playback() || this.playback()?.phase === 'acceptance')
+      : row.status !== 'planned' && this.playback()?.phase !== 'servicing';
   }
   open(command: Command) {
     const row = this.data();
     if (!row || !this.allowed(command)) return;
     const data: JobTarget = {
       job: () => this.data() ?? row,
+      playback: !!this.playback(),
       subsystem: () => this.subsystem()?.state.data() ?? null,
       permission: command === 'assign' || command === 'override' ? confirmPermission : executePermission,
       draftId: command + row.id + row.status,
@@ -537,7 +572,7 @@ export class JobDetailPageComponent extends WorkPage<JobDetail> {
       .afterClosed()
       .subscribe((saved) => {
         if (saved && !this.owner.destroyed) {
-          this.notice.set('Job updated.');
+          this.notice.set(command === 'complete' && row.status === 'in_progress' ? 'Job completed.' : 'Job updated.');
           void this.refresh();
         }
       });

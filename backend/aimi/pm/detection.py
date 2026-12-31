@@ -43,7 +43,7 @@ def _window(channel):
     }
 
 
-def detect(channels):
+def detect(channels, *, observed_only=False):
     """Return confirmed groups and groups with five healthy samples on every channel."""
     by_group = defaultdict(list)
     clear = set()
@@ -53,7 +53,9 @@ def detect(channels):
     for group, windows in sorted(by_group.items()):
         if all(w and w["clear"] for w in windows):
             clear.add(group)
-        eligible = [w for w in windows if w and (w["breach"] or w["count"] >= 3)]
+        eligible = [
+            w for w in windows if w and (w["breach"] or (not observed_only and w["count"] >= 3))
+        ]
         affected = [
             w
             for w in eligible

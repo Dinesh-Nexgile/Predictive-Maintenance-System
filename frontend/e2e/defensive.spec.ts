@@ -2,6 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { signOut } from './fixture';
 
 const file = resolve(process.env['AIMI_TEST_HOME'] || '../.wave1/e2e', 'demo-accounts.txt');
 const accounts = Object.fromEntries(
@@ -14,7 +15,7 @@ async function signIn(page: Page, username = 'platform_admin') {
   await page.getByLabel('Username', { exact: true }).fill(username);
   await page.getByLabel('Password', { exact: true }).fill(accounts[username]);
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'My account' })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/users$/);
 }
 
 test('keyboard skip link targets the current editor without navigating away', async ({ page }) => {
@@ -36,7 +37,7 @@ test('signing out in a second tab clears the original editor and draft', async (
   await reason.fill('private draft');
   const peer = await page.context().newPage();
   await peer.goto('/account');
-  await peer.getByRole('button', { name: 'Sign out' }).click();
+  await signOut(peer);
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await peer.close();
   await signIn(page);
@@ -51,7 +52,7 @@ test('unavailable logout clears the editor and protected data, including on Back
   const reason = page.getByLabel('Reason for change');
   await reason.fill('local test draft');
   await page.route('**/api/v1/auth/logout', (r) => r.abort('failed'));
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await signOut(page);
   await expect(page.getByText(/could not confirm/i)).toBeVisible({ timeout: 5000 });
   await expect(reason).toHaveCount(0);
   await page.goBack();
@@ -67,7 +68,20 @@ test('narrow keyboard editor, invalid account inputs, conflict review, and cance
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/login');
   await signIn(page);
-  await page.getByRole('link', { name: 'Users & roles' }).press('Enter');
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await menu.press('Enter');
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  const users = page.getByRole('link', { name: 'Users & roles' });
+  await expect(users).toHaveAttribute('aria-current', 'page');
+  await users.focus();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await menu.press('Enter');
+  await users.press('Enter');
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('main')).toBeFocused();
   await expect(page.getByRole('button', { name: 'New user' })).toBeEnabled();
   await page.getByRole('button', { name: 'New user' }).press('Enter');
   await page.getByLabel('Username', { exact: true }).fill('bad name');
@@ -113,4 +127,39 @@ test('narrow keyboard editor, invalid account inputs, conflict review, and cance
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
     .toBeLessThanOrEqual(1);
+});
+
+test('the profile opens and dismisses with the keyboard in the narrow header', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/login');
+  await signIn(page);
+  await expect(page.getByRole('main').getByText('Administration', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Users & roles', exact: true })).toBeVisible();
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  const profile = page.locator('button[aria-controls="profile-actions"]');
+  await expect(profile).toBeVisible();
+  await expect(profile).toHaveAccessibleName(/Account menu for.*platform_admin/i);
+  await expect(profile).toHaveAttribute('aria-expanded', 'false');
+  await profile.press('Enter');
+  await expect(profile).toHaveAttribute('aria-expanded', 'true');
+  const account = page.getByRole('link', { name: 'My account', exact: true });
+  await page.keyboard.press('Tab');
+  await expect(account).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(profile).toBeFocused();
+  await expect(profile).toHaveAttribute('aria-expanded', 'false');
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await profile.press('Enter');
+  await expect(account).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(account).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+    .toBeLessThanOrEqual(1);
+  await expect(page.getByRole('heading', { name: 'My account', exact: true })).toBeVisible();
 });

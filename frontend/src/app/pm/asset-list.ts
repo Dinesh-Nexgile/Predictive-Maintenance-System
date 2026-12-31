@@ -1,158 +1,57 @@
-import { afterNextRender, Component, inject, Injector } from '@angular/core';
+import { PageRefreshDirective } from '../shared/page-refresh';
+import { afterNextRender, Component, computed, effect, inject, Injector, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { MatSelectModule } from '@angular/material/select';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { GlyphComponent } from '../core/login-machine';
 import { Types } from '../core/session';
 import {
-  DataTableComponent,
   EmptyStateComponent,
   FieldErrorComponent,
   LoadStateComponent,
-  SiteDatePipe,
 } from '../shared/display';
 import {
   assetTopics,
-  available,
   compact,
-  ConditionBadgeComponent,
-  driver,
   PmAssetService,
   ScopedQuery,
 } from './assets';
-import { FeedControlComponent, FeedService } from './feed';
+import { FeedService, SimulationStatusComponent } from './feed';
+import { CatalogueReadingsComponent } from './catalogue-readings';
+import { equipmentIcons, EquipmentTableComponent } from './equipment-table';
+import { ALL_EQUIPMENT_FIXTURE, equipmentDomain, equipmentDomains, fixtureDomain } from './equipment-domains';
 import { ReportActionComponent } from './reports';
 import { PmUpdateService } from './updates';
+import { Metric } from '../shared/metrics';
 
 @Component({
   selector: 'app-asset-list',
   imports: [
+    PageRefreshDirective,
     ReactiveFormsModule,
+    MatSelectModule,
     RouterLink,
     LoadStateComponent,
-    DataTableComponent,
-    ConditionBadgeComponent,
-    SiteDatePipe,
+    GlyphComponent,
+    EquipmentTableComponent,
+    CatalogueReadingsComponent,
     FieldErrorComponent,
     EmptyStateComponent,
-    FeedControlComponent,
+    SimulationStatusComponent,
     ReportActionComponent,
   ],
   providers: [PmUpdateService, FeedService],
-  template: `
-    <p class="eyebrow">Fleet monitoring</p>
-    <div class="line">
-      <h1>Equipment</h1>
-      <button (click)="refresh()" [disabled]="result.loading()">Refresh</button>
-    </div>
-    <app-feed-control />
-    <app-report-action hostPage="assets" [groupId]="assets.filters.controls.group.value" />
-    <form class="panel" [formGroup]="assets.filters" (ngSubmit)="search()">
-      <h2>Find equipment</h2>
-      <div class="pm-fields">
-        <label>Asset tag<input type="search" formControlName="tag" /></label>
-        @for (f of selections; track f.key) {
-          <label
-            >{{ f.label }}
-            <select [formControlName]="f.key">
-              <option value="">All</option>
-              @for (option of result.data()?.[f.options]; track option.id) {
-                <option [value]="option.id">{{ option.name }} · {{ option.code }}</option>
-              }
-            </select>
-          </label>
-        }
-      </div>
-      <details [open]="expanded" (toggle)="expanded = advanced.open" #advanced>
-        <summary>Component and profile filters</summary>
-        <div class="pm-fields">
-          @for (f of extra; track f.key) {
-            <div>
-              <label>{{ f.label }}<input [formControlName]="f.key" /></label>
-              <app-field-error
-                [control]="assets.filters.controls[f.key]"
-                message="Use a positive whole number up to 2147483647."
-              />
-            </div>
-          }
-        </div>
-      </details>
-      <div class="actions">
-        <button type="submit" class="primary">Search</button>
-        <button type="button" (click)="reset()">Clear filters</button>
-        <ng-content select="[exportActions]" />
-      </div>
-    </form>
-    <app-load-state [state]="result" />
-    @if (result.data(); as page) {
-      @if (page.items.length) {
-        <section class="panel">
-          <div class="line">
-            <h2>Matching equipment</h2>
-            <span class="tag">{{ page.total }} total</span>
-          </div>
-          <app-data-table label="Equipment results">
-            <table class="pm-table">
-              <thead>
-                <tr>
-                  <th>Asset</th>
-                  <th>Site / group</th>
-                  <th>Condition</th>
-                  <th>Driving component</th>
-                  <th>Assessed</th>
-                  <th>Availability</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of page.items; track row.id) {
-                  <tr [class.pm-changed]="updates.changed().has(row.id)">
-                    <td>
-                      <a [routerLink]="['/pm/assets', row.id]" (click)="remember()"
-                        ><strong>{{ row.tag }}</strong></a
-                      ><small>{{ row.name }} · {{ row.equipment_type.name }}</small>
-                    </td>
-                    <td>
-                      {{ row.site.name }}<small>{{ row.group.name }}</small>
-                    </td>
-                    <td>
-                      <app-condition-badge [item]="row" />
-                      @if (row.reassessment_status) {
-                        <small class="warning">{{ row.reassessment_status }}</small>
-                      }
-                    </td>
-                    <td>{{ driver(row) }}</td>
-                    <td>{{ row.assessed_at | siteDate }}</td>
-                    <td>
-                      {{ available(row.availability)
-                      }}<small>{{ row.availability_observed_at | siteDate }}</small>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </app-data-table>
-          <div class="actions">
-            <button [disabled]="!assets.previous.length || result.loading()" (click)="back()">
-              Previous
-            </button>
-            <span>Page {{ assets.previous.length + 1 }}</span>
-            <button [disabled]="!page.next_cursor || result.loading()" (click)="next(page.next_cursor)">
-              Next
-            </button>
-          </div>
-        </section>
-      } @else {
-        <app-empty-state title="No matching equipment"
-          >Check your filters or clear them to see all accessible equipment.</app-empty-state
-        >
-      }
-    }
-  `,
+  templateUrl: './asset-list.html',
+  styleUrl: './asset-list.css',
 })
 export class AssetListPageComponent {
   readonly selections = [
-    { label: 'Group', key: 'group', options: 'groups' },
-    { label: 'Site', key: 'site', options: 'sites' },
-    { label: 'Equipment type', key: 'equipment_type', options: 'equipment_types' },
+    { label: 'Group', all: 'All groups', key: 'group', options: 'groups' },
+    { label: 'Site', all: 'All sites', key: 'site', options: 'sites' },
+    { label: 'Equipment type', all: 'All types', key: 'equipment_type', options: 'equipment_types' },
   ] as const;
+  readonly icons = equipmentIcons;
   readonly extra = [
     { label: 'Domain', key: 'domain' },
     { label: 'Parent', key: 'parent' },
@@ -162,25 +61,122 @@ export class AssetListPageComponent {
     { label: 'Method', key: 'method' },
   ] as const;
   readonly assets = inject(PmAssetService);
+  readonly feed = inject(FeedService);
+  readonly domain = signal<ReturnType<typeof equipmentDomain>>(undefined);
+  readonly activeDomain = computed(() => {
+    const feed = this.feed.view();
+    return fixtureDomain(feed?.loaded_dataset ?? feed?.quick_assessment?.domain ?? feed?.fixture);
+  });
+  readonly domains = computed(() => this.feed.view() || this.feed.problem()
+    ? equipmentDomains.filter(domain => domain.code !== this.activeDomain()) : []);
+  // A bookmark or a link from Categories can still point to the active domain.
+  readonly category = computed(() => this.domain()?.code === this.activeDomain() ? undefined : this.domain());
   readonly result = new ScopedQuery<Types['AssetPage']>();
+  readonly pageCount = computed(() => Math.max(
+    this.assets.previous.length + 1,
+    Math.ceil((this.result.data()?.total ?? 0) / this.assets.pageSize),
+  ));
+  readonly catalogue = new ScopedQuery<Types['EquipmentCatalogue']>();
+  readonly liveCategory = computed(() =>
+    this.feed.view()?.fixture === ALL_EQUIPMENT_FIXTURE ? this.category()?.code : undefined,
+  );
+  readonly currentDomain = computed(() =>
+    !this.domain() && this.feed.view()?.fixture === ALL_EQUIPMENT_FIXTURE ? this.activeDomain() : undefined,
+  );
+  private requestedCurrent?: string;
+  readonly showCatalogue = computed(() =>
+    !!this.category() && !this.liveCategory(),
+  );
+  readonly otherDatasets = computed(() =>
+    this.catalogue.data()?.fixtures.filter((dataset) => dataset.fixture !== this.feed.view()?.fixture) ?? [],
+  );
+  readonly catalogueOnly = computed(() => {
+    return this.showCatalogue() && !!this.feed.view() && this.result.data()?.total === 0;
+  });
+  readonly conditions = computed<Metric[]>(() => {
+    const counts = { healthy: 0, watch: 0, critical: 0, unassessed: 0 };
+    for (const { condition } of this.result.data()?.items ?? []) {
+      switch (condition) {
+        case 'healthy':
+        case 'watch':
+        case 'critical':
+          counts[condition]++;
+          break;
+        default:
+          counts.unassessed++;
+      }
+    }
+    return [
+      { label: 'Healthy', value: counts.healthy, tone: 'good' },
+      { label: 'Watch', value: counts.watch, tone: 'watch' },
+      { label: 'Critical', value: counts.critical, tone: 'critical' },
+      { label: 'Unassessed', value: counts.unassessed, tone: 'neutral' },
+    ];
+  });
   readonly updates = inject(PmUpdateService);
   private readonly injector = inject(Injector);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   expanded = this.extra.some((f) => !!this.assets.filters.controls[f.key].value);
-  readonly driver = driver;
-  readonly available = available;
+  get extraFilterCount() {
+    return this.extra.filter(({ key }) => this.assets.filters.controls[key].value.trim()
+      && (key !== 'domain' || this.assets.filters.controls.domain.value !== this.domain()?.code)).length;
+  }
   constructor() {
+    // A different tab can load another domain without changing the current URL.
+    effect(() => {
+      const current = this.currentDomain();
+      if (this.requestedCurrent === current) return;
+      untracked(() => {
+        this.assets.previous = [];
+        delete this.assets.query['cursor'];
+        this.result.clear();
+        void this.refresh(true);
+      });
+    });
+    effect(() => {
+      const sampleDomain = this.showCatalogue() ? this.category()?.code : undefined;
+      untracked(() => {
+        this.catalogue.clear();
+        if (sampleDomain) void this.loadCatalogue(sampleDomain);
+      });
+    });
     this.updates.subscribe({
       topics: assetTopics,
       refetch: () => this.refresh(true),
-      clear: () => this.result.clear(),
+      clear: () => {
+        this.result.clear();
+        this.catalogue.clear();
+      },
     });
-    void this.refresh();
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const domain = equipmentDomain(params.get('domain'));
+      this.domain.set(domain);
+      if (domain && this.assets.query['domain'] !== domain.code) {
+        this.assets.reset();
+        this.assets.filters.controls.domain.setValue(domain.code);
+        this.assets.query = { domain: domain.code };
+        this.expanded = false;
+        this.result.clear();
+      } else if (!domain && this.assets.linkedDomain && this.assets.query['domain'] === this.assets.linkedDomain) {
+        this.assets.reset();
+        this.expanded = false;
+        this.result.clear();
+      }
+      this.assets.linkedDomain = domain?.code;
+      void this.refresh();
+    });
   }
   remember() {
     this.assets.position = window.scrollY;
   }
+  private loadCatalogue(domain: (typeof equipmentDomains)[number]['code']) {
+    return this.catalogue.read((signal) => this.assets.catalogue(domain, signal));
+  }
   async refresh(background = false) {
-    const ok = await this.result.read((signal) => this.assets.page(signal, background));
+    this.requestedCurrent = this.currentDomain();
+    const ok = await this.result.read((signal) =>
+      this.assets.page(signal, background, this.requestedCurrent));
     if (ok && this.assets.position) {
       const top = this.assets.position;
       this.assets.position = 0;
@@ -191,12 +187,23 @@ export class AssetListPageComponent {
   search() {
     const filters = this.assets.filters;
     if (filters.invalid) {
+      this.expanded = true;
       filters.markAllAsTouched();
       return;
     }
     this.assets.query = compact(filters.getRawValue());
     this.assets.previous = [];
     this.result.clear();
+    const linkedDomain = this.route.snapshot.queryParamMap.get('domain');
+    if (linkedDomain && linkedDomain !== this.assets.query['domain']) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { domain: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+      return;
+    }
     void this.refresh();
   }
   reset() {

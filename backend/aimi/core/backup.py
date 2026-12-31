@@ -32,6 +32,10 @@ def _digest(path: Path) -> str:
 def _sqlite_copy(source: sqlite3.Connection, target: Path) -> None:
     with closing(sqlite3.connect(target)) as dest:
         configure(dest)
+        # Copies are private until verified and published. Write directly to the
+        # staged file so checkpointing a full-size WAL cannot exhaust the disk.
+        if dest.execute("PRAGMA journal_mode = DELETE").fetchone()[0] != "delete":
+            raise ValueError("BACKUP_JOURNAL_MODE")
         source.backup(dest, pages=128, sleep=0.05)
 
 

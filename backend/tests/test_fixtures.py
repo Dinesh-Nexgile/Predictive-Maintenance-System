@@ -7,7 +7,7 @@ import pytest
 from aimi.core import db, history, identity, permissions
 from aimi.core.errors import Problem
 from aimi.feed.simulation import DAY, HOUR, generate_slice
-from aimi.pm import fixtures
+from aimi.pm import fixtures, runs
 from aimi.pm.catalogue import stable
 
 START = fixtures.START
@@ -33,11 +33,41 @@ def install(accounts, path, name):
             uid = c.exec_driver_sql(
                 "SELECT id FROM core_user WHERE username='ingest_service'"
             ).scalar_one()
-            for group in groups.values():
+            assigned = set(permissions.scopes_for(c, uid).get("pm.feed.run", []))
+            for group in set(groups.values()) - assigned:
                 permissions.grant(c, history.system(), uid, "INGEST_SERVICE", group)
         return fixtures.seed(c, name, run_id)
 
     return db.write(path, setup), run_id
+
+
+def test_provision_demo_fixtures_preserves_existing_scope_choices(accounts, tmp_path):
+    path = tmp_path / "demo.db"
+    with db.connect(accounts) as source, db.connect(path) as dest:
+        source.connection.driver_connection.backup(dest.connection.driver_connection)
+
+    def check(c):
+        planner, ingest, reviewer = (
+            c.exec_driver_sql("SELECT id FROM core_user WHERE username=?", (name,)).scalar_one()
+            for name in ("pm_planner", "ingest_service", "pm_reviewer")
+        )
+        actor = history.system()
+        c.exec_driver_sql("UPDATE core_user SET status='disabled' WHERE id=?", (reviewer,))
+        before = c.exec_driver_sql("SELECT count(*) FROM core_role_assignment").scalar_one()
+        fixtures.provision_demo_fixtures(c, actor)
+        grants = c.exec_driver_sql("SELECT count(*) FROM core_role_assignment").scalar_one()
+        assert grants > before
+        assert runs.fixture_options(c, permissions.scopes_for(c, planner)) == list(fixtures.FIXTURES)
+        assert len(permissions.require(c, ingest, "pm.feed.run").groups) == len(
+            fixtures.fixture_groups(fixtures.ALL_EQUIPMENT)
+        )
+        assert c.exec_driver_sql(
+            "SELECT count(*) FROM core_role_assignment WHERE user_id=?", (reviewer,)
+        ).scalar_one() == 2
+        fixtures.provision_demo_fixtures(c, actor)
+        assert c.exec_driver_sql("SELECT count(*) FROM core_role_assignment").scalar_one() == grants
+
+    db.write(path, check)
 
 
 @pytest.fixture(scope="module")
@@ -199,6 +229,30 @@ def test_tamper_detection_rolls_back(june):
             == 1
         )
         assert fixtures.load_manifest(c) == m
+
+
+def test_all_equipment_seeds_one_live_run(accounts, tmp_path):
+    path = tmp_path / "all-equipment.db"
+    manifest, run_id = install(accounts, path, fixtures.ALL_EQUIPMENT)
+    assert manifest["slots_per_hour"] == 98
+    assert len(manifest["profiles"]) == 20
+    assert manifest["history"]["accepted"] + manifest["history"]["missing"] == 98 * 24 * 60
+    with db.connect(path) as c:
+        assert fixtures.load_manifest(c) == manifest
+        assert c.exec_driver_sql("SELECT id FROM demo_run").scalar_one() == run_id
+        assets = dict(
+            c.exec_driver_sql("SELECT asset_class, count(*) FROM pm_asset GROUP BY asset_class").all()
+        )
+        assert assets == {"air": 5, "factory": 5, "land": 16, "marine": 3}
+        assert not c.exec_driver_sql("PRAGMA foreign_key_check").first()
+
+    batch = generate_slice(manifest, START, START + HOUR)
+    assert batch["expected"] == 98
+    assert {row["component_signal_id"] for row in batch["readings"]} == {
+        signal["component_signal_id"]
+        for component in manifest["components"]
+        for signal in component["signals"]
+    }
 
 
 @pytest.mark.parametrize(

@@ -172,7 +172,12 @@ def publish(c, packet, decision, clear, *, make_id=uuid4):
         (cid,),
     ).all()
     existing = {row.issue_group: row for row in rows}
-    evidence = [*packet["statistical"], *decision.get("warnings", [])]
+    statistical = packet["statistical"]
+    if decision.get("demo_mode") == "trained_models" and statistical:
+        from .detection import detect
+
+        statistical, _ = detect(packet["channels"], observed_only=True)
+    evidence = [*statistical, *decision.get("warnings", [])]
     evidence = [{"method": "formula", **w} for w in evidence]
 
     def key(w):

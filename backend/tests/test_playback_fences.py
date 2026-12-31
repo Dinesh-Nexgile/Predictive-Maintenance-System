@@ -1,6 +1,9 @@
 """Boundary checks shared by the browser presenter and isolated journey runner."""
 
+import asyncio
+import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import playback_trial
 import pytest
@@ -14,6 +17,49 @@ from playback_trial import in_budget
 seeded = schedules.seeded
 env = schedules.env
 planner = schedules.planner
+
+
+@pytest.mark.parametrize(
+    "run_id,lease,processed_after",
+    [("run", 60, 48), ("other", 60, 0), ("run", 29, 0), ("run", 60, 0)],
+)
+def test_playback_watchdog_honors_only_the_next_live_batch_lease(
+    fresh_db, monkeypatch, run_id, lease, processed_after
+):
+    elapsed = 0
+    driver = playback_driver.Driver(
+        SimpleNamespace(state=SimpleNamespace(db_path=fresh_db)), "run", "generation"
+    )
+
+    def refresh():
+        done = bool(processed_after and elapsed >= processed_after)
+        driver.seq, driver.running, driver.pending = int(done), not done, not done
+
+    async def sleep(seconds):
+        nonlocal elapsed
+        elapsed += seconds
+
+    db.write(
+        fresh_db,
+        lambda c: c.exec_driver_sql(
+            """INSERT INTO core_task
+               (id,kind,payload_json,dedupe_key,status,lease_until_at,not_before_at,created_at)
+               VALUES ('next','pm.batch','{}',?,'running',?,0,0)""",
+            (json.dumps([run_id, "pm.batch", "1"]), lease * 1000),
+        ),
+    )
+    monkeypatch.setattr(driver, "refresh", refresh)
+    monkeypatch.setattr(driver, "live", lambda c: (None, {"processed_seq": 0}, None))
+    monkeypatch.setattr(playback_driver, "now_ms", lambda: elapsed * 1000)
+    monkeypatch.setattr(playback_driver, "asyncio", SimpleNamespace(sleep=sleep))
+    monkeypatch.setattr(playback_driver, "time", SimpleNamespace(monotonic=lambda: elapsed))
+    if processed_after:
+        asyncio.run(driver.wait())
+        assert elapsed == processed_after
+    else:
+        with pytest.raises(playback_driver.Held, match="No processed interval"):
+            asyncio.run(driver.wait())
+        assert elapsed == (61 if run_id == "run" and lease == 60 else 30)
 
 
 def test_relative_model_home_is_absolute_before_artifact_validation(fresh_db, monkeypatch):
@@ -73,6 +119,50 @@ def test_confirmation_wait_is_once_only_and_never_for_urgent_or_missing_evidence
         {"urgency_reasons": {"gap": True}},
     ):
         assert not wait(alarm=warning | patch)
+
+
+def test_model_warning_waits_for_corroboration_only_with_time_and_consistent_evidence():
+    start = playback_driver.fixtures.START
+    day = playback_driver.fixtures.DAY
+    forecast = {"status": "available", "method": "model"}
+    warning = {
+        "issue_group": "primary_drift",
+        "urgency": "high",
+        "severity": "watch",
+        "first_overdue_act_by_date": None,
+        "act_by_date": "2026-06-18",
+        "urgency_reasons": {"gap": False, "methods": ["model"]},
+    }
+    classification = {"decision": "provisional_known", "problem_class": "primary_drift"}
+    evidence = {"conflicts": [], "explanation": classification}
+    recommendation = {"evidence_gaps": [], "what_changed": evidence}
+    wait = playback_driver.awaiting_corroboration
+
+    assert wait(forecast, warning, recommendation, start + day, start + 32 * day)
+    assert not wait(forecast, warning, recommendation, start + 14 * day, start + 32 * day)
+    assert not wait(forecast, warning, recommendation, start + day, start + day)
+    for patch in (
+        {"urgency": "urgent"},
+        {"severity": "critical"},
+        {"issue_group": "alternate_drift"},
+        {"first_overdue_act_by_date": "2026-06-01"},
+        {"urgency_reasons": {"gap": True, "methods": ["model"]}},
+        {"urgency_reasons": {"gap": False, "methods": ["formula"]}},
+    ):
+        assert not wait(forecast, warning | patch, recommendation, start + day, start + 32 * day)
+    for patch in (
+        {"evidence_gaps": ["stale"]},
+        {"what_changed": evidence | {"conflicts": ["opposite"]}},
+        {"what_changed": evidence | {"explanation": classification | {"reason": "not_steady"}}},
+    ):
+        assert not wait(forecast, warning, recommendation | patch, start + day, start + 32 * day)
+    assert not wait(
+        forecast | {"method": "formula"},
+        warning,
+        recommendation,
+        start + day,
+        start + 32 * day,
+    )
 
 
 def test_booking_is_rechecked_when_the_assigned_technician_starts(planner, env):

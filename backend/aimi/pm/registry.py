@@ -19,6 +19,7 @@ def home(c):
 
 def register(c, manifest, report):
     from aimi.ml.qualification import approvals
+    from aimi.ml.scoring import profile_policy
 
     meta = manifest["metadata"]
     bundle = meta["candidate_digest"]
@@ -90,7 +91,7 @@ def register(c, manifest, report):
                 meta["schema"]["version"],
                 artifacts.FILE if passed else artifacts.BLOCKED,
                 manifest["sha256"],
-                meta["policy"]["known_cutoff"],
+                profile_policy(meta["policy"], code)["known_cutoff"],
                 canonical(item["model"]),
                 canonical(item["formula"]),
                 int(passed),

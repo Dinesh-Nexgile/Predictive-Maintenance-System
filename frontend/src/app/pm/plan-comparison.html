@@ -1,0 +1,196 @@
+@if (result(); as comparison) {
+  <section class="panel comparison" aria-labelledby="evaluation-summary">
+    <h3 id="evaluation-summary">Evaluation summary</h3>
+    @let change = impact();
+    <dl class="impact" aria-label="Proposed plan compared with approved plan">
+      <div>
+        <dt>Fleet availability</dt>
+        <dd>
+          @if (change.points == null) { Unavailable }
+          @else if (change.points === 0) { No change }
+          @else { {{ magnitude(change.points) | number:'1.0-2' }} percentage points {{ change.points > 0 ? 'higher' : 'lower' }} }
+        </dd>
+      </div>
+      <div>
+        <dt>Projected downtime</dt>
+        <dd><app-basis-label basis="projected" [badge]="false">
+          @if (change.minutes === 0) { No change }
+          @else { {{ magnitude(change.minutes) | minutes }} {{ change.minutes > 0 ? 'less' : 'more' }} }
+        </app-basis-label></dd>
+      </div>
+      <div>
+        <dt>
+          @if (change.saving != null && change.saving < 0) { Additional estimated cost }
+          @else { Estimated savings }
+        </dt>
+        <dd><app-basis-label basis="estimated" [badge]="false">
+          @if (change.saving == null) { Unavailable }
+          @else if (change.saving===0) { No change }
+          @else {
+            {{ magnitude(change.saving) | money: comparison.approved.currency }}
+            @if (change.percent!=null) { ({{ change.percent | number:'1.0-2' }}%) }
+          }
+        </app-basis-label></dd>
+      </div>
+    </dl>
+    <p class="scale-note">Changes compare the proposed plan with the approved plan.
+      @if (change.rates) {
+        Availability is the daily average across the {{fleetSize()}} assets currently in this group.
+      }
+      @if (stale()) { <strong>These results are out of date. Evaluate again before using them.</strong> }
+    </p>
+    <app-data-table label="Approved and proposed plan summary">
+      <table class="summary-table">
+        <thead>
+          <tr>
+            <th scope="col">Measure</th>
+            @for (entry of sides(); track entry.label) { <th scope="col">{{ entry.label }}</th> }
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Average fleet availability</th>
+            @for (entry of sides(); track entry.label; let i=$index) {
+              <td>
+                @if(change.rates; as rates) {
+                  {{ rates[i] | number:'1.0-2' }}%
+                  <span class="measure-track" aria-hidden="true"><i [style.width.%]="rates[i]"></i></span>
+                } @else { Unknown }
+              </td>
+            }
+          </tr>
+          <tr>
+            <th scope="row">Fewest assets available in a day</th>
+            @for (entry of sides(); track entry.label; let i = $index) {
+              <td>
+                {{ bars().available[i] ?? 'Unknown' }}
+                @if (bars().readiness; as widths) {
+                  <span class="measure-track" aria-hidden="true"><i [style.width.%]="widths[i]"></i></span>
+                }
+              </td>
+            }
+          </tr>
+          <tr>
+            <th scope="row">Days below minimum</th>
+            @for (entry of sides(); track entry.label) { <td>{{ shortfallDays(entry.side) }}</td> }
+          </tr>
+          <tr>
+            <th scope="row">Late jobs</th>
+            @for (entry of sides(); track entry.label) { <td>{{ lateJobs(entry.side) }}</td> }
+          </tr>
+          <tr>
+            <th scope="row">Projected downtime</th>
+            @for (entry of sides(); track entry.label; let i = $index) {
+              <td>
+                <app-basis-label basis="projected" [badge]="false">{{ entry.side.downtime_min | minutes }}</app-basis-label>
+                @if (bars().duration; as widths) {
+                  <span class="measure-track" aria-hidden="true"><i [style.width.%]="widths[i]"></i></span>
+                }
+              </td>
+            }
+          </tr>
+          <tr>
+            <th scope="row">Estimated cost</th>
+            @for (entry of sides(); track entry.label; let i = $index) {
+              @let side = entry.side;
+              <td>
+                <app-basis-label basis="estimated" [badge]="false">
+                  {{ side.cost_minor === null && side.missing.length ? 'Incomplete' : (side.cost_minor | money: side.currency) }}
+                </app-basis-label>
+                @if (bars().amount; as widths) {
+                  <span class="measure-track" aria-hidden="true"><i [style.width.%]="widths[i]"></i></span>
+                }
+              </td>
+            }
+          </tr>
+        </tbody>
+      </table>
+    </app-data-table>
+    @if (missingCosts().length) {
+      <p class="cost-note">
+        <app-basis-label basis="estimated" [badge]="false">Missing cost data for {{ missingCosts().join(', ') }}.</app-basis-label>
+      </p>
+    }
+
+    <details class="comparison-details">
+      <summary>Daily readiness</summary>
+      <app-data-table label="Approved versus proposed readiness">
+        <table class="daily-table">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Approved available / minimum</th>
+              <th scope="col">Proposed available / minimum</th>
+              <th scope="col">Shortfall</th>
+              <th scope="col">Committed</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (day of comparison.approved.days; track day.date; let i = $index) {
+              @let proposed = comparison.proposed.days[i];
+              <tr>
+                <th scope="row">{{ day.date }}</th>
+                <td>{{ day.available }} / {{ day.minimum ?? 'Unknown' }}
+                  @if (change.rates) { <small> · {{ 100*day.available/fleetSize() | number:'1.0-2' }}%</small> }
+                </td>
+                <td>{{ proposed.available }} / {{ proposed.minimum ?? 'Unknown' }}
+                  @if (change.rates) { <small> · {{ 100*proposed.available/fleetSize() | number:'1.0-2' }}%</small> }
+                </td>
+                <td>{{ day.shortfall ?? 'Unknown' }} → {{ proposed.shortfall ?? 'Unknown' }}</td>
+                <td>{{ day.commitments }} → {{ proposed.commitments }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-data-table>
+    </details>
+
+    @if (hasWorkDetails()) {
+      <details class="comparison-details">
+        <summary>Work and cost details</summary>
+        <div class="comparison-plans">
+          @for (entry of sides(); track entry.label) {
+            @let side = entry.side;
+            <section>
+              <h4>{{ entry.label }}</h4>
+              @if (side.shortfall_days.length) {
+                <p>Dates below minimum · {{ side.shortfall_days.join(', ') }}</p>
+              }
+              @if (side.late_jobs.length) { <p>Late jobs · {{ side.late_jobs.join(', ') }}</p> }
+              @if (side.observed_min) {
+                <p><app-basis-label basis="recorded" [badge]="false">Recorded downtime · {{ side.observed_min | minutes }}</app-basis-label></p>
+              }
+              @if (showSubtotal(side)) {
+                <p><app-basis-label basis="estimated" [badge]="false">Known cost subtotal · {{ side.subtotal_minor | money: side.currency }}</app-basis-label></p>
+              }
+              @if (side.jobs.length) {
+                <ul class="job-details">
+                  @for (job of side.jobs; track job.job_id) {
+                    <li>
+                      <strong>{{ job.tag }} · {{ job.job_code }}</strong>
+                      <p><time [attr.datetime]="job.start_at">{{ job.start_at | siteDate }}</time> · {{ job.late ? 'Late' : job.status === 'pass' ? 'Ready' : job.status === 'conflict' ? 'Conflict' : 'Needs confirmation' }}</p>
+                      @if (job.act_by) { <p>Act by {{ job.act_by }}</p> }
+                      @for (reason of job.conflicts; track $index) { <p>{{ reason }}</p> }
+                      @for (reason of job.unconfirmed; track $index) { <p>{{ reason }}</p> }
+                    </li>
+                  }
+                </ul>
+              }
+            </section>
+          }
+        </div>
+      </details>
+    }
+
+    @if (comparison.assumptions.length) {
+      <details class="comparison-details">
+        <summary>Cost assumptions</summary>
+        <ul>
+          @for (assumption of comparison.assumptions; track assumption.id) {
+            <li>{{ assumption.name }} · version {{ assumption.version_no }} · {{ assumption.reason }}</li>
+          }
+        </ul>
+      </details>
+    }
+  </section>
+}

@@ -15,26 +15,31 @@ const accounts = new Map(
 const emit = (record) => process.stdout.write(JSON.stringify(record) + "\n");
 const browser = await chromium.launch({ channel: "chrome" });
 let invalid = false;
+let stage = mode;
 
 async function signIn(user, link) {
-  const page = await browser.newPage({
+  const context = await browser.newContext({
     viewport: { width: 1366, height: 768 },
     reducedMotion: "reduce",
     serviceWorkers: "block",
   });
-  await page.route("**/*", (route) => {
+  await context.route("**/*", (route) => {
     if (new URL(route.request().url()).origin === origin)
       return route.continue();
     invalid = true;
     return route.abort();
   });
-  page.on("pageerror", () => (invalid = true));
+  context.on("page", (tab) => tab.on("pageerror", () => (invalid = true)));
+  const page = await context.newPage();
   await page.goto(origin + "/login");
   await page.getByLabel("Username", { exact: true }).fill(user);
   const password = page.getByLabel("Password", { exact: true });
   await password.fill(accounts.get(user));
   await password.press("Enter");
-  await page.getByRole("link", { name: link, exact: true }).click();
+  const destination = page.getByRole("link", { name: link, exact: true });
+  const href = await destination.getAttribute("href");
+  await destination.click();
+  await page.waitForURL(new URL(href, origin).href);
   return page;
 }
 
@@ -56,17 +61,15 @@ async function reset() {
   emit({ type: "reset", seconds: (performance.now() - start) / 1000 });
 }
 
-async function observe(page, name) {
+async function observe(page, name, expectedCells, report) {
   const selector =
     name === "equipment"
       ? "app-asset-list tbody tr td:nth-child(5)"
       : "app-availability-summary small";
   await page.locator(selector).first().waitFor();
-  await page.exposeFunction("observedTime", (end) =>
-    emit({ type: "visible", name, end }),
-  );
+  await page.exposeFunction("observedTime", report);
   await page.evaluate(
-    ({ name, selector }) => {
+    ({ name, selector, expectedCells }) => {
       let last = 0;
       const sample = () => {
         if (document.hidden) return;
@@ -76,7 +79,7 @@ async function observe(page, name) {
             (name === "equipment" ||
               el.innerText.trim().startsWith("Assessment times")),
         );
-        if (cells.length !== (name === "equipment" ? 12 : 2)) return;
+        if (cells.length !== expectedCells) return;
         const times = cells.flatMap((el) =>
           [
             ...el.innerText.matchAll(
@@ -86,7 +89,7 @@ async function observe(page, name) {
         );
         // The slowest displayed assessment, not a synthetic clock advanced
         // before the worker completed. Observe only after Angular renders.
-        if (times.length !== (name === "equipment" ? 12 : 4)) return;
+        if (times.length !== expectedCells * (name === "equipment" ? 1 : 2)) return;
         const at = Math.min(...times);
         if (at > last) {
           last = at;
@@ -109,7 +112,42 @@ async function observe(page, name) {
       });
       schedule();
     },
-    { name, selector },
+    { name, selector, expectedCells },
+  );
+}
+
+async function observeEquipment() {
+  stage = "first Equipment page";
+  const first = await signIn("pm_planner", "Equipment");
+  const pages = [first];
+  // Equipment renders five rows at a time. Keep each part of the 12-asset
+  // fixture visible so the sample still covers the whole scoped fleet.
+  for (const number of [2, 3]) {
+    const page = await first.context().newPage();
+    await page.goto(first.url());
+    const navigation = page.getByRole("group", { name: "Equipment pagination" });
+    for (let current = 2; current <= number; current++) {
+      stage = `Equipment page ${number}, loading page ${current}`;
+      await navigation.getByRole("button", { name: "Next", exact: true }).click();
+      await navigation.getByText(`Page ${current} of 3`, { exact: true }).waitFor();
+    }
+    pages.push(page);
+  }
+  const counts = [5, 5, 2];
+  stage = "watching the three Equipment pages";
+  const observed = [0, 0, 0];
+  let last = 0;
+  await Promise.all(
+    pages.map((page, i) =>
+      observe(page, "equipment", counts[i], (end) => {
+        observed[i] = end;
+        const oldest = Math.min(...observed);
+        if (oldest > last) {
+          last = oldest;
+          emit({ type: "visible", name: "equipment", end: oldest });
+        }
+      }),
+    ),
   );
 }
 
@@ -117,8 +155,11 @@ try {
   emit({ type: "browser", version: browser.version() });
   if (mode === "reset") await reset();
   else if (mode === "observe") {
-    await observe(await signIn("pm_planner", "Equipment"), "equipment");
-    await observe(await signIn("pm_reviewer", "Readiness"), "readiness");
+    await observeEquipment();
+    stage = "watching Readiness";
+    await observe(await signIn("pm_leader", "Readiness"), "readiness", 2, (end) =>
+      emit({ type: "visible", name: "readiness", end }),
+    );
     emit({ type: "ready" });
     await new Promise((resolve) => {
       process.stdin.once("data", resolve);
@@ -127,8 +168,8 @@ try {
     process.stdin.pause();
   } else throw Error("Unknown benchmark mode");
   if (invalid) throw Error("Unexpected browser activity");
-} catch {
-  emit({ type: "error" });
+} catch (error) {
+  emit({ type: "error", stage, error: error.name });
   process.exitCode = 1;
 } finally {
   await browser.close();

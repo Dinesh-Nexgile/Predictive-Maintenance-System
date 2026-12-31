@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   input,
   signal,
   Pipe,
@@ -22,10 +23,11 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 });
 @Pipe({ name: 'siteDate' })
 export class SiteDatePipe implements PipeTransform {
-  transform(value: string | null | undefined) {
+  transform(value: string | null | undefined, format: 'full' | 'compact' = 'full') {
     if (!value) return 'Not recorded';
     if (/^\d{4}-\d\d-\d\d$/.test(value)) return value;
-    return dateFormat.format(new Date(value)) + ' · ' + SITE_ZONE;
+    const timestamp = dateFormat.format(new Date(value));
+    return format === 'compact' ? timestamp : timestamp + ' · ' + SITE_ZONE;
   }
 }
 @Pipe({ name: 'minutes' })
@@ -55,22 +57,38 @@ export class QuantityPipe implements PipeTransform {
 }
 
 @Component({
-  selector: 'app-synthetic-banner',
-  template: `<div class="banner">
-    <span class="flag" aria-hidden="true"></span>SYNTHETIC DATA · DEMONSTRATION
-  </div>`,
-})
-export class SyntheticBannerComponent {}
-@Component({
   selector: 'app-clock',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [SiteDatePipe],
-  template: `<div class="feed">
-    <span>Synthetic time · {{ clock() ? (clock() | siteDate) : 'Not available · Asia/Kolkata' }}</span
-    ><ng-content />
+  template: `<div class="feed" [class.with-current-time]="showCurrentTime()">
+    @if (showCurrentTime()) {
+      <strong class="current-time">Current time · <time [attr.datetime]="currentTime()">{{ currentTime() | siteDate }}</time></strong>
+    }
+    @if (clock(); as scenarioTime) {
+      <span>Synthetic time · <time [attr.datetime]="scenarioTime">{{ scenarioTime | siteDate }}</time></span>
+    } @else if (!showCurrentTime()) {
+      <span>Synthetic time · Not available · Asia/Kolkata</span>
+    }
+    <ng-content />
   </div>`,
+  styles: `
+    .with-current-time { display: grid; gap: 0.1rem; font-variant-numeric: tabular-nums; }
+    .current-time { color: var(--ink); font-weight: var(--text-semibold); }
+  `,
 })
 export class ClockComponent {
   readonly clock = input<string | null>(null);
+  readonly showCurrentTime = input(false);
+  readonly currentTime = signal(new Date().toISOString());
+
+  constructor() {
+    effect((cleanup) => {
+      if (!this.showCurrentTime()) return;
+      this.currentTime.set(new Date().toISOString());
+      const timer = setInterval(() => this.currentTime.set(new Date().toISOString()), 1000);
+      cleanup(() => clearInterval(timer));
+    });
+  }
 }
 export const labels = {
   recorded: 'Observed',
@@ -78,17 +96,30 @@ export const labels = {
   assumed: 'Assumption',
   estimated: 'Estimate',
 };
-@Component({ selector: 'app-basis-label', template: `<span class="tag">{{ label() }}</span> <ng-content />` })
+@Component({
+  selector: 'app-basis-label',
+  template: `<span [class.tag]="badge()" [class.sr-only]="!badge()">{{ label() }}</span> <ng-content />`,
+})
 export class BasisLabelComponent {
   readonly basis = input.required<keyof typeof labels>();
+  readonly badge = input(true);
   readonly label = computed(() => labels[this.basis()]);
 }
 @Component({
   selector: 'app-method-label',
-  template: `<span class="tag">Method · {{ method() || 'Unknown' }}</span>`,
+  template: `<span class="tag">{{ label() }}</span>`,
 })
 export class MethodLabelComponent {
   readonly method = input.required<string | null>();
+  readonly label = computed(() => {
+    switch (this.method()) {
+      case 'formula': return 'Statistical forecast';
+      case 'model': return 'Trained model';
+      case 'observed': return 'Observed limit crossing';
+      case 'unavailable': return 'Model unavailable';
+      default: return 'Method · ' + (this.method() || 'Unknown');
+    }
+  });
 }
 @Component({
   selector: 'app-freshness-badge',
@@ -113,9 +144,9 @@ export class AvailabilityComponent {
 @Component({
   selector: 'app-time-pair',
   imports: [SiteDatePipe],
-  template: `<span>Observed · {{ observed() | siteDate }}</span>
+  template: `<span>Observed · <time [attr.datetime]="observed()">{{ observed() | siteDate }}</time></span>
     @if (received() !== observed()) {
-      <span>Received · {{ received() | siteDate }}</span>
+      <span>Received · <time [attr.datetime]="received()">{{ received() | siteDate }}</time></span>
     }`,
 })
 export class TimePairComponent {
@@ -130,9 +161,6 @@ export class TimePairComponent {
       {{ issue.title }}
       @if (issue.status === 429) {
         <p>Sign-in is locked. Try again in {{ issue.retry_after || 60 }} seconds.</p>
-      }
-      @if (issue.correlation_id) {
-        <small>Reference {{ issue.correlation_id }}</small>
       }
     </div>
   }`,
@@ -221,7 +249,7 @@ export class LoadState<T> {
     @if (state().problem(); as problem) {
       @if (state().data()) {
         <p class="warning" role="alert">
-          Refresh failed. Showing previous data from {{ state().success() | siteDate }}.
+          Refresh failed. Showing previous data from <time [attr.datetime]="state().success()">{{ state().success() | siteDate }}</time>.
         </p>
       }
       @if (problem.status === 403) {
@@ -229,7 +257,7 @@ export class LoadState<T> {
       }
       <app-problem [problem]="problem" />
     } @else if (state().success()) {
-      <p class="timestamp">Last updated {{ state().success() | siteDate }}</p>
+      <p class="timestamp">Last updated <time [attr.datetime]="state().success()">{{ state().success() | siteDate }}</time></p>
     }
     @if (state().partial()) {
       <p class="warning" role="status">Partial results. More records are available.</p>

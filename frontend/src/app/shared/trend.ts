@@ -79,6 +79,7 @@ export class TrendComponent {
   private draw() {
     this.chart?.setOption({
       animation: false,
+      textStyle: { fontFamily: getComputedStyle(this.target().nativeElement).fontFamily },
       xAxis: { type: 'category', data: this.rows().map((r) => r.time) },
       yAxis: { type: 'value', name: this.unit() },
       series: [{ type: 'line', connectNulls: false, data: this.rows().map((r) => r.value) }],

@@ -189,10 +189,10 @@ describe('Operational work', () => {
     editor.form.patchValue({ finding: 'suspected_confirmed', work_performed: '  ' });
     editor.save();
     expect(editor.form.invalid).toBe(true);
-    editor.form.patchValue({ work_performed: 'Replaced', downtime_end_at: siteInput(at) });
+    editor.form.patchValue({ work_performed: 'Replaced', manual_end: true, finish_time: siteInput(at) });
     editor.save();
-    expect(editor.c.downtime_end_at.invalid).toBe(true);
-    editor.c.downtime_end_at.setValue(siteInput(end));
+    expect(editor.c.finish_time.invalid).toBe(true);
+    editor.c.finish_time.setValue(siteInput(end));
     editor.save();
     editor.save();
     editor.save();
@@ -228,8 +228,8 @@ describe('Operational work', () => {
     });
     fixture.detectChanges();
     editor.save();
-    editor.save();
     const proof = http.expectOne(api + 'jobs/job/complete');
+    expect(proof.request.body.downtime_end_at).toBeUndefined();
     const data = proof.request.body.check_evidence;
     expect(data.profile).toBe(profile === 'L01' ? 'general' : profile);
     if (profile === 'M03') expect(data.post_deviation).toBe(2);

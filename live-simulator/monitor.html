@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Equipment simulator · Predictive Maintenance</title>
+    <link rel="icon" href="/aimi.svg" />
+    <link rel="stylesheet" href="/theme/styles.css" />
+    <link rel="stylesheet" href="/monitor.css" />
+    <script defer src="/monitor.js"></script>
+  </head>
+  <body>
+    <header class="topline">
+      <div class="sim topline-inner">
+        <a class="sim-brand" href="#equipment" data-route="equipment">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 44 48">
+              <path d="M4 18v-5L22 3l18 10v5M4 30v5l18 10 18-10v-5M2 25h11l5-11 7 20 5-12 2 3h10" />
+            </svg>
+          </span>
+          <span>Predictive Maintenance</span>
+        </a>
+        <div class="utilities">
+          <button id="api" class="quiet" title="Inspect incoming sensor data">
+            <span id="light"></span><span id="connected">Connecting</span>
+          </button>
+          <a class="utility" href="/lab" aria-label="Manual lab" title="Manual lab">
+            <span data-icon="lab"></span><span>Manual lab</span>
+          </a>
+          <button class="utility" id="roles" data-open="roles" aria-label="Roles in the workflow" title="Who does what?">
+            <span data-icon="help"></span><span>Roles</span>
+          </button>
+          <button class="utility" id="expand" aria-label="Toggle fullscreen" title="Toggle fullscreen" data-icon="full"></button>
+        </div>
+      </div>
+    </header>
+    <main id="workspace" class="signed-in" tabindex="-1">
+      <div class="sim">
+        <div id="banner" role="alert" hidden></div>
+        <div class="sim-overview">
+          <div>
+            <p class="source-label">Synthetic fleet</p>
+            <h1 id="pageTitle">Equipment simulator</h1>
+            <p id="intro">Inspect sensor readings from the fleet as they arrive.</p>
+          </div>
+          <dl class="sim-stats">
+            <div>
+              <dt>Simulation clock</dt>
+              <dd id="simTime">—</dd>
+              <dd id="simSpeed">1 operating hour / second</dd>
+            </div>
+            <div>
+              <dt>Fleet operating</dt>
+              <dd id="fleetOperating">—</dd>
+              <dd id="fleetAttention">Waiting for data</dd>
+            </div>
+          </dl>
+        </div>
+        <nav class="sim-flow" aria-label="Simulator workflow">
+          <a href="#equipment" data-route="equipment" aria-current="page">
+            <span class="flow-icon" data-icon="equipment"></span>
+            <span><b>Equipment</b><small>Read live sensors</small></span>
+          </a>
+          <a href="#monitoring" data-route="monitoring">
+            <span class="flow-icon" data-icon="pulse"></span>
+            <span><b>AI monitoring</b><small>Detect drift and estimate life</small></span>
+          </a>
+          <a href="#maintenance" data-route="maintenance">
+            <span class="flow-icon" data-icon="wrench"></span>
+            <span><b>Maintenance</b><small>Review alerts and verify repairs</small></span>
+          </a>
+        </nav>
+        <section id="equipment" aria-label="Equipment simulator">
+          <div id="equipmentList">
+            <section class="panel unitPanel" id="unitPanel">
+              <div class="row">
+                <h2>Fleet directory</h2>
+                <span id="fleetCount"></span>
+              </div>
+              <select id="category" aria-label="Equipment category">
+                <option value="">All categories</option>
+                <option>Aircraft</option>
+                <option>Marine</option>
+                <option>Land vehicles</option>
+                <option>Factory</option>
+              </select>
+              <label class="search"
+                ><span data-icon="search"></span
+                ><input
+                  id="search"
+                  type="search"
+                  placeholder="Find a unit"
+                  aria-label="Find equipment"
+              /></label>
+              <div
+                class="switch"
+                role="group"
+                id="filters"
+                aria-label="Filter equipment"
+              >
+                <button data-filter="all" aria-pressed="true">All</button>
+                <button data-filter="alert">
+                  Alerts <span id="alertTotal"></span>
+                </button>
+                <button data-filter="work">
+                  Service <span id="workTotal"></span>
+                </button>
+              </div>
+              <div id="list"></div>
+              <div id="noMatches" hidden>
+                <p>No matching equipment</p>
+                <button class="quiet" id="clearFilters">Clear filters</button>
+              </div>
+            </section>
+          </div>
+          <div class="readingsView">
+            <section class="panel">
+              <div class="assetRow">
+                <div>
+                  <div class="titleLine">
+                    <h2 id="name">Connecting to equipment…</h2>
+                    <span id="badge"></span>
+                  </div>
+                  <p id="meta"></p>
+                </div>
+                <div class="assetActions">
+                  <button class="secondary narrowChange" data-switch>
+                    Change unit<span data-icon="swap"></span>
+                  </button>
+                  <button class="secondary" id="liveFault" data-open="inject" hidden>Start fault demo</button>
+                  <button class="quiet apiLink" data-open="api">
+                    Raw data<span data-icon="code"></span>
+                  </button>
+                </div>
+              </div>
+              <div class="instrument">
+                <div id="scene">
+                  <div id="machine"></div>
+                  <div id="pins"></div>
+                  <div id="operating"></div>
+                </div>
+                <div class="sensor-deck">
+                  <h3>Live sensors</h3>
+                  <div id="channels" role="group" aria-label="Sensor channels"></div>
+                </div>
+              </div>
+            </section>
+            <section class="panel recent">
+              <div class="row">
+                <h2>Recent readings</h2>
+                <small id="recentNote"></small>
+              </div>
+              <div id="recentTable"></div>
+            </section>
+          </div>
+        </section>
+        <div class="panel selectedRow" id="selectedRow" hidden>
+          <div class="selectedMeta" id="selectedMeta"></div>
+          <button class="quiet" data-switch>
+            Change unit<span data-icon="swap"></span>
+          </button>
+          <button
+            id="modelClock"
+            data-open="why"
+            aria-label="AI monitoring and analysis details"
+          ></button>
+          <div id="workContext" hidden></div>
+        </div>
+        <section id="monitoring" aria-label="AI monitoring" hidden>
+          <div class="aiGrid">
+            <section class="panel history">
+              <div class="row graphHead">
+                <div
+                  class="switch"
+                  role="group"
+                  id="graphs"
+                  aria-label="Chart type"
+                >
+                  <button data-graph="sensor" aria-pressed="true">
+                    Degradation
+                  </button>
+                  <button data-graph="life" aria-pressed="false">
+                    RUL history
+                  </button>
+                </div>
+                <div
+                  class="switch"
+                  role="group"
+                  id="windows"
+                  aria-label="Chart time span"
+                >
+                  <button data-window="24">24 h</button
+                  ><button data-window="72" aria-pressed="true">72 h</button
+                  ><button data-window="144">144 h</button>
+                </div>
+              </div>
+              <div class="chartFilters" id="plotSensors"></div>
+              <div class="chartCaption">
+                <h2 id="chartTitle">Sensor history</h2>
+                <p id="range"></p>
+              </div>
+              <div id="chart"></div>
+              <div class="legend" id="measuredKey">
+                <span>Measured</span><span>Normal range</span><span>Limit</span
+                ><small>Simulation hours ago</small>
+              </div>
+              <div class="legend" id="forecastKey" hidden>
+                <span>Predicted life</span><span>Estimated range</span
+                ><small>Simulation hours ago</small>
+              </div>
+            </section>
+
+            <section class="panel condition">
+              <div class="row">
+                <h2>Anomaly detection</h2>
+                <span id="check"></span>
+              </div>
+              <div id="assessment" aria-live="off"></div>
+              <button id="why" data-open="why">
+                Why this result? <span data-icon="arrow"></span>
+              </button>
+            </section>
+          </div>
+          <section class="panel reasoning">
+            <div class="row">
+              <h2>What the model found</h2>
+              <small id="profileName"></small>
+            </div>
+            <div id="reasonText"></div>
+          </section>
+        </section>
+        <section id="maintenance" aria-label="Maintenance" hidden>
+          <div class="workGrid">
+            <section class="panel work">
+              <div class="row">
+                <h2>Next action</h2>
+                <button class="quiet" data-open="roles">
+                  Roles<span data-icon="help"></span>
+                </button>
+              </div>
+              <div id="guidance"></div>
+              <div id="controls"></div>
+            </section>
+            <section class="panel">
+              <h2>Maintenance progress</h2>
+              <div id="handoff"></div>
+            </section>
+          </div>
+          <section id="activityPanel" class="panel">
+            <div class="row">
+              <h2>Activity</h2>
+              <div
+                class="switch"
+                id="logscope"
+                role="group"
+                aria-label="Activity scope"
+              >
+                <button data-show="unit" aria-pressed="true">This unit</button
+                ><button data-show="fleet" aria-pressed="false">Fleet</button>
+              </div>
+            </div>
+            <div id="events"></div>
+          </section>
+        </section>
+      </div>
+    </main>
+    <dialog id="unitsDialog" aria-labelledby="chooseTitle">
+      <div class="row">
+        <h2 id="chooseTitle">Choose equipment</h2>
+        <button
+          class="quiet"
+          id="closeUnits"
+          data-icon="close"
+          aria-label="Close equipment list"
+        ></button>
+      </div>
+      <div id="dialogList"></div>
+    </dialog>
+    <dialog id="detail" aria-labelledby="detailTitle">
+      <div class="row">
+        <h2 id="detailTitle">Equipment telemetry</h2>
+        <button data-close aria-label="Close" data-icon="close"></button>
+      </div>
+      <div id="detailBody"></div>
+      <div id="detailAction"></div>
+    </dialog>
+    <div id="notice" role="status" hidden></div>
+  </body>
+</html>

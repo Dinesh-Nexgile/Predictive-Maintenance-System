@@ -1,44 +1,78 @@
 import { Component, computed, input, output, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { BasisLabelComponent, MethodLabelComponent, SiteDatePipe } from '../shared/display';
 import { words } from './assets';
 import { EvidencePeriod, Forecast } from './forecast-service';
 import { display, measure } from './model-metrics';
+import { LifeGaugeComponent } from './result-gauges';
+import { PredictionScaleComponent, actBy } from './prediction-scale';
+import type { WindowSources } from './maintenance-window';
 
 function ranges(row: Forecast) {
   return [
-    { label: 'Early', hours: row.remaining_early, date: row.early_date, reason: row.early_reason },
+    { key: 'early', label: 'Earliest', hours: row.remaining_early, date: row.early_date, reason: row.early_reason },
     {
+      key: 'expected',
       label: 'Expected',
       hours: row.remaining_expected,
       date: row.expected_date,
       reason: row.expected_reason,
     },
-    { label: 'Late', hours: row.remaining_late, date: row.late_date, reason: row.late_reason },
+    { key: 'late', label: 'Latest', hours: row.remaining_late, date: row.late_date, reason: row.late_reason },
   ];
 }
 
 @Component({
   selector: 'app-forecast-panel',
-  imports: [BasisLabelComponent, MethodLabelComponent, SiteDatePipe],
+  imports: [BasisLabelComponent, DecimalPipe, LifeGaugeComponent, MethodLabelComponent, SiteDatePipe, PredictionScaleComponent],
   styles: [
     `
+      .milestones {
+        container-type: inline-size;
+        margin-block: 0.8rem;
+        padding: clamp(0.7rem, 2vw, 1rem);
+        border: 1px solid var(--line);
+        border-radius: 0.8rem;
+        background: var(--surface);
+      }
+      .milestone-heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.35rem 0.6rem;
+        margin-block-end: 0.8rem;
+      }
       .bounds {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-        gap: 0.5rem;
-        margin: 1rem 0;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+        gap: .6rem;
+        list-style: none;
+        padding: 0;
+        margin: 0;
       }
-      .bounds div {
-        background: var(--paper);
+      .bounds li { margin: 0; }
+      .bound-value {
+        height: 100%;
+        background: #fff;
+        border: 1px solid var(--line);
         border-radius: 0.5rem;
-        padding: 0.85rem;
+        padding: 0.55rem 0.7rem;
         overflow-wrap: anywhere;
+      }
+      [data-bound='expected'] .bound-value {
+        color: var(--teal);
+        border-color: var(--teal);
+        background: var(--light);
+      }
+      .bound-value > span:first-child {
+        font-size: 0.82rem;
+        font-weight: 700;
       }
       .bounds strong {
         display: block;
         color: var(--navy);
         font-size: 1.3rem;
-        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
       }
       .bounds small {
         display: block;
@@ -67,9 +101,13 @@ function ranges(row: Forecast) {
       <article>
         <div class="line">
           <strong>Version {{ row.version_no }}</strong>
-          <app-method-label [method]="row.method" />
+          <app-method-label [method]="row.observed_limit && row.demo_mode ? 'observed'
+            : row.demo_mode === 'trained_models' && row.method !== 'model' ? 'unavailable' : row.method" />
         </div>
-        <p>Issued · {{ row.issued_at | siteDate }}<br />Revised · {{ row.revised_at | siteDate }}</p>
+        @if (row.demo_mode) {
+          <p>Demo mode · {{ words(row.demo_mode) }}</p>
+        }
+        <p>Issued · <time [attr.datetime]="row.issued_at">{{ row.issued_at | siteDate }}</time><br />Revised · <time [attr.datetime]="row.revised_at">{{ row.revised_at | siteDate }}</time></p>
         <p>Change · {{ words(row.change_cause) }}</p>
         @if (row.observed_limit) {
           <p class="problem">
@@ -94,26 +132,42 @@ function ranges(row: Forecast) {
             {{ words(row.next_review_action || 'Review the evidence before planning an intervention.') }}
           </p>
         } @else {
-          <p><app-basis-label basis="projected" /> Remaining operating hours and calendar dates</p>
-          <div class="bounds">
-            @for (point of bounds(); track point.label) {
-              <div>
-                <span>{{ point.label }}</span>
-                <strong>{{ measure(point.hours, 'h') }}</strong>
-                @if (point.date) {
-                  <span>{{ point.date }}</span>
-                } @else {
-                  <small>Date unavailable · {{ words(point.reason || 'No date supplied') }}</small>
-                }
-              </div>
-            }
+          <app-life-gauge
+            [expected]="row.remaining_expected"
+            [consumed]="row.consumed_usage"
+            [late]="row.remaining_late"
+          />
+          <div class="milestones">
+            <div class="milestone-heading">
+              <strong>Remaining life at issue</strong>
+              <app-basis-label basis="projected" />
+            </div>
+            <app-prediction-scale [row]="row" [sources]="sources()" [clock]="clock()" [archived]="archived()" />
+            <ol class="bounds" role="list" aria-label="Forecast milestones at issue">
+              @for (point of bounds(); track point.key) {
+                <li [attr.data-bound]="point.key">
+                  <div class="bound-value">
+                    <span>{{ point.label }}</span>
+                    <strong>{{ point.hours == null ? 'Unavailable' : (point.hours | number:'1.0-1') + ' h' }}</strong>
+                    @if (point.date) {
+                      <span>{{ point.date }}</span>
+                    } @else {
+                      <small>Date unavailable · {{ words(point.reason || 'No date supplied') }}</small>
+                    }
+                  </div>
+                </li>
+              }
+            </ol>
           </div>
           @if (row.next_review_action) {
             <p>Next review · {{ words(row.next_review_action) }}</p>
           }
         }
         <div class="line">
-          <strong>Act by · {{ row.act_by_date || 'Unconfirmed' }}</strong>
+          <strong>Act by · {{ deadline(row) || 'Unconfirmed' }}</strong>
+          @if (row.act_by_date && row.act_by_date !== deadline(row)) {
+            <span>Original estimate · {{ row.act_by_date }}</span>
+          }
           @if (row.overdue || row.first_overdue_act_by_date) {
             <span class="warning"
               >Overdue ·
@@ -123,7 +177,7 @@ function ranges(row: Forecast) {
         </div>
         <p>
           Conservative finish ·
-          {{ row.conservative_finish_at ? (row.conservative_finish_at | siteDate) : 'Unconfirmed' }}
+          <time [attr.datetime]="row.conservative_finish_at">{{ row.conservative_finish_at ? (row.conservative_finish_at | siteDate) : 'Unconfirmed' }}</time>
         </p>
         @if (row.unconfirmed) {
           <p class="notice">Timing is unconfirmed. Review the missing boundary before scheduling.</p>
@@ -141,7 +195,7 @@ function ranges(row: Forecast) {
           <dt>Used since issue</dt>
           <dd>{{ measure(row.consumed_usage, 'h') }}</dd>
           <dt>Driver</dt>
-          <dd>{{ channel() || row.signal_id || 'Unavailable' }}</dd>
+          <dd>{{ channel() || 'Signal name unavailable' }}</dd>
           <dt>Threshold</dt>
           <dd>
             {{ row.direction || '' }} {{ measure(row.threshold, row.unit || '') }} · Version
@@ -177,19 +231,15 @@ function ranges(row: Forecast) {
             Open original readings
           </button>
         }
-        <details>
-          <summary>Evidence references · {{ row.evidence_ids.length }}</summary>
-          <p>
-            Decision · {{ row.model_result_id || 'Unknown' }} · Threshold ·
-            {{ row.threshold_id || 'Unknown' }}
-          </p>
-          <p>Readings · {{ row.evidence_ids.join(', ') || 'None recorded' }}</p>
-        </details>
+        <p>{{ row.evidence_ids.length }} supporting readings</p>
       </article>
     }
   `,
 })
 export class ForecastPanelComponent {
+  readonly sources=input<WindowSources>();
+  readonly clock=input<string|null>(null);
+  readonly archived=input(false);
   readonly record = input.required<Forecast>();
   readonly channel = input('');
   readonly inspect = output<EvidencePeriod>();
@@ -197,6 +247,7 @@ export class ForecastPanelComponent {
   readonly display = display;
   readonly words = words;
   readonly bounds = computed(() => ranges(this.record()));
+  readonly deadline = actBy;
   readonly period = computed(() => {
     const row = this.record();
     return row.evidence_from && row.evidence_to ? { from: row.evidence_from, to: row.evidence_to } : null;
@@ -260,7 +311,7 @@ export class ForecastPanelComponent {
       <div class="compare">
         <section>
           <h3>Current</h3>
-          <app-forecast-panel [record]="latest" [channel]="name(latest)" (inspect)="inspect.emit($event)" />
+          <app-forecast-panel [record]="latest" [channel]="name(latest)" [sources]="sources()" [clock]="clock()" (inspect)="inspect.emit($event)" />
         </section>
         @if (comparing()) {
           @if (prior(); as earlier) {
@@ -268,6 +319,7 @@ export class ForecastPanelComponent {
               <h3>Earlier</h3>
               <app-forecast-panel
                 [record]="earlier"
+                [sources]="sources()" [archived]="true"
                 [channel]="name(earlier)"
                 (inspect)="inspect.emit($event)"
               />
@@ -284,6 +336,8 @@ export class ForecastPanelComponent {
   `,
 })
 export class ForecastHistoryComponent {
+  readonly sources=input<WindowSources>();
+  readonly clock=input<string|null>(null);
   readonly items = input.required<Forecast[]>();
   readonly total = input.required<number>();
   readonly hasMore = input(false);
@@ -298,7 +352,8 @@ export class ForecastHistoryComponent {
     () =>
       this.items()
         .slice(1)
-        .find((v) => v.id === this.chosen()) ?? this.items()[1],
+        .find((v) => v.id === this.chosen()) ??
+      this.items().slice(1).find(v => v.status === 'available' && !v.observed_limit) ?? this.items()[1],
   );
   toggle() {
     if (!this.comparing()) this.chosen.set(this.prior()?.id ?? '');

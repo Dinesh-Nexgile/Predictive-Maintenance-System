@@ -68,10 +68,11 @@ describe("Wave 5 reporting views", () => {
     f.detectChanges();
     const read = () => f.nativeElement.textContent;
     expect(read()).toContain("7/10 available");
-    expect(read()).toContain("70%");
+    expect(read()).toContain("1 day at risk");
+    expect(f.nativeElement.querySelector("details").open).toBe(false);
     expect(read()).toContain("180 min recorded");
     expect(read()).toContain("No confirmed work");
-    expect(read()).toContain("3 unassessed");
+    expect(read()).toContain("3 Unassessed");
     expect(read()).toContain("0/1 applicable parents");
     f.componentRef.setInput("group", {
       ...group,
@@ -81,7 +82,7 @@ describe("Wave 5 reporting views", () => {
     });
     f.detectChanges();
     expect(read()).toContain("No assets in this group");
-    expect(read()).not.toContain("70%");
+    expect(read()).not.toContain("7/10 available");
   });
   it("retains an equivalent table and links distinct contributors", () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
@@ -91,10 +92,12 @@ describe("Wave 5 reporting views", () => {
     expect(chart.nativeElement.querySelector("tbody").textContent).toContain(
       "8 / 8",
     );
-    expect(chart.nativeElement.querySelector("tbody").textContent).toContain(
-      "Plant A",
-    );
-    expect(chart.nativeElement.querySelector(".hatch").style.width).toBe("10%");
+    expect(chart.nativeElement.querySelector("tbody").textContent).not.toContain("Plant A");
+    expect(chart.nativeElement.querySelector(".bar .hatch").style.width).toBe("10%");
+    chart.componentRef.setInput("day", "2026-07-01");
+    chart.detectChanges();
+    expect(chart.nativeElement.querySelector(".day-details").textContent).toContain("Plant A");
+    expect(chart.nativeElement.querySelector(".day-details").textContent).toContain("2 required");
     const f = TestBed.createComponent(ShortfallContributorsComponent);
     f.componentRef.setInput("group", group);
     f.detectChanges();
@@ -102,6 +105,39 @@ describe("Wave 5 reporting views", () => {
       "/pm/assets/parent",
     );
     expect(f.nativeElement.textContent).toContain("2 shortfall days");
+  });
+  it("shows five capacity dates per page and lets the user pick a later date", () => {
+    const fixture = TestBed.createComponent(CapacityProjectionChartComponent);
+    const dates = Array.from({ length: 12 }, (_, i) => `2026-07-${String(i + 1).padStart(2, "0")}`);
+    const days = dates.map((date) => ({ ...group.days[0], date }));
+    fixture.componentRef.setInput("group", { ...group, days });
+    fixture.detectChanges();
+
+    const page = fixture.nativeElement as HTMLElement;
+    const shown = () => Array.from(page.querySelectorAll("tbody th button"), (row) => row.textContent?.trim());
+    const pager = page.querySelector('[aria-label="Daily capacity pagination"]')!;
+    const [previous, next] = pager.querySelectorAll("button");
+    const picked: string[] = [];
+    fixture.componentInstance.pick.subscribe((date) => picked.push(date));
+
+    expect(shown()).toEqual(dates.slice(0, 5));
+    expect(previous.disabled).toBe(true);
+    next.click();
+    fixture.detectChanges();
+    expect(shown()).toEqual(dates.slice(5, 10));
+    page.querySelector<HTMLButtonElement>("tbody th button")!.click();
+    expect(picked).toEqual([dates[5]]);
+    next.click();
+    fixture.detectChanges();
+    expect(shown()).toEqual(dates.slice(10));
+    expect(next.disabled).toBe(true);
+    previous.click();
+    fixture.detectChanges();
+    expect(shown()).toEqual(dates.slice(5, 10));
+    page.querySelectorAll<HTMLButtonElement>(".days .column")[11].click();
+    fixture.detectChanges();
+    expect(picked.at(-1)).toBe(dates[11]);
+    expect(shown()).toEqual(dates.slice(10));
   });
   it("keeps null distinct from zero and submits only a reasoned version in whole minutes", () => {
     const f = TestBed.createComponent(AssumptionFormComponent);

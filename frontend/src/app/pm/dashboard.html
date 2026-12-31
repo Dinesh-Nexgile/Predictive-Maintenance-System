@@ -1,0 +1,101 @@
+<header class="page-header">
+  <h1>Categories</h1>
+  <div class="page-header-actions">
+    <a class="secondary primary" routerLink="/pm/alerts">Review alerts</a>
+    <a class="secondary" routerLink="/pm/schedule">Open schedule</a>
+    <button type="button" appPageRefresh>Refresh</button>
+  </div>
+</header>
+
+<section class="dataset-overview" aria-label="Current dataset">
+    @if (feed.view(); as status) {
+      <dl class="dataset-facts">
+        <div>
+          <dt>Current dataset</dt>
+          <dd>{{ dataset() }}</dd>
+        </div>
+        <div>
+          <dt>Equipment loaded</dt>
+          <dd class="equipment-total">{{ assetCount() ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>Playback</dt>
+          <dd>
+            <span class="dataset-state" [class.running]="status.state === 'running'">
+              {{ status.state }}
+            </span>
+          </dd>
+        </div>
+      </dl>
+    } @else {
+      <strong>{{ feed.problem() ? 'Dataset status unavailable' : 'Loading dataset…' }}</strong>
+    }
+    @if (session.can('pm.feed.control')) {
+      <a class="dashboard-text-link" routerLink="/pm/playback">
+        <app-glyph path="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM10 8l6 4-6 4z" />
+        Open playback
+      </a>
+    }
+</section>
+
+<section class="dashboard-categories" aria-labelledby="categories-title">
+  <h2 class="category-heading" id="categories-title">Equipment categories</h2>
+  @if (counts.loading() || counts.problem()) {
+    <app-load-state [state]="counts" />
+  }
+  @if (previewCounts.problem()) {
+    <app-load-state [state]="previewCounts" />
+  }
+  <div class="category-grid" [attr.aria-busy]="counts.loading() || previewCounts.loading()">
+    @for (domain of domains; track domain.code) {
+      @let loaded = counts.data()?.[domain.code];
+      @let active = (loaded ?? 0) > 0 || loadedDomain() === domain.code;
+      @let preview = loaded === 0 && !active;
+      @let total = preview ? previewCounts.data()?.[domain.code] : loaded;
+      <article
+        class="category-card"
+        [attr.data-domain]="domain.code"
+        [class.active-category]="active"
+        [attr.aria-labelledby]="'category-title-' + domain.code"
+      >
+        <figure class="category-media">
+          <div [class]="'category-art category-art-' + domain.code" aria-hidden="true"></div>
+          <figcaption class="category-caption">{{ domain.illustration }}</figcaption>
+        </figure>
+        <div class="category-body">
+          <div class="category-title-row">
+            <h3 class="category-title" [id]="'category-title-' + domain.code">{{ domain.name }}</h3>
+            @if (active) {
+              <span class="current-dataset">
+                Active<span class="sr-only"> dataset</span>
+              </span>
+            }
+          </div>
+          <p class="category-summary">{{ domain.description }}</p>
+          <ul class="category-equipment" aria-label="Equipment examples" role="list">
+            @for (example of domain.examples; track example) {
+              <li>{{ example }}</li>
+            }
+          </ul>
+        </div>
+        <footer class="category-footer">
+          <div class="category-count">
+            @if (total != null) {
+              <span class="category-number" [class.has-equipment]="total > 0">{{ total }}</span>&ngsp;
+              <span>{{ total === 1 ? 'asset' : 'assets' }} {{ preview ? 'available' : 'loaded' }}</span>
+            }
+          </div>
+          <a
+            class="category-action"
+            routerLink="/pm/assets"
+            [queryParams]="{ domain: domain.code }"
+            [attr.aria-label]="(preview ? 'Preview ' : 'View ') + domain.name + ' equipment'"
+          >
+            {{ preview ? 'Preview' : 'View' }}
+            <app-glyph path="M4 12h15m-6-6 6 6-6 6" />
+          </a>
+        </footer>
+      </article>
+    }
+  </div>
+</section>

@@ -1,0 +1,259 @@
+<ng-content select="[run-panel]" />
+@let results = state.data()?.inventory;
+@let output = finding();
+@let componentId = currentId();
+<section class="panel equipment" [class.simulation]="!run()" aria-labelledby="playback-results-title">
+  <header class="results-header">
+    <h2 id="playback-results-title">Playback results</h2>
+    @if (results) {
+      @let processed = feed.view()?.processed_seq ?? run()?.processed_seq ?? 0;
+      <dl class="result-metrics">
+        <div>
+          <dt>Equipment assessed</dt>
+          <dd>{{ results.assessed }} / {{ results.equipment }}</dd>
+          @if (results.incomplete) {
+            <dd class="metric-note">{{ results.incomplete }} incomplete</dd>
+          }
+        </div>
+        <div [class.alerts]="results.alerts.length > 0"><dt>Active alerts</dt><dd>{{ results.alerts.length }}</dd></div>
+        <div><dt>Intervals processed</dt><dd>{{ processed }}</dd></div>
+      </dl>
+    }
+    <div class="results-tools">
+      @if (run()?.state === 'unavailable' && feed.control()) {
+        @if (feed.view()?.state === 'running') {
+          <button type="button" [disabled]="feed.blocked()" (click)="feed.pause()">Pause simulation</button>
+        } @else {
+          <button type="button" class="primary" [disabled]="feed.blocked()" (click)="feed.command('start')">
+            {{ feed.view()?.committed_seq ? 'Resume simulation' : 'Start simulation' }}
+          </button>
+        }
+      }
+      <a routerLink="/pm/alerts">View alerts <app-glyph path="M5 12h14m-6-6 6 6-6 6" /></a>
+    </div>
+  </header>
+  @if (!results || state.problem() || state.partial()) {
+    <app-load-state [state]="state" />
+  }
+  @if (results) {
+    @if (results.components.length) {
+      <app-playback-picker [parts]="results.components" [selectedId]="componentId" (selected)="select($event)" />
+    } @else {
+      <p class="results-state">No components available.</p>
+    }
+    @if ((feed.view()?.committed_seq ?? 0) > (feed.view()?.processed_seq ?? run()?.processed_seq ?? 0)) {
+      <p class="results-state" role="status">Assessing new readings…</p>
+    }
+  }
+</section>
+<ng-content />
+@if (results) {
+    @let life = estimate();
+    @let alert = output?.alert;
+    @let issue = output?.anomaly;
+    <section class="panel assessment" aria-label="Assessment outputs">
+      <header class="assessment-head">
+        <h2>Latest assessment</h2>
+        @if (current(); as part) { <span>{{ part.tag }} · {{ part.name }}</span> }
+      </header>
+      <div class="output-grid">
+        <section class="output-card detection" aria-labelledby="playback-anomaly-title"
+          [attr.data-tone]="issue?.status === 'active' ? issue?.severity : issue?.status">
+          <header>
+            <h3 id="playback-anomaly-title"><app-glyph path="M2 12h5l3-9 4 18 3-9h5" />Anomaly detection</h3>
+            @if (issue) {
+              <span class="status">{{ words(issue.severity) }} · {{ words(issue.status) }}</span>
+            }
+          </header>
+          @if (issue; as anomaly) {
+            @let signals = output?.signals ?? [];
+            @let previous = output?.previous ?? [];
+            <div class="detection-info">
+              <strong class="result-value">{{ words(anomaly.issue_group) }}</strong>
+              <span class="output-note">{{ detectionSource(anomaly.method) }}@if (signals.length) { · {{ signals.join(', ') }} }</span>
+            </div>
+            @if (trace(); as chart) {
+              <figure class="trace">
+                <svg viewBox="0 0 320 56" preserveAspectRatio="none" role="img"
+                  [attr.aria-label]="words(chart.name) + ' trend, ' + (chart.start | date:'d MMM HH:mm':'+0530') + ' to ' + (chart.end | date:'d MMM HH:mm':'+0530') + ' IST'">
+                  <title>{{ words(chart.name) }} · {{ chart.start | date:'d MMM, HH:mm':'+0530' }} – {{ chart.end | date:'d MMM, HH:mm':'+0530' }} IST</title>
+                  <defs>
+                    <linearGradient id="signal-shade" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0" stop-color="currentColor" stop-opacity=".22" />
+                      <stop offset="1" stop-color="currentColor" stop-opacity=".02" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M0 12H320M0 34H320M0 56H320" stroke="var(--line)" stroke-dasharray="3 4"/>
+                  <path [attr.d]="chart.fill" fill="url(#signal-shade)" />
+                  <path [attr.d]="chart.line" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                  <line [attr.x1]="chart.x" [attr.x2]="chart.x" y1="0" y2="56" stroke="currentColor" stroke-dasharray="3 2"/>
+                  @if (chart.y !== null) {
+                    <circle [attr.cx]="chart.x" [attr.cy]="chart.y" r="4.4" fill="currentColor" stroke="white" stroke-width="2" />
+                  }
+                </svg>
+                <figcaption>
+                  <span>Detected <time [attr.datetime]="anomaly.detected_at">{{ anomaly.detected_at | date:'d MMM, HH:mm':'+0530' }} IST</time></span>
+                  @if (chart.value != null) {
+                    <strong><span class="sr-only">{{ words(chart.name) }} at detection </span>{{ chart.value | number:'1.0-2' }} {{ chart.unit }}</strong>
+                  }
+                </figcaption>
+              </figure>
+            } @else {
+              <p class="output-note">Detected <time [attr.datetime]="anomaly.detected_at">{{ anomaly.detected_at | date:'d MMM, HH:mm':'+0530' }} IST</time></p>
+            }
+            <details>
+              <summary>Detection history</summary>
+              <dl class="anomaly-times">
+                <div>
+                  <dt>Change began</dt>
+                  <dd><time [attr.datetime]="anomaly.change_began_at">{{ anomaly.change_began_at | date: 'd MMM, HH:mm:ss' : '+0530' }} IST</time></dd>
+                </div>
+                <div>
+                  <dt>Detected</dt>
+                  <dd><time [attr.datetime]="anomaly.detected_at">{{ anomaly.detected_at | date: 'd MMM, HH:mm:ss' : '+0530' }} IST</time></dd>
+                </div>
+                @if (anomaly.history.at(-1); as event) {
+                  @if (event.occurred_at !== anomaly.detected_at) {
+                    <div>
+                      <dt>{{ words(event.change) }}</dt>
+                      <dd><time [attr.datetime]="event.occurred_at">{{ event.occurred_at | date: 'd MMM, HH:mm:ss' : '+0530' }} IST</time></dd>
+                    </div>
+                  }
+                }
+              </dl>
+              @if (previous.length) {
+                <div class="anomaly-history">
+                  <h4>Previous anomalies</h4>
+                  <ul>
+                    @for (item of previous; track item.id) {
+                      <li>{{ words(item.issue_group) }} · <time [attr.datetime]="item.detected_at">{{ item.detected_at | date: 'd MMM, HH:mm:ss' : '+0530' }} IST</time></li>
+                    }
+                  </ul>
+                </div>
+              }
+            </details>
+          } @else if (alert) {
+            <strong class="result-value">{{ alert.issue_group ? words(alert.issue_group) : 'Maintenance alert' }}</strong>
+            <p class="output-note">First identified <time [attr.datetime]="alert.first_identified_at">{{ alert.first_identified_at | date: 'd MMM, HH:mm:ss' : '+0530' }} IST</time></p>
+          } @else if (output) {
+            <div class="empty-state">
+              <app-glyph path="M2 12h5l3-9 4 18 3-9h5" />
+              <strong>No recorded anomaly</strong>
+            </div>
+          } @else if (componentId && state.loading()) {
+            <p>Loading assessment…</p>
+          } @else {
+            <p>Choose equipment to view detections</p>
+          }
+        </section>
+        <section class="output-card life" aria-labelledby="playback-life-title"
+          [attr.data-tone]="life?.observed_limit ? 'critical' : remaining() ? 'available' : 'unknown'">
+          <header>
+            <h3 id="playback-life-title"><app-glyph path="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2" />Remaining useful life</h3>
+            @if (life?.observed_limit || remaining()) {
+              <app-basis-label [basis]="life?.observed_limit ? 'recorded' : 'estimated'" />
+            }
+          </header>
+          @let reading = remaining();
+          <div class="life-main">
+            <div class="dial" [class.unmeasured]="reading?.percent == null && !life?.observed_limit" aria-hidden="true">
+              <svg viewBox="0 0 96 96" fill="none">
+                <circle class="ring" cx="48" cy="48" r="40" pathLength="100" />
+                @if (reading?.percent != null) {
+                  <circle class="progress" cx="48" cy="48" r="40" pathLength="100"
+                    [attr.stroke-dasharray]="reading?.percent + ' 100'" transform="rotate(-90 48 48)" />
+                }
+              </svg>
+              @if (life?.observed_limit) {
+                <app-glyph path="M12 3 1.8 21h20.4L12 3zM12 9v5m0 3v.1" />
+              } @else if (reading?.percent != null) {
+                <strong>{{ reading?.percent | number:'1.0-0' }}%</strong>
+              } @else {
+                <app-glyph path="M12 3v9l7 4" />
+              }
+            </div>
+            <div>
+              @if (life?.observed_limit) {
+                <strong class="result-value">Maintenance limit reached</strong>
+              } @else if (reading) {
+                <app-basis-label basis="estimated" [badge]="false">
+                  <strong class="hours"><b>{{ reading.hours | number:'1.0-1' }}</b> operating hours</strong>
+                </app-basis-label>
+                <p class="output-note">
+                  @if (reading.atIssue) { At issue }
+                  @else { Of {{ reading.expected | number:'1.0-1' }} h estimated at issue }
+                </p>
+              } @else if (life) {
+                <strong class="result-value">Estimate unavailable</strong>
+                @if (unavailableReason(life.unavailable_reason); as reason) {
+                  <p class="output-note">{{ reason }}</p>
+                }
+              } @else {
+                <strong>{{ output ? 'Awaiting estimate' : 'Awaiting assessment' }}</strong>
+              }
+            </div>
+          </div>
+          @if (reading?.range; as range) {
+            <ng-container [ngTemplateOutlet]="lifeRange" [ngTemplateOutletContext]="{ $implicit: range }" />
+          }
+          @if (reading && life?.expected_date) {
+            <p class="output-note"><app-basis-label basis="projected">Expected limit {{ life?.expected_date | siteDate }}</app-basis-label></p>
+          }
+          @if (lastEstimate(); as last) {
+            <details class="history">
+              <summary>Last available estimate</summary>
+              <p class="output-note">Historical · <time [attr.datetime]="last.at">{{ last.at | date:'d MMM yyyy, HH:mm':'+0530' }} IST</time></p>
+              <app-basis-label basis="estimated">
+                <strong>{{ last.reading.hours | number:'1.0-1' }} operating hours at issue</strong>
+              </app-basis-label>
+              @if (last.reading.range; as range) {
+                <ng-container [ngTemplateOutlet]="lifeRange" [ngTemplateOutletContext]="{ $implicit: range }" />
+              }
+            </details>
+          } @else if (life?.issued_at && !reading) {
+            <p class="output-note">Assessed <time [attr.datetime]="life?.issued_at">{{ life?.issued_at | date:'d MMM, HH:mm':'+0530' }} IST</time></p>
+          }
+          <ng-template #lifeRange let-range>
+            <div class="range">
+              <div aria-hidden="true"><i [style.left.%]="range.position"></i></div>
+              <span>Early {{ range.early | number:'1.0-1' }} h</span>
+              <span>Late {{ range.late | number:'1.0-1' }} h</span>
+            </div>
+          </ng-template>
+        </section>
+        <section class="output-card action" aria-labelledby="playback-action-title"
+          [attr.data-tone]="alert?.state === 'closed' ? 'resolved' : alert?.urgency">
+          <header>
+            <h3 id="playback-action-title"><app-glyph path="M21 6.5a6 6 0 0 1-7.8 7.8L6.8 21a2.7 2.7 0 0 1-3.8-3.8l6.7-6.4A6 6 0 0 1 17.5 3L14 6.5 17.5 10z" />Maintenance action</h3>
+            @if (alert) {
+              <span class="status">{{ words(alert.urgency) }}<span class="sr-only"> priority</span> · {{ words(alert.state) }}</span>
+            }
+          </header>
+          @let deadline = alert?.act_by_date || life?.act_by_date;
+          @let action = alert?.next_action || life?.next_review_action;
+          @if (alert) {
+            <div class="priority" aria-hidden="true">
+              @for (level of levels; track level) {
+                <span [class.selected]="level === alert.urgency">{{ words(level) }}</span>
+              }
+            </div>
+          }
+          @if (action) {
+            <p [class.result-value]="!!alert">{{ action }}</p>
+          } @else if (!deadline && !alert) {
+            <p>No action recorded</p>
+          }
+          @if (deadline) {
+            <p class="output-note"><app-basis-label basis="projected"><span>Act by <strong><time [attr.datetime]="deadline">{{ deadline | siteDate }}</time></strong></span></app-basis-label></p>
+          } @else if (alert?.first_overdue_act_by_date && alert?.state !== 'closed') {
+            <p class="output-note"><app-basis-label basis="projected"><span>Overdue since {{ alert?.first_overdue_act_by_date | date:'d MMM yyyy' }}</span></app-basis-label></p>
+          }
+          @if (alert) {
+            <a [routerLink]="['/pm/alerts', alert.id]">Open alert <app-glyph path="M5 12h14m-6-6 6 6-6 6" /></a>
+          } @else if (output) {
+            <a [routerLink]="['/pm/assets', output.assetId]">Open equipment <app-glyph path="M5 12h14m-6-6 6 6-6 6" /></a>
+          }
+        </section>
+      </div>
+    </section>
+}

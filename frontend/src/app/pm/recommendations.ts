@@ -63,7 +63,7 @@ export class PmRecommendationService {
     </p>
     @if (row.observed_at) {
       <a [routerLink]="['/pm/assets', alert().asset_id]" [queryParams]="query()"
-        >Open {{ row.code }} readings · {{ row.observed_at | siteDate }}</a
+        >Open {{ row.code }} readings · <time [attr.datetime]="row.observed_at">{{ row.observed_at | siteDate }}</time></a
       >
     } @else {
       No observation recorded
@@ -122,7 +122,7 @@ export class ActionOptionsComponent {
     @let row = revision();
     <h3>{{ heading() }} · v{{ row.version_no }}</h3>
     <small
-      >{{ row.created_at | siteDate }}
+      ><time [attr.datetime]="row.created_at">{{ row.created_at | siteDate }}</time>
       @if (row.decision_id) {
         · Used for approval
       }

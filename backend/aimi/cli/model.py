@@ -5,11 +5,21 @@ from aimi.ml import artifacts, data
 from aimi.pm.registry import register
 
 
-def run_model(home, action, seed):
+def run_model(
+    home, action, seed, *, profile_campaign=False, extended_cohort=False, robust_campaign=False
+):
     root = home / "cohorts" / str(seed)
     if action == "generate":
-        metadata = data.generate(root, seed)
+        metadata = data.generate(
+            root,
+            seed,
+            profile_campaign=profile_campaign,
+            extended_cohort=extended_cohort,
+            robust_campaign=robust_campaign,
+        )
         return {k: metadata[k] for k in ("data_sha256", "counts", "preparation")}
+    if profile_campaign or extended_cohort or robust_campaign:
+        raise ValueError("choose the profile protocol when generating the cohort")
     dataset = data.read(root)
     if dataset["seed"] != seed or dataset["sample"]:
         raise ValueError("full matching cohort required")

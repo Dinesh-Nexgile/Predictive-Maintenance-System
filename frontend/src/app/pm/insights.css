@@ -3,16 +3,12 @@
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-header,
 .toolbar,
 .metrics {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.85rem;
-}
-header {
-  justify-content: space-between;
 }
 .toolbar {
   align-items: end;
@@ -49,7 +45,7 @@ textarea {
 }
 .panel,
 details {
-  margin-block: 1rem;
+  margin-block: var(--page-section-gap);
 }
 summary {
   cursor: pointer;

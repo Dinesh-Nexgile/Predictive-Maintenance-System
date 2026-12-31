@@ -1,0 +1,148 @@
+<section aria-labelledby="playback-model-title" class="monitor">
+  @let item = target();
+  @let view = snapshot();
+  @let record = data();
+  @let sensor = selected();
+  <header>
+    <h2 id="playback-model-title">Model visualization</h2>
+    @if (item) {
+      @if (!focusId() && !guided() && !assessment() && targets().length > 1) {
+        <mat-select aria-label="Recorded component" panelClass="workspace-select-options"
+          [value]="item.part.id" (selectionChange)="choose($event.value)" disableOptionCentering>
+          @for (entry of targets(); track entry.part.id) {
+            <mat-option [value]="entry.part.id">{{ entry.label }}</mat-option>
+          }
+        </mat-select>
+      } @else { <strong>{{ item.label }}</strong> }
+    }
+    @if (view) {
+      <div class="timestamp">
+        @if (!view.latest && view.life?.demo_mode; as mode) { {{ words(mode) }} · }
+        <span [class.live]="live()">{{ live() ? 'Live demo' : 'Recorded demo' }}</span>
+        {{ view.frame.time | date:'d MMM yyyy, HH:mm':'+0530' }} IST
+      </div>
+    }
+  </header>
+  @if (catalogue.problem() || source.problem()) {
+    <div class="message" role="alert">
+      {{ record ? 'Could not update the recording.' : 'Could not load the recording.' }}
+      <button type="button" (click)="retry()">Retry</button>
+    </div>
+  }
+  @if (item && record && view && sensor) {
+    <div class="visual">
+      <app-playback-viewer [part]="item.part" [tone]="view.tone" [status]="words(view.status)"
+        [readings]="modelReadings()" (signalSelected)="focusSignal($event)"
+        [turning]="turning()" [frame]="index()" />
+      <div class="readout">
+        <div class="sensors" role="group" aria-label="Sensor readings">
+          @for (row of view.readings; track row.series.id) {
+            <button type="button" [attr.aria-pressed]="row.series.id === sensor.series.id"
+              (click)="focusSignal(row.series.id)" [class.outside]="row.outside">
+              <span>{{ words(row.series.name) }}</span>
+              <strong>{{ row.sample?.value == null ? '—' : (row.sample?.value | number:'1.1-3') }}
+                <small>{{ row.series.unit }}</small>
+              </strong>
+              @if (row.sample?.expected_low != null && row.sample?.expected_high != null) {
+                <span class="bounds">Expected
+                  <b>{{ row.sample?.expected_low | number:'1.0-2' }}–{{ row.sample?.expected_high | number:'1.0-2' }}</b>
+                </span>
+              }
+              @if (row.outside) {
+                <app-glyph path="M12 3 1.8 21h20.4L12 3zM12 9v5m0 3v.1" />
+                <span class="sr-only">Outside expected range</span>
+              }
+            </button>
+          }
+        </div>
+        <div class="chart">
+          <div class="legend">
+            <h3>{{ words(sensor.series.name) }} trend</h3>
+            <span>Expected range</span><span>Outside range</span>
+          </div>
+          <app-playback-plot [frames]="record.frames" [sensor]="sensor.series.id" [index]="index()"
+            (seek)="seek($event)" />
+        </div>
+        <div class="outlook">
+          @if (view.expected != null) {
+            <div>
+              <span>Remaining life{{ view.atIssue ? ' at issue' : '' }}</span>
+              <app-basis-label basis="projected" [badge]="false">
+                <strong>{{ view.expected | number:'1.0-1' }} h</strong>
+              </app-basis-label>
+            </div>
+            @if (view.early != null && view.late != null) {
+              <div>
+                <span>Estimated range</span>
+                <strong>{{ view.early | number:'1.0-1' }}–{{ view.late | number:'1.0-1' }} h</strong>
+              </div>
+            }
+            <div>
+              <span>Act by{{ view.latest && view.life?.overdue ? ' · Overdue' : view.life?.unconfirmed ? ' · Unconfirmed' : '' }}</span>
+              <strong>{{ view.date ? (view.date | date:'d MMM yyyy':'+0530') : 'Not set' }}</strong>
+            </div>
+          } @else {
+            <div><span>Remaining life</span><strong>{{ explanation() }}</strong></div>
+          }
+          <button type="button" aria-label="Forecast details" title="Forecast details"
+            [attr.aria-expanded]="details()" aria-controls="prediction-detail" (click)="details.set(!details())">
+            <app-glyph [path]="details() ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'" />
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="prediction-detail" [hidden]="!details()">
+      <strong>Maintenance forecast</strong>
+      @if (view.life; as result) {
+        <app-basis-label [basis]="result.observed_limit ? 'recorded' : 'projected'" [badge]="false">
+          {{ result.method === 'model' ? 'Trained model' : result.method === 'formula' ? 'Statistical forecast' : words(result.method) }}
+          · Issued <time [attr.datetime]="result.issued_at">{{ result.issued_at | date:'d MMM yyyy, HH:mm':'+0530' }} IST</time>
+        </app-basis-label>
+        @if (view.expected != null) {
+          <span>Remaining life in operating hours{{ view.atIssue ? ' when the estimate was issued' : ' after recorded usage' }}.</span>
+          @if (result.expected_date) { <span>Estimated limit · {{ result.expected_date | date:'d MMM yyyy':'+0530' }}</span> }
+        }
+        @if (result.next_review_action) { <span>{{ words(result.next_review_action) }}</span> }
+      } @else { <span>{{ explanation() }}</span> }
+      @if (view.repair; as repair) { <span>{{ repair.detail }} · <span class="time-text">{{ repair.time | date:'d MMM, HH:mm':'+0530' }} IST</span></span> }
+    </div>
+    @if (record.frames.length > 1) {
+      <div class="timeline" role="group" aria-label="Recording controls">
+        <button class="primary" type="button" (click)="toggle()">
+          <app-glyph [path]="playing() ? 'M8 5v14M16 5v14' : 'M6 4v16l13-8z'" />
+          {{ playing() ? 'Pause replay' : 'Play recording' }}
+        </button>
+        <button type="button" (click)="cycleSpeed()" [attr.aria-label]="'Replay speed ' + speed() + '×'">
+          {{ speed() }}×
+        </button>
+        <input #scrubber type="range" min="0" [max]="record.frames.length - 1" step="1"
+          aria-label="Recording position" [attr.aria-valuetext]="view.frame.time | date:'d MMM, HH:mm':'+0530'"
+          [value]="index()" (input)="seek(scrubber.valueAsNumber)"
+          [style.--progress]="100 * index() / (record.frames.length - 1) + '%'" />
+        <button type="button" (click)="latest()" [disabled]="view.latest">
+          Latest <app-glyph path="M4 5v14l11-7zM19 5v14" />
+        </button>
+      </div>
+      <div class="events" role="group" aria-label="Jump to a recorded event">
+        <button type="button" (click)="seek(0)" [attr.aria-current]="index() === 0">
+          Start <span class="time-text">{{ record.frames[0].time | date:'d MMM, HH:mm':'+0530' }}</span>
+        </button>
+        @for (mark of record.marks; track $index) {
+          <button type="button" [attr.data-kind]="mark.kind" [title]="mark.detail"
+            (click)="seek(mark.index)" [attr.aria-current]="index() === mark.index">
+            {{ mark.label }} <span class="time-text">{{ mark.time | date:'d MMM, HH:mm':'+0530' }}</span>
+          </button>
+        }
+      </div>
+    }
+  } @else if (item && !source.problem() && !source.loading()) {
+    <div class="visual">
+      <app-playback-viewer [part]="item.part" tone="neutral" status="Insufficient data" [turning]="false" [frame]="0" />
+      <p class="message" role="status">Waiting for the first sensor readings from {{ item.label }}.</p>
+    </div>
+  } @else if (!catalogue.problem() && !source.problem()) {
+    <p class="message" role="status">
+      {{ catalogue.loading() || source.loading() ? 'Loading recorded readings…' : 'No recorded readings for this selection yet.' }}
+    </p>
+  }
+</section>

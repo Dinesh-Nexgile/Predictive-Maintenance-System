@@ -1,0 +1,84 @@
+:host { display: block; min-width: 0; }
+.asset { display: flex; align-items: center; gap: var(--compact-gap); }
+app-glyph { display: flex; flex: none; }
+table { table-layout: fixed; overflow-wrap: anywhere; }
+.equipment :is(th, td) {
+  vertical-align: middle;
+  padding: .8rem .65rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.equipment th:first-child { padding-left: var(--inset); width: 25%; }
+.equipment th:nth-child(2) { width: 14%; }
+.equipment th:nth-child(3) { width: 14%; }
+.equipment th:nth-child(4) { width: 25%; }
+.equipment thead th { padding-block: .65rem; }
+.equipment tbody th { background: transparent; }
+tbody tr { position: relative; }
+.equipment:not(.samples) tbody tr:is(:hover, :focus-within) {
+  background: #f1fafa;
+  box-shadow: inset 3px 0 var(--teal);
+}
+.asset app-glyph {
+  justify-content: center;
+  width: 2.45rem;
+  height: 2.45rem;
+  border-radius: .68rem;
+  color: var(--teal);
+  background: var(--light);
+}
+.asset :is(a, .asset-tag) { font-size: 1rem; font-weight: 700; }
+.asset a::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.equipment small { display: block; font-weight: 430; margin-top: .16rem; }
+.equipment .field-title { display: none; }
+.equipment td { font-weight: 550; }
+.equipment .availability { position: relative; padding-right: 2.25rem; }
+.availability app-glyph {
+  color: var(--slate);
+  position: absolute;
+  right: .8rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.known_available { color: #126c54; }
+.known_unavailable { color: var(--danger); }
+.samples .availability { padding-right: .65rem; }
+.sample-condition { color: #374958; background: #edf2f5; }
+.sample-availability { color: var(--slate); }
+
+@container (max-width: 63rem) {
+  .equipment :is(th, td) { padding-inline: .45rem; }
+  .asset app-glyph { display: none; }
+}
+@container (max-width: 54rem) {
+  table.equipment, .equipment tbody { display: block; }
+  .equipment thead { display: none; }
+  .equipment tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .5rem 1rem;
+    align-items: center;
+    border-block: 1px solid var(--line);
+    padding: 1rem var(--inset);
+  }
+  .equipment tbody tr + tr { border-top: 0; }
+  .equipment tbody tr > :is(td, th) { border: 0; padding: 0; width: auto; }
+  .asset app-glyph { display: flex; }
+  .location { grid-row: 2; grid-column: 1 / -1; color: var(--slate); }
+  .location, .location small { font-size: .83rem; font-weight: 450; }
+  .location small { display: inline; }
+  .location small::before { content: ' · '; }
+  .condition { grid-row: 1; grid-column: 2; }
+  .equipment .field-title { display: block; margin: 0 0 .2rem; }
+  .availability app-glyph { display: none; }
+}
+
+@container (max-width: 42rem) {
+  .equipment tbody tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .asset app-glyph { display: none; }
+  .condition { justify-self: end; }
+}
+@container (max-width: 27rem) {
+  .equipment tbody tr { column-gap: .35rem; }
+  .equipment tbody :is(.component, .availability) { grid-column: 1 / -1; }
+}

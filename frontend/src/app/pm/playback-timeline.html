@@ -1,0 +1,26 @@
+<section class="playback-status" aria-label="Playback status" [class.attention]="run().state === 'paused'">
+  <div class="status-row">
+    <div class="story" role="status" [attr.data-state]="run().state">
+      @let current = status();
+      <h3>
+        @if (run().state === 'done') {
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20">
+            <circle cx="10" cy="10" r="10" fill="#0c7766" />
+            <path d="m5 10 3 3 7-7" stroke="white" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        }
+        <span>{{ current.title }}</span>
+      </h3>
+      <p>{{ current.detail }}</p>
+    </div>
+    <ng-content select="[playback-controls]" />
+  </div>
+
+  @if (run().state === 'running' || run().state === 'paused') {
+    <div class="run-progress">
+      <label for="playback-progress">Progress</label>
+      <progress id="playback-progress" [value]="playbackPercent()" max="100"></progress>
+      <strong aria-hidden="true">{{ playbackPercent() }}%</strong>
+    </div>
+  }
+</section>

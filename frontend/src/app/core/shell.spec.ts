@@ -3,9 +3,10 @@ import { Component } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ApiClient, clientHeaders, AuthService, ProblemHandler } from './api';
 import { SessionStore, Session } from './session';
+import { workspaceSections } from './navigation';
 import { LoginPageComponent } from './account';
 import { SettingsPageComponent } from '../admin/settings';
 import {
@@ -14,6 +15,7 @@ import {
   QuantityPipe,
   SiteDatePipe,
   BasisLabelComponent,
+  ClockComponent,
   TimePairComponent,
   LoadState,
   LoadStateComponent,
@@ -49,6 +51,29 @@ function session(permissions = ['core.config.manage']): Session {
     idle_expires_at: new Date(Date.now() + 3600000).toISOString(),
   };
 }
+
+describe('Workspace navigation', () => {
+  it('combines assigned role menus, checks permissions and lists shared pages once', () => {
+    const view = session(['pm.asset.read', 'pm.model.read', 'pm.history.read', 'core.audit.read']);
+    const visible = () => workspaceSections(view).flatMap(({ links }) => links.map((link) => link.path));
+    view.user.assignments = [{ id: 'tech', role_code: 'PM_TECHNICIAN', asset_group_id: 'north' }];
+    expect(visible()).toEqual(['/pm/jobs', '/pm/assets', '/pm/schedule']);
+
+    view.user.assignments = [
+      ...view.user.assignments,
+      { id: 'review', role_code: 'PM_REVIEWER', asset_group_id: 'south' },
+      { id: 'review-north', role_code: 'PM_REVIEWER', asset_group_id: 'north' },
+    ];
+    expect(visible()).toEqual([
+      '/pm/jobs', '/pm/assets', '/pm/live', '/pm/alerts', '/pm/continuity', '/pm/schedule',
+      '/pm/forecast-review', '/pm/decisions', '/pm/recurring', '/pm/models',
+    ]);
+    view.permissions = view.permissions.filter((permission) => permission !== 'pm.model.read');
+    expect(visible()).not.toContain('/pm/models');
+    view.user.must_change_password = true;
+    expect(visible()).toEqual([]);
+  });
+});
 @Component({
   imports: [
     BasisLabelComponent,
@@ -147,6 +172,27 @@ describe('Local shell', () => {
     expect(new DurationPipe().transform(-90)).toBe('−1 h 30 min');
     expect(new SiteDatePipe().transform(at)).toContain('06:00:00');
     expect(new SiteDatePipe().transform('2026-06-01')).toBe('2026-06-01');
+  });
+  it('advances the current clock independently of a paused scenario', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    const live = '2026-12-29T11:46:00.000Z';
+    vi.setSystemTime(new Date(live));
+    const fixture = TestBed.createComponent(ClockComponent);
+    try {
+      fixture.componentRef.setInput('showCurrentTime', true);
+      fixture.componentRef.setInput('clock', at);
+      fixture.detectChanges();
+      const clock = fixture.nativeElement.querySelector('.current-time time');
+      expect(clock.getAttribute('datetime')).toBe(live);
+      expect(clock.textContent).toContain('17:16:00');
+      vi.advanceTimersByTime(2000);
+      fixture.detectChanges();
+      expect(clock.textContent).toContain('17:16:02');
+      expect(fixture.nativeElement.textContent).toContain('Synthetic time · 01 Jun 2026, 06:00:00');
+    } finally {
+      fixture.destroy();
+      vi.useRealTimers();
+    }
   });
   it('keeps a command key on retry and attaches version, correlation and CSRF', async () => {
     store.accept(session());
@@ -260,12 +306,17 @@ describe('Local shell', () => {
     expect(store.phase()).toBe('active');
   });
   it('guards every feature route, including metadata-only model access', () => {
-    expect(pmRoutes.length).toBe(20);
-    expect(pmRoutes.find((r) => r.path === 'playback')?.data?.['permission']).toBe('pm.feed.control');
+    for (const path of ['dashboard', 'categories']) {
+      expect(pmRoutes.find((r) => r.path === path)?.data?.['permission']).toBe('pm.asset.read');
+    }
+    for (const path of ['playback', 'playback/supervised']) {
+      expect(pmRoutes.find((r) => r.path === path)?.data?.['permission']).toBe('pm.feed.control');
+    }
+    expect(pmRoutes.find((r) => r.path === 'playback/visualization')?.redirectTo).toBe('playback');
     for (const path of ['decisions', 'history']) {
       expect(pmRoutes.find((r) => r.path === path)?.data?.['permission']).toBe('pm.history.read');
     }
-    for (const route of [...pmRoutes, ...adminRoutes]) {
+    for (const route of [...pmRoutes, ...adminRoutes].filter((r) => !r.redirectTo)) {
       expect(route.data?.['permission']).toBeTruthy();
       expect(route.canActivate?.length).toBe(1);
     }

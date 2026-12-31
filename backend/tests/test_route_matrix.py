@@ -112,7 +112,8 @@ def inventory():
       /assets /assets/{aid} /assets/{aid}/shared-stop-options /bookings
       /comparison-groups /comparison-groups/{id}/patterns /components/{cid}/forecasts
       /components/{cid}/history /components/{cid}/model-results /components/{cid}/subsystem-status
-      /cost-assumptions /cost-comparisons /history /jobs /jobs/{jid} /plan-options /plan-options/{id}
+      /cost-assumptions /cost-comparisons /equipment-catalogue /feed/alert-completion
+      /history /jobs /jobs/{jid} /plan-options /plan-options/{id}
       /profiles /readiness /readiness/projection /reporting-groups /reports/{id} /reports/{id}/file
       /resources/conflicts /resources/demand /reviews/forecasts /reviews/missed /reviews/warnings
       /schedule-evaluations /shared-findings /shared-findings/{id} /updates
@@ -127,6 +128,9 @@ def inventory():
         "/planning/{resource} /resources/{resource} /resources/allocations /runs/{id} /runs/{id}/events /runs/{id}/playback",
     )
     yield from register("GET", {INGEST}, "/feed/checkpoint")
+    yield from register("GET", READ, "/live")
+    yield from register("POST", {PLAN}, "/live/plan")
+    yield from register("POST", {TECH}, "/live/work")
     yield from register("POST", {ADMIN}, "/master/{resource} /profiles /models/{id}/activate")
     yield from register("PATCH*", {ADMIN}, "/master/{resource}")
     yield from register("POST", READ, "/cost-comparisons /reports")
@@ -154,7 +158,9 @@ def inventory():
         "POST*",
         {PLAN},
         """
-       /alerts/{id}/close /bookings/{bid}/reschedule /feed/pause /feed/start /jobs/{jid}/allocations
+       /alerts/{id}/close /alerts/{id}/confirm-repair /bookings/{bid}/reschedule
+       /feed/pause /feed/playback/refresh /feed/quick-assessment /feed/quick-assessment/repair
+       /feed/start /jobs/{jid}/allocations
        /jobs/{jid}/booking /jobs/{jid}/outcome-overrides /plan-options/{id}/apply
        /plan-options/{id}/evaluate /runs/{id}/commands /runs/{id}/playback
        /scenarios/{id}/commands /shared-findings/{id}/follow-ups
@@ -165,7 +171,7 @@ def inventory():
         {PLAN},
         "/alerts/{id} /jobs/{jid} /plan-options/{id} /planning/{resource} /resources/{resource}",
     )
-    yield from register("PUT*", {PLAN}, "/feed/speed /feed/pause-points")
+    yield from register("PUT*", {PLAN}, "/feed/dataset /feed/demo-mode /feed/speed /feed/pause-points")
 
 
 CASES = tuple(inventory())

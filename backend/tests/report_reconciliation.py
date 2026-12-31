@@ -72,7 +72,10 @@ def locked_campaign(home, seed):
     assert digest(cal["summary"]) == expected["calibration_digest"]
     assert cal["summary"]["candidate_digest"] == expected["candidate_digest"]
     for key, value in calibration.summarize(
-        cal["members"], data.PROFILES, candidate["checksums"]["life"]
+        cal["members"],
+        data.PROFILES,
+        candidate["checksums"]["life"],
+        selection=candidate["selection"],
     ).items():
         assert cal["summary"][key] == value, key
     assert read("evaluation.lock.json") == {

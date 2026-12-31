@@ -1,25 +1,61 @@
 import { randomUUID } from 'node:crypto';
 import { Browser, Page } from '@playwright/test';
-import { test, expect, signIn, signInApi, layout, accessibility } from './fixture';
+import { test, expect, signIn, signInApi, signOut, layout, accessibility } from './fixture';
 
 const link = (page: Page, name: string) =>
   page.getByRole('navigation').getByRole('link', { name, exact: true }).press('Enter');
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' });
 
+test('a completed job returns to the full schedule from the calendar and job details', async ({ page }) => {
+  await signIn(page, 'pm_planner');
+  const job = {
+    id: 'completed-1', asset_id: 'asset-1', code: 'JOB-101', tag: 'A-01', status: 'completed',
+    action_name: 'Inspect cooler', component_name: 'Cooler', duration_min: 30,
+    alert_id: 'alert-1', alert: { state: 'closed' },
+  };
+  const items = [job, { ...job, id: 'completed-2', asset_id: 'asset-2', tag: 'A-02', code: 'JOB-102' }];
+  await page.route(/\/api\/v1\/pm\/jobs(\?.*)?$/, route =>
+    route.fulfill({ json: { items, total: items.length, next_cursor: null } }));
+  await page.route('**/api/v1/pm/jobs/completed-1', route => route.fulfill({ json: job }));
+  await page.goto('/pm/schedule');
+  const back = page.getByRole('link', { name: 'Back to schedule', exact: true });
+  const open = button(page, /JOB-101.*Completed/);
+  const other = button(page, /JOB-102.*Completed/);
+  await expect(other).toBeVisible();
+  await expect(back).toHaveCount(0);
+  await open.click();
+  await expect(other).toHaveCount(0);
+  await back.click();
+  await expect(page).toHaveURL(/\/pm\/schedule$/);
+  await expect(other).toBeVisible();
+  await open.click();
+  await page.getByRole('link', { name: job.code, exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Work history' })).toBeVisible();
+  await page.reload();
+  await back.press('Enter');
+  await expect(page).toHaveURL(/\/pm\/schedule$/);
+  await expect(other).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Equipment', exact: true })).toHaveValue('');
+  await page.goto('/pm/jobs/completed-1?status=completed');
+  await expect(page.getByRole('link', { name: /Back to jobs/ })).toHaveAttribute('href', '/pm/jobs?status=completed');
+  await expect(back).toHaveCount(0);
+  await signOut(page);
+});
+
 test('reviewer reads alert, scheduling and job queues through first-load and refresh failures', async ({
   page,
 }) => {
   await signIn(page, 'pm_reviewer');
   await expect(page.getByRole('link', { name: 'Planning inputs' })).toHaveCount(0);
-  for (const [name, path, heading] of [
-    ['Alerts', 'alerts', /\d+ alerts/],
-    ['Schedule', 'bookings', /Calendar by equipment/],
-    ['My jobs', 'jobs', /\d+ jobs/],
+  for (const [screen, path, heading] of [
+    ['alerts', 'alerts', /^Active alerts$/],
+    ['schedule', 'bookings', /Calendar by equipment/],
+    ['jobs', 'jobs', /\d+ jobs/],
   ] as const) {
     const pattern = '**/api/v1/pm/' + path + '{,?*}';
     await page.route(pattern, (route) => route.abort('failed'));
-    await link(page, name);
+    await page.goto('/pm/' + screen);
     await expect(page.getByText(/Cannot reach the local service/).first()).toBeVisible();
     const section = page.getByRole('heading', { name: heading });
     await expect(section).toHaveCount(0);
@@ -33,13 +69,46 @@ test('reviewer reads alert, scheduling and job queues through first-load and ref
       predicate: (request) => new URL(request.url()).pathname === '/api/v1/pm/' + path,
     });
     await Promise.all([outage, refresh.click()]);
-    await expect(page.getByText(/Showing previous data/)).toBeVisible();
-    await expect(section).toBeVisible();
+    await expect(page.getByText(/Cannot reach the local service/).first()).toBeVisible();
+    await expect(section).toHaveCount(0);
     await page.unroute(pattern);
+    await refresh.press('Enter');
+    await expect(section).toBeVisible();
     await layout(page);
     await accessibility(page);
     await expect(button(page, /Manage alert|Compare windows|Assign technician|Start job/)).toHaveCount(0);
   }
+});
+
+test('planning inputs show five records per page and reset when changing categories', async ({ page }) => {
+  await signIn(page, 'pm_planner');
+  const items = Array.from({ length: 12 }, (_, index) => ({
+    id: 'window-' + index, version: 1, asset_id: 'equipment-1', note: 'Window ' + (index + 1),
+    start_at: '2026-08-18T02:30:00Z', end_at: '2026-08-18T10:30:00Z',
+  }));
+  await page.route(/\/api\/v1\/pm\/planning\/windows(\?|$)/, route =>
+    route.fulfill({ json: { items, total: items.length, next_cursor: null } }));
+  await page.goto('/pm/planning-inputs');
+  const rows = page.getByRole('table', { name: 'Windows' }).locator('tbody tr');
+  const pager = page.getByRole('group', { name: 'Constraints pagination' });
+  await expect(rows).toHaveCount(5);
+  await expect(pager).toContainText('1–5 of 12');
+  await expect(button(page, 'Previous page')).toBeDisabled();
+  await button(page, 'Next page').click();
+  await expect(rows).toHaveCount(5);
+  await expect(rows.first()).toContainText('Window 6');
+  await rows.first().getByRole('button', { name: 'Edit' }).click();
+  await expect(page.getByRole('dialog').getByLabel('Note')).toHaveValue('Window 6');
+  await button(page, 'Cancel').click();
+  await button(page, 'Last page').click();
+  await expect(rows).toHaveCount(2);
+  await expect(pager).toContainText('11–12 of 12');
+  await expect(button(page, 'Next page')).toBeDisabled();
+  await button(page, /^Minimums/).click();
+  await expect(rows).toHaveCount(0);
+  await button(page, /^Windows/).click();
+  await expect(pager).toContainText('1–5 of 12');
+  await signOut(page);
 });
 
 test('planner can validate and cancel input changes and navigate by keyboard', async ({ page }) => {
@@ -165,12 +234,15 @@ if (withParts || process.env['AIMI_JUNE_BROWSER'] === 'yes') {
     };
     await signIn(page, 'pm_planner');
     await link(page, 'Alerts');
+    await button(page, 'Filters').press('Enter');
     await page.getByLabel('Group code').fill('FLEET-NORTH');
     await button(page, 'Apply filters').press('Enter');
     await page.getByRole('link', { name: /LV-07/ }).first().press('Enter');
     await expect(page.getByRole('heading', { name: /LV-07 · Alert details/ })).toBeVisible();
     const detail = page.url();
     await expect(page.getByText(/First detection/).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Detected change' })).toHaveCount(1);
+    await expect(page.getByRole('heading', { name: 'Estimated remaining life' })).toHaveCount(1);
     await layout(page);
     await accessibility(page);
     await page
@@ -181,6 +253,7 @@ if (withParts || process.env['AIMI_JUNE_BROWSER'] === 'yes') {
     await expect(button(page, 'Show all signals')).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(detail);
+    await page.getByText('Alert activity and settings', { exact: true }).press('Enter');
     await button(page, 'Close alert').press('Enter');
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Closure reason').selectOption('other');
@@ -200,13 +273,14 @@ if (withParts || process.env['AIMI_JUNE_BROWSER'] === 'yes') {
     const jobLink = page.getByRole('link', { name: /^JOB-/ });
     await expect(jobLink).toBeVisible({ timeout: 30000 });
     const code = (await jobLink.innerText()).trim();
-    await jobLink.press('Enter');
-    await page.getByRole('link', { name: 'View schedule' }).press('Enter');
-    await expect(page.getByRole('heading', { name: 'Compatible shared stops' })).toBeVisible();
     await button(page, 'Assign technician').press('Enter');
     await dialog.getByRole('combobox', { name: 'Technician', exact: true }).selectOption({ index: 1 });
     await button(page, 'Save assignment').press('Enter');
-    await expect(page.getByText('Assignment updated.')).toBeVisible();
+    await expect(page.getByText('Assigned to Pm Technician.')).toBeVisible();
+    await expect(button(page, 'Change technician')).toBeVisible();
+    await jobLink.press('Enter');
+    await page.getByRole('link', { name: 'View schedule' }).press('Enter');
+    await expect(page.getByRole('heading', { name: 'Compatible shared stops' })).toBeVisible();
     await expect(page.getByText(/Technician · Pm Technician/).first()).toBeVisible();
     await expect(button(page, 'Compare windows')).toBeEnabled();
     await button(page, 'Compare windows').press('Enter');
@@ -238,16 +312,23 @@ if (withParts || process.env['AIMI_JUNE_BROWSER'] === 'yes') {
     await expect(page.getByText('Planned', { exact: true })).toBeVisible();
     await signIn(leader, 'pm_leader');
     await link(leader, 'Readiness');
-    const group = leader.locator('app-availability-summary').filter({ hasText: 'LV-07' });
+    const group = leader.locator('app-availability-summary').filter({ hasText: 'Fleet North' });
+    await expect(group).toBeVisible();
+    const population = leader.getByLabel('Show population', { exact: true });
+    if (await population.isVisible()) await population.selectOption({ label: 'Fleet North' });
     const available = group.getByRole('heading');
     await expect(available).toContainText('9/10 available');
-    const projected = leader
-      .locator('app-capacity-projection-chart')
-      .getByRole('row')
-      .filter({ hasText: '2026-06-11' })
-      .filter({ hasText: 'LV-07' });
+    const capacity = leader.locator('section.panel').filter({ has: group })
+      .locator('app-capacity-projection-chart');
+    const nextDates = capacity.getByRole('button', { name: 'Next', exact: true });
+    await nextDates.press('Enter');
+    await nextDates.press('Enter');
+    const projected = capacity.getByRole('row').filter({ hasText: '2026-06-11' });
     await expect(projected).toContainText('8 / 8');
-    await expect(projected).toContainText('Margin 0');
+    await projected.getByRole('button', { name: '2026-06-11' }).press('Enter');
+    const dailyDetails = capacity.locator('.day-details');
+    await expect(dailyDetails.locator('dl > div').filter({ hasText: 'Capacity margin' }).locator('dd')).toHaveText('0');
+    await expect(dailyDetails).toContainText('LV-07');
     await advance('2026-06-11T02:30:00.000Z');
     await change('speed', 1);
     const work = technician.getByRole('dialog');
@@ -263,14 +344,14 @@ if (withParts || process.env['AIMI_JUNE_BROWSER'] === 'yes') {
     await button(leader, 'Refresh').press('Enter');
     await expect(available).toContainText('8/10 available');
     await button(technician, 'Refresh').press('Enter');
-    await expect(technician.getByText(/Synthetic time · 11 Jun 2026, 1[1-9]:/)).toBeVisible({ timeout: 30000 });
     await button(technician, 'Complete job').press('Enter');
-    await work.getByLabel(/Effective end/).fill('2026-06-11T11:00');
+    await work.getByText('Optional details', { exact: true }).press('Enter');
+    await work.getByLabel('Enter a different finish time').check();
+    await work.getByLabel(/Finish time/).fill('2026-06-11T11:00');
     await work.getByRole('combobox', { name: 'Finding', exact: true }).selectOption('suspected_confirmed');
     await work.getByLabel('Work performed').fill('Bearing replaced');
     if (withParts) await work.getByLabel('parts (INR)').fill('1250');
-    await button(technician, 'Review work').press('Enter');
-    await button(technician, 'Confirm completion').press('Enter');
+    await work.getByRole('button', { name: 'Complete job', exact: true }).press('Enter');
     await expect(technician.getByText('Awaiting evidence', { exact: true })).toBeVisible();
     if (withParts) await expect(technician.getByText(/INR\s*1,250\.00/).first()).toBeVisible();
     else await expect(technician.getByText('Not recorded', { exact: true }).first()).toBeVisible();
@@ -318,14 +399,13 @@ if (withParts || process.env['AIMI_JUNE_BROWSER'] === 'yes') {
       .toBe(true);
     await button(leader, 'Refresh').press('Enter');
     await expect(available).toContainText('9/10 available');
-    await group.getByText('Parent records and subsystem checks').press('Enter');
+    await group.getByText('Equipment records and checks').press('Enter');
     const asset = group.getByRole('row').filter({ hasText: 'LV-07' });
     await expect(asset).toContainText('healthy');
     await expect(asset).toContainText('180 min recorded');
 
     await page.goto(detail);
-    await button(page, 'Close alert').press('Enter');
-    await dialog.getByLabel('Closure reason').selectOption('confirmed_resolution');
+    await expect(page.getByRole('heading', { name: 'Technician report' })).toBeVisible();
     await button(page, 'Confirm closure').press('Enter');
     await expect(page.getByText('Closed', { exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'Back to alerts' }).press('Enter');
@@ -362,13 +442,14 @@ if (withParts || process.env['AIMI_JUNE_BROWSER'] === 'yes') {
     await expect(report.getByRole('row').filter({ hasText: /parts.*1,250\.00/ })).toHaveCount(1);
     await layout(leader);
     await accessibility(leader);
-    await link(leader, 'Decision history');
+    await leader.goto('/pm/decisions');
     await leader.getByLabel('Asset tag or ID').fill('LV-07');
     await leader.getByLabel('Job code or ID').fill(code);
     await leader.getByLabel('Action contains').fill('job.corrected');
     await button(leader, 'Apply filters').press('Enter');
-    await expect(leader.getByText(/^1 authorized record/)).toBeVisible();
-    await expect(leader.getByRole('heading', { name: /job\.corrected/ })).toBeVisible();
+    await expect(leader.getByText('1 entry shown', { exact: true })).toBeVisible();
+    await leader.getByText('Job completion corrected', { exact: true }).click();
+    await expect(leader.getByText('job.corrected', { exact: true })).toBeVisible();
     await expect(leader.getByText(/Bench check now available/).first()).toBeVisible();
     await expect(leader.getByRole('link', { name: /Superseded completion/ })).toBeVisible();
   });

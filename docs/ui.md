@@ -8,7 +8,7 @@ For the steps from alert review through scheduling, technician assignment, check
 
 Find the generated credentials in the demo home's private `demo-accounts.txt` file. Use **Tab** to move from username to password, then **Enter** to sign in. The eye control toggles password visibility. A failed sign-in uses one message for unknown accounts and incorrect passwords. Five failures trigger a one-minute lock. Wait for the indicated interval before retrying.
 
-**My account** lists only the current user's roles and local service status. The header shows synthetic time in Asia/Kolkata when a checkpoint exists. Sessions use real time. **Change password** requires the current password and a new password of at least ten characters. A required change blocks access to other screens. Changing a password ends all sessions for that account. Sign in again.
+**My account** shows your profile, assigned roles, access scope and session limits. Expand **View permissions** to see what your account can do. Session times use real time in IST. **Change password** requires the current password and a new password of at least ten characters. A required change blocks access to other screens. Changing a password ends all sessions for that account. Sign in again.
 
 Sessions expire after 60 idle minutes or 12 hours from sign-in, whichever comes first. A warning appears two minutes before expiry. **Stay signed in** checks the session again and can extend idle time, subject to the absolute limit. A revoked session or failed security-token check sends the user back to sign-in. Sign back in as the same account with unchanged access and reopen the previous editor to recover unsaved account text or settings. Each editor keeps its draft separately. Passwords are never restored. A full reload loses drafts.
 
@@ -31,13 +31,17 @@ Only the security auditor can open **Audit trail**. Filter by actor username or 
 
 ## Find and inspect equipment
 
-1. Sign in with access to an asset group and choose **Equipment**. Enter part of a tag, or choose a group, site or equipment type. Expand **Component and profile filters** to search by domain, exact parent tag or ID, component name or ID, profile code or ID, positive revision number and method. **Search** starts again on page one. **Clear filters** removes the query.
+1. Sign in with access to an asset group and choose **Equipment**. Enter part of a tag, or choose a group, site or equipment type. Open **Filters** for domain, exact parent tag or ID, component name or ID, profile code or ID, positive revision number and method. **Search** starts again on page one. **Clear filters** removes the query. The total covers all matches and the condition counts describe the current page.
 2. Open a tag. The condition badge, driving component and assessment time explain the parent roll-up. Incomplete coverage can coexist with a critical warning. Last-known severity includes the age of the evidence. Availability is an independent operational record. Unknown availability is never inferred from condition.
 3. Choose a component to inspect the method and each signal's value, units, freshness, operating context and reason when assessment is unavailable. In the June fixture, find **LV-05** and choose **L01** to inspect the missing pump temperature. Missing evidence has no invented value.
 4. **Show period** applies an Asia/Kolkata interval. **Latest 24 hours** follows the synthetic clock. The horizontal axis is observation time, even when a reading arrived late. Each unit has its own scale. The shaded area represents the expected range where known. A gap breaks the measured line. Where a series is reduced, the server keeps the minimum, maximum and last samples per interval. Numbered event buttons open a two-hour interval centred on the event.
 5. The readings table below the plot includes the same samples and gaps with observation and receipt times, freshness and context. Tab to the table and use the arrow keys to scroll. Use **Previous readings** and **Next readings** for longer periods. **Back to equipment** or browser Back restores the filter and list position.
 
 Open equipment pages check for scoped changes every three real seconds. Hidden tabs suspend checks and catch up on return. A failed check shows the last successful status time when available. Use **Refresh status** or **Refresh** to retry. A change of run, sign-out or loss of authorization clears the protected view. Automatic checks do not extend the idle session. No pages make requests to remote services.
+
+**Current equipment** shows the loaded domain. When you switch datasets, its category button disappears and the previous category returns. All categories use the same table layout. Datasets outside the workspace show a labelled simulated sample with component names. These samples have no recorded assessment or availability.
+
+Equipment tables show up to five assets per page. For a sample dataset, open **Compare readings** to see sensor values. Select a column heading to sort all assets and return to page one. Components of the same asset stay together. When several components have the same signal, the highest reading determines the asset’s sort position. A dash means the sensor does not apply. **Not recorded** means the sensor has no sample. Bars use the highest value in each column across all pages. **Full precision** keeps the current page and shows up to eight decimal places.
 
 ## Review warnings, forecasts and usage
 
@@ -67,7 +71,11 @@ The control bar shows the current fixture, running or paused state, synthetic cl
 
 Planners with control over the whole active fixture can **Start**, **Pause** or **Resume** the simulation. A pause waits for the current batch. Select **1×**, **2×** or **4×** for up to two, four or eight synthetic hours per three-second interval. **Pause at story steps** changes automatic pauses. While a request is pending the panel keeps the last confirmed values. Review the latest state before retrying a conflict or interrupted command.
 
-**Reset or switch fixture** opens the authorized choices. Administrators instead use **Settings** → **Check reset status**, which requests minimal status without equipment details. Choose a fixture or keep the current one, then choose **Reset demo**. Read the confirmation carefully. **Escape** or **Cancel** leaves the run untouched. **Confirm reset** archives the database, installs the starting data and signs everyone out. Only the last five archives are retained. Unsaved work is lost. After success, sign in again. After interruption, recheck the active fixture before retrying.
+In **Playback**, select a dataset and choose **Pause simulation** if the feed is running. Wait for the current interval to finish. **Load dataset** changes the selected equipment within the workspace. **Switch workspace** opens a reset confirmation for a different workspace.
+
+For additional choices, open **Simulation settings** → **Reset or switch dataset**. Select the demo dataset, choose **Pause to switch dataset** if needed, then **Switch demo dataset**. Your selection stays in place during the pause. Administrators can use **Settings** → **Check reset status** to select a fixture and choose **Reset demo**.
+
+**Escape** or **Cancel** closes the confirmation and leaves a paused simulation paused. **Confirm reset** archives the database, installs the starting data and signs everyone out. Only the last five archives are retained. Unsaved work is lost. After success, sign in again. After interruption, recheck the active fixture before retrying.
 
 ## Maintain configuration
 

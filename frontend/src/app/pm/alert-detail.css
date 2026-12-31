@@ -1,0 +1,133 @@
+.alert-header a {
+  display: inline-block;
+  margin-block-end: 0.35rem;
+}
+
+.alert-header h1,
+.alert-panel h2,
+.alert-panel h3,
+.alert-panel p,
+.alert-secondary p {
+  margin: 0;
+}
+
+.alert-panel {
+  container-type: inline-size;
+}
+
+.alert-panel-heading,
+.alert-settings {
+  gap: 0.65rem 1rem;
+}
+
+.alert-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+}
+
+.alert-badges .urgent {
+  color: #862234;
+  background: #ffeff1;
+}
+
+.alert-badges .high {
+  color: #75460a;
+  background: #fff1dc;
+}
+
+.alert-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr);
+  border-block: 1px solid var(--line);
+  margin-block: 0.85rem 0.7rem;
+}
+
+.alert-fact {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+.alert-fact:first-child {
+  padding-inline-start: 0;
+}
+
+.alert-fact + .alert-fact {
+  border-inline-start: 1px solid var(--line);
+}
+
+.alert-panel .fact-value {
+  font-weight: 630;
+}
+
+.fact-note,
+.alert-links small,
+.alert-settings p {
+  color: var(--slate);
+  font-size: 0.9rem;
+}
+
+.fact-note.overdue {
+  color: #862234;
+}
+
+.maintenance-action,
+.alert-settings {
+  margin-block-start: 0.65rem;
+}
+
+.maintenance-action > div:first-child {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.technician-review {
+  display: grid;
+  gap: 0.45rem;
+  border-block-start: 1px solid var(--line);
+  margin-block-start: 0.85rem;
+  padding-block-start: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.report-actions {
+  margin-block-start: 0.25rem;
+}
+
+.alert-secondary {
+  padding-block: 0.45rem;
+}
+
+.alert-secondary[open] {
+  padding-block-end: 0.85rem;
+}
+
+.alert-settings ~ .alert-badges {
+  margin-block: 0.75rem;
+}
+
+.alert-secondary ul {
+  margin: 0;
+  padding-inline-start: 1.4rem;
+  max-block-size: 12rem;
+  overflow: auto;
+}
+
+@container (max-width: 650px) {
+  .alert-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .alert-fact {
+    padding-inline: 0;
+  }
+
+  .alert-fact + .alert-fact {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--line);
+  }
+}

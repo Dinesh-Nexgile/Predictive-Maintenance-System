@@ -1,5 +1,5 @@
 import json
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Query, Request
 
@@ -9,7 +9,7 @@ from aimi.core.identity import Cursor, Filter, Limit, _read, requires
 
 from . import condition
 from .assessment import freshness, limit_minutes
-from .assets_models import AssetPage, AssetView, HistoryView
+from .assets_models import AssetPage, AssetView, EquipmentCatalogue, HistoryView
 from .equipment_api import now as cutoff
 from .equipment_api import routes
 
@@ -165,7 +165,11 @@ def assets(
                     clause += f" AND {column}=?"
                     values.append(value)
             if method:
-                clause += " AND (SELECT method FROM pm_model_result WHERE component_id=m.id AND assessed_at<=? ORDER BY assessed_at DESC,rowid DESC LIMIT 1)=?"
+                clause += """ AND (SELECT CASE
+                        WHEN json_extract(explanation_json,'$.origin')='unavailable' THEN NULL
+                        ELSE method END FROM pm_model_result
+                        WHERE component_id=m.id AND assessed_at<=?
+                        ORDER BY assessed_at DESC,rowid DESC LIMIT 1)=?"""
                 values.extend([now, method])
             clause += ")"
         total = c.exec_driver_sql("SELECT count(*) " + clause, tuple(values)).scalar()
@@ -201,6 +205,50 @@ def detail(aid: str, request: Request) -> AssetView:
         if not asset:
             raise Problem(404, "NOT_FOUND")
         return _view(c, asset, cutoff(c), condition.configuration(c))
+
+    return _read(request, select)
+
+
+@router.get("/equipment-catalogue")
+@requires("pm.asset.read")
+def equipment_catalogue(
+    request: Request, domain: Literal["land", "factory", "air", "marine"]
+) -> EquipmentCatalogue:
+    from .catalogue import reference
+    from .fixtures import CATALOGUE_FIXTURES, fixture_equipment, fixture_preview
+
+    def select(*_):
+        data = reference()
+        datasets = []
+        for fixture in CATALOGUE_FIXTURES:
+            equipment = [
+                entry
+                for entry in fixture_equipment(data, fixture)
+                if entry[2][0]["domain"] == domain
+            ]
+            if not equipment:
+                continue
+            sample_at, readings = fixture_preview(fixture, equipment)
+            items = []
+            for tag, platform, assigned in equipment:
+                components = [
+                    {
+                        "profile": profile["code"],
+                        "name": profile["component"],
+                        "revision": profile["revision"],
+                        "signals": [
+                            {
+                                **{k: channel[k] for k in ("code", "name", "unit")},
+                                "value": readings[(tag + ":" + profile["code"], channel["code"])],
+                            }
+                            for channel in profile["signals"]
+                        ],
+                    }
+                    for profile in assigned
+                ]
+                items.append({"tag": tag, "name": platform, "components": components})
+            datasets.append({"fixture": fixture, "sample_at": iso(sample_at), "items": items})
+        return EquipmentCatalogue(fixtures=datasets)
 
     return _read(request, select)
 

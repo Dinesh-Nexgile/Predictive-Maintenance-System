@@ -205,7 +205,7 @@ export class AuthService {
     const session = this.session.current();
     try {
       await this.api.post('/api/v1/auth/logout', undefined);
-      this.session.end('anonymous', 'Signed out.', true);
+      this.session.end('anonymous', '', true);
     } catch {
       // A lost response cannot prove server-side revocation. Erase local authority
       // without claiming success or clearing a newer account that won the race.

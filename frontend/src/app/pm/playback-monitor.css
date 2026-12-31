@@ -1,0 +1,122 @@
+:host { display: block; min-width: 0; container-type: inline-size; }
+.monitor {
+  padding: 1rem 1.2rem; border: 1px solid var(--line); background: var(--surface);
+  border-radius: var(--workspace-panel-radius); box-shadow: var(--panel-shadow);
+  font-variant-numeric: tabular-nums;
+}
+header, .timestamp, .legend, .legend span, .timeline, .events, .message {
+  display: flex; gap: .65rem; align-items: center; flex-wrap: wrap;
+}
+h2, h3 { margin: 0; }
+.monitor header { gap: .6rem 1.1rem; }
+.monitor mat-select {
+  max-width: 100%; width: 17rem; font-size: .92rem; min-height: 2.3rem;
+  background: var(--surface-muted); border-color: var(--line);
+}
+.timestamp { margin-left: auto; color: var(--slate); }
+.timestamp span {
+  padding: .18rem .55rem; border-radius: .45rem; background: var(--surface-muted);
+  color: var(--slate); font-weight: 600; font-size: .79rem;
+}
+.timestamp span.live { color: var(--teal); background: var(--light); }
+.visual {
+  margin-top: .9rem; display: grid; grid-template-columns: 43fr 57fr;
+  gap: 1.25rem; align-items: stretch;
+}
+.readout { min-width: 0; display: grid; align-content: space-between; gap: .75rem; }
+.sensors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(7.3rem, 100%), 1fr)); gap: .55rem; }
+.sensors button {
+  display: grid; justify-items: start; justify-content: start; position: relative; gap: .15rem;
+  padding: .55rem .9rem; border-color: var(--line); text-align: left; font-size: .85rem;
+  color: var(--slate); font-weight: 500; line-height: 1.3;
+}
+.monitor .sensors button[aria-pressed=true] {
+  color: var(--teal); background: #eefafa; border-color: #0a8d8b;
+}
+.sensors strong { font-size: 1.4rem; color: var(--ink); }
+.sensors small { font-size: .85rem; font-weight: 500; color: var(--slate); }
+.bounds {
+  position: absolute; right: .9rem; bottom: .75rem; text-align: right;
+  font-size: .76rem; line-height: 1.5; color: var(--slate); font-weight: 400;
+}
+.bounds b { display: block; font-weight: 500; }
+.sensors button { container-type: inline-size; }
+@container (max-width: 13rem) { .bounds { display: none; } }
+.sensors .outside strong, .sensors app-glyph { color: #a24e08; }
+.sensors app-glyph { position: absolute; top: .5rem; left: 50%; }
+.legend { margin-bottom: .55rem; font-size: .77rem; gap: .3rem 1rem; color: var(--slate); }
+.legend h3 { margin-right: auto; font-size: .94rem; color: var(--ink); }
+.legend span { gap: .35rem; }
+.legend span::before { content: ''; background: #d9f2ee; width: 1rem; height: .65rem; border-radius: .15rem; }
+.legend span + span::before { background: #bf6514; width: .48rem; height: .48rem; border-radius: 50%; }
+.outlook {
+  display: flex; flex-wrap: wrap; gap: .5rem; padding: .65rem 0; border-radius: .6rem;
+  background: #eff5fa; min-height: 4.25rem; align-items: center; overflow-wrap: anywhere;
+}
+.outlook > div { flex: 1 1 auto; padding-inline: .85rem; display: grid; gap: .14rem; }
+.outlook > div + div { border-left: 1px solid #d5e1eb; }
+.outlook span { color: var(--slate); font-size: .8rem; }
+.outlook strong { font-size: 1rem; line-height: 1.35; font-weight: 600; }
+.outlook app-basis-label strong { color: var(--teal); font-weight: 700; font-size: 1.1rem; }
+.outlook button {
+  margin-right: .6rem; padding: .3rem; min-height: 2rem; display: inline-flex;
+  background: transparent; border-color: transparent; color: var(--teal);
+}
+#prediction-detail:not([hidden]) {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: .4rem 1.25rem;
+  padding: .7rem .85rem; font-size: .87rem; color: var(--slate); margin-top: .75rem;
+  border-left: 3px solid var(--teal); background: var(--surface-muted);
+}
+#prediction-detail strong { color: var(--ink); }
+.timeline { margin-top: 1rem; }
+.timeline button, .events button { min-height: 2.35rem; padding: .4rem .75rem; font-size: .86rem; }
+.timeline .primary { min-width: 9rem; }
+.timeline app-glyph { display: inline-flex; transform: scale(.85); }
+.monitor .timeline input[type=range] {
+  appearance: none; cursor: pointer; flex: 1 1 8rem; width: 100%; min-width: 0;
+  padding: 0; margin: 0 .45rem; height: 2rem; min-height: 2rem;
+  background: linear-gradient(to right, var(--teal) var(--progress), #d8e4ed var(--progress))
+    center / 100% .35rem no-repeat;
+  border: none; border-radius: 0; box-shadow: none; accent-color: var(--teal);
+}
+.timeline input[type=range]::-webkit-slider-thumb {
+  appearance: none; height: 1rem; width: 1rem; border: 2px solid white; border-radius: 50%;
+  background: var(--teal); box-shadow: 0 0 0 1px var(--teal);
+}
+.monitor .timeline input[type=range]:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.events { gap: .4rem; margin-top: .8rem; }
+.events button {
+  gap: .45rem; min-height: 2rem; padding: .35rem .6rem; border: 1px solid var(--line);
+  font-size: .8rem; color: var(--ink); flex-wrap: wrap;
+}
+.events button::before { content: ''; width: .45rem; height: .45rem; border-radius: 50%; background: #8098ad; }
+.events [data-kind=alert]::before { background: #c06a16; }
+.events [data-kind=estimate]::before { background: var(--teal); }
+.events [data-kind=repair]::before { background: #4775ca; }
+.events [data-kind=resolved]::before { background: #169568; }
+.events span { color: var(--slate); font-weight: 400; }
+.events button[aria-current=true] { border-color: var(--teal); background: var(--light); }
+.message { margin: 1rem 0 0; color: var(--slate); }
+@container (max-width: 54rem) {
+  .visual { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+  .timestamp { margin-left: 0; }
+  .monitor { padding: .85rem; }
+  .events button { flex: 1 1 9rem; }
+}
+@container (max-width: 33rem) {
+  .monitor mat-select { width: 100%; }
+  .monitor .timeline input[type=range] { order: -1; flex-basis: 100%; }
+  .timeline { gap: .4rem; }
+  .timeline button { padding: .4rem; flex: auto; }
+  .timeline .primary { min-width: 0; }
+  .legend h3 { flex-basis: 100%; }
+  .sensors button { padding-inline: .55rem; }
+  .sensors app-glyph { display: none; }
+  .outlook > div { padding-inline: .6rem; flex-basis: 43%; }
+  .outlook > div + div { border: none; }
+  .outlook strong { font-size: .9rem; }
+  .outlook { position: relative; }
+  .outlook button { position: absolute; bottom: .5rem; right: 0; }
+  .outlook div:only-of-type { padding-right: 3rem; }
+  .events button { flex-basis: 7rem; }
+}

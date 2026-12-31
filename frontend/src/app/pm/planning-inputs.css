@@ -1,0 +1,179 @@
+:host {
+  display: block;
+  container-type: inline-size;
+  --inset: clamp(.9rem, 1.7cqi, 1.4rem);
+  --rule: 1px solid var(--line);
+}
+.panel {
+  padding: 0;
+  overflow: clip;
+  font-family: var(--app-font);
+  font-variant-numeric: tabular-nums;
+}
+.panel-heading, .heading, .category-bar, .categories, .zone, .target,
+.pager, .page-controls, .usage-actions, .panel label {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+.panel-heading, .category-bar, .pager {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding-inline: var(--inset);
+}
+.panel-heading { padding-block: .95rem; }
+.heading { flex-wrap: wrap; }
+.heading h2, .panel label, .panel label select { margin: 0; }
+.panel label, .panel label select, .usage-actions { min-inline-size: 0; }
+app-glyph { display: inline-flex; flex: none; }
+.category-bar { gap: .7rem; padding-bottom: .85rem; }
+.categories { flex-wrap: wrap; gap: .35rem; }
+.categories button {
+  border-color: transparent;
+  color: var(--slate);
+  padding: .36rem .6rem;
+  gap: .5rem;
+}
+.categories button span {
+  border-radius: .42rem;
+  padding: .08rem .4rem;
+  color: var(--slate);
+  background: var(--surface-muted);
+  font-size: var(--text-small-size);
+  font-weight: var(--text-semibold);
+  min-width: 1.4rem;
+}
+.categories button[aria-pressed=true] {
+  border-color: #add9db;
+  background: var(--light);
+  color: var(--control-green-hover);
+  box-shadow: none;
+}
+.categories button[aria-pressed=true] span { color: white; background: var(--control-green); }
+.categories button:hover { background: var(--surface-muted); }
+.zone { font-size: var(--text-small-size); color: var(--slate); gap: .38rem; }
+.zone app-glyph, .row-action app-glyph { transform: scale(.82); }
+
+.panel table { border-top: var(--rule); }
+.panel table :is(td, th) { padding: .68rem .65rem; }
+.panel table :is(td, th):first-child { padding-left: var(--inset); }
+.panel table :is(td, th):last-child { padding-right: var(--inset); }
+.panel table thead th { font-size: var(--text-small-size); }
+.panel table tbody th {
+  font-size: var(--text-control-size);
+  font-weight: var(--text-semibold);
+  color: var(--ink);
+  background: transparent;
+  max-width: 22rem;
+}
+.panel table tbody tr:last-child > * { border-bottom: 0; }
+.asset-tag {
+  color: #294766;
+  background: #eaf0f8;
+  font-size: var(--text-small-size);
+  padding: .18rem .5rem;
+  border-radius: .4rem;
+  flex: none;
+  max-width: 55%;
+}
+.entries .description { color: var(--slate); max-width: 21rem; }
+.entries .row-action { width: 1%; text-align: end; }
+.row-action button {
+  white-space: nowrap;
+  min-width: max-content;
+  min-height: 2.05rem;
+  border-color: var(--line);
+  padding: .25rem .58rem .25rem .35rem;
+  gap: .25rem;
+}
+.usage-actions { flex-wrap: wrap; }
+.usage-actions select { width: min(24rem, 38cqi); }
+.usage .panel-heading { gap: .85rem; }
+.panel .no-rows { border-top: var(--rule); margin: 0; padding: 1.8rem var(--inset); text-align: center; }
+
+.pager {
+  padding-block: .7rem;
+  border-top: var(--rule);
+  color: var(--slate);
+  font-size: var(--text-control-size);
+}
+.pager strong { font-weight: var(--text-semibold); color: var(--ink); }
+.page-controls { gap: .35rem; }
+.page-controls button {
+  padding: .25rem;
+  min-width: 2.15rem;
+  min-height: 2.15rem;
+  border-color: var(--line);
+}
+.page-controls button:disabled { color: var(--slate); background: var(--surface-muted); }
+.pager label { margin-inline: .4rem; font-weight: var(--body-font-weight); color: var(--slate); }
+.pager label select {
+  width: 5rem;
+  min-height: 2.15rem;
+  padding-block: .2rem;
+  font-size: var(--text-control-size);
+  font-weight: var(--text-semibold);
+}
+
+@container (width < 54rem) {
+  .category-bar { align-items: flex-start; }
+  .panel table, .panel tbody { display: block; }
+  .panel thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .panel tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    align-items: center;
+    gap: .6rem 1rem;
+    padding: .8rem var(--inset);
+    border-bottom: var(--rule);
+  }
+  .panel tbody tr:last-child { border: 0; }
+  .panel table tbody tr > :is(td, th):nth-child(n) {
+    border: 0;
+    padding: 0;
+    max-width: none;
+    width: auto;
+  }
+  .entries th[scope=row] { grid-column: 1 / 3; }
+  .entries .row-action { grid-column: 3; grid-row: 1; }
+  .entries .description { grid-column: 1 / -1; }
+  .periods tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  td[data-label]::before {
+    display: block;
+    content: attr(data-label);
+    color: var(--slate);
+    font-size: var(--text-small-size);
+    font-weight: var(--text-semibold);
+  }
+  .usage-actions { width: 100%; }
+  .usage-actions label { flex: 1 1 18rem; }
+  .usage-actions select { width: 100%; }
+}
+@container (width < 41rem) {
+  .categories { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .categories button { justify-content: space-between; }
+  .pager { justify-content: center; }
+  .panel .entries tbody tr { grid-template-columns: minmax(0, 1fr) auto; }
+  .entries th[scope=row] { grid-column: 1; }
+  .entries .row-action { grid-column: 2; }
+  .entries td[data-label] {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(6rem, 32%) 1fr;
+    gap: .45rem;
+  }
+  .usage-actions label { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
+@container (width < 26rem) {
+  .panel-heading { align-items: stretch; flex-direction: column; }
+  .target { flex-wrap: wrap; gap: .25rem; }
+  .categories button { padding-inline: .28rem; gap: .24rem; font-size: var(--text-small-size); }
+  .page-controls button:first-child, .page-controls button:last-child { display: none; }
+  .periods tbody tr { grid-template-columns: minmax(0, 1fr); }
+}
+@container (width < 21rem) {
+  .categories { grid-template-columns: 1fr; }
+  .page-controls { flex-wrap: wrap; justify-content: center; }
+  .pager label { gap: .22rem; margin: 0; }
+  .panel .entries td[data-label] { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}

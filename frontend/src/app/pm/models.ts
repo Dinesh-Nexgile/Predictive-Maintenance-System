@@ -1,3 +1,4 @@
+import { PageRefreshDirective } from '../shared/page-refresh';
 import {
   afterNextRender,
   ElementRef,
@@ -9,6 +10,7 @@ import {
   Signal,
   computed,
   inject,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -16,6 +18,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angu
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { HealthStore, Problem, ProblemHandler } from '../core/api';
+import { GlyphComponent } from '../core/login-machine';
 import { SessionStore } from '../core/session';
 import {
   BasisLabelComponent,
@@ -49,7 +52,6 @@ function currentMethod(row: ModelVersion) {
 interface ActivationSummary {
   names: string[];
   retired: string[];
-  bundle: string;
   reason: FormControl<string>;
   stale: Signal<boolean>;
   rollback: boolean;
@@ -67,7 +69,6 @@ interface ActivationSummary {
           <li>{{ name }}</li>
         }
       </ul>
-      <p>Bundle · {{ data.bundle }}</p>
       @if (data.retired.length) {
         <p><strong>Replaced or removed from the active selection</strong></p>
         <ul>
@@ -119,7 +120,7 @@ export class ActivationDialogComponent {
         Selection · {{ words(v.status) }} · Artifact · {{ words(v.health) }} ·
         {{ route() || currentMethod(v) }}
       </p>
-      <p>Trained · {{ v.trained_at | siteDate }} · Bundle · {{ v.bundle || 'Unavailable' }}</p>
+      <p>Trained · <time [attr.datetime]="v.trained_at">{{ v.trained_at | siteDate }}</time></p>
       @if (v.failures.length) {
         <div class="warning">
           <strong>Failed checks</strong>
@@ -230,207 +231,19 @@ export class VersionDetailComponent {
 
 @Component({
   selector: 'app-models',
-  imports: [DataTableComponent, ProblemPanelComponent, LoadStateComponent, VersionDetailComponent],
-  styles: [
-    `
-      .versions {
-        min-width: 43rem;
-      }
-      .versions label {
-        margin: 0;
-        display: flex;
-        min-height: 44px;
-        align-items: center;
-        gap: 0.5rem;
-      }
-      .versions input {
-        width: 1.25rem;
-        height: 1.25rem;
-      }
-      .versions button {
-        white-space: normal;
-      }
-      .versions tr[aria-selected='true'] {
-        background: var(--light);
-      }
-      .versions .failed {
-        color: #8f2f23;
-        background: #fff0e5;
-      }
-      .metrics-strip {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.8rem 1.4rem;
-        margin: 1rem 0;
-      }
-      .metrics-strip strong {
-        font-size: 1.3rem;
-        color: var(--teal);
-      }
-      .metrics-strip span {
-        display: flex;
-        align-items: baseline;
-        gap: 0.4rem;
-      }
-      .selection {
-        border-left: 0.24rem solid var(--teal);
-      }
-    `,
+  imports: [
+    PageRefreshDirective,
+    DataTableComponent,
+    GlyphComponent,
+    ProblemPanelComponent,
+    LoadStateComponent,
+    VersionDetailComponent,
   ],
-  template: `
-    <p class="eyebrow">Model qualification</p>
-    <div class="line">
-      <h1>Models</h1>
-      <button type="button" [disabled]="busy() || result.loading()" (click)="refresh()">Refresh</button>
-    </div>
-    <p>
-      Qualification is specific to each profile revision. A verified artifact can contain blocked profiles.
-    </p>
-    <app-load-state [state]="result" />
-    <app-problem [problem]="problem()" />
-    @if (note()) {
-      <p role="status" class="notice">{{ note() }}</p>
-    }
-    @if (result.data(); as page) {
-      <section class="panel">
-        <h2>Profile revisions · {{ revisionCount() }}</h2>
-        <small>Counts below include retained versions for rollback.</small>
-        <div class="metrics-strip">
-          @for (item of totals(); track item.label) {
-            <span
-              ><strong>{{ item.count }}</strong
-              >{{ item.label }}</span
-            >
-          }
-        </div>
-        <p>
-          Inspect a revision to compare predictions, sample counts and failed checks. A trained method
-          requires activation and eligible inputs.
-        </p>
-        @if (page.items.length) {
-          <app-data-table label="Profile qualification">
-            <table class="versions">
-              <thead>
-                <tr>
-                  <th>Profile</th>
-                  <th>Qualification</th>
-                  <th>Artifact</th>
-                  <th>Selection</th>
-                  <th>Detail</th>
-                  @if (canActivate()) {
-                    <th>Proposed release</th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of page.items; track key(row)) {
-                  <tr [attr.aria-selected]="key(row) === selected()">
-                    <td>
-                      <strong>{{ row.code }}</strong><small
-                        >Revision {{ row.revision }} · Version {{ row.version ?? 'Pending' }}</small
-                      >
-                    </td>
-                    <td>
-                      <span class="tag" [class.failed]="qualified(row) === 'Blocked'">{{
-                        qualified(row)
-                      }}</span>
-                      @if (row.failures.length) {
-                        <small>{{ row.failures[0] }}</small>
-                      }
-                    </td>
-                    <td>
-                      {{ words(row.health) }}<small>{{ row.bundle?.slice(0, 12) || 'No bundle' }}</small>
-                    </td>
-                    <td>
-                      {{ words(row.status) }}<small>{{ activeFor(row) }}</small>
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        [attr.aria-label]="'Inspect ' + label(row)"
-                        (click)="inspect(row)"
-                      >
-                        Inspect
-                      </button>
-                    </td>
-                    @if (canActivate()) {
-                      <td>
-                        @if (row.id && eligible(row)) {
-                          <label
-                            ><input
-                              type="checkbox"
-                              [attr.aria-label]="'Select ' + label(row)"
-                              [checked]="checked().has(row.id)"
-                              [disabled]="busy() || incompatible(row)"
-                              (change)="choose(row, $event)"
-                            />Include</label
-                          >
-                        } @else {
-                          <small>Ineligible</small>
-                        }
-                      </td>
-                    }
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </app-data-table>
-        } @else {
-          <p>No profile revisions are registered.</p>
-        }
-      </section>
-      @if (canActivate()) {
-        <section class="panel selection">
-          <h2>Activate or roll back</h2>
-          <p>
-            Select qualified revisions from a single verified bundle. To roll back, select the retained
-            versions to restore. Include every revision that should remain active.
-          </p>
-          <p>
-            Selected · {{ checked().size }} · Current digest ·
-            {{ page.active_digest || 'No active selection' }}
-          </p>
-          @if (stale() && checked().size) {
-            <p class="warning" role="alert">
-              The selection changed or needs review. Check the latest status and resolve any failed checks
-              before continuing.
-            </p>
-            <button
-              type="button"
-              [disabled]="busy() || !eligibleSelection() || !!result.problem()"
-              (click)="review()"
-            >
-              Use current digest
-            </button>
-          }
-          <div class="actions">
-            <button
-              class="primary"
-              type="button"
-              [disabled]="busy() || !checked().size || stale()"
-              (click)="confirm()"
-            >
-              {{ rollback() ? 'Review rollback' : 'Review activation' }}
-            </button>
-            <button type="button" [disabled]="busy() || !checked().size" (click)="clear()">
-              Clear selection
-            </button>
-          </div>
-        </section>
-      }
-      @if (selected()) {
-        <section class="panel" #inspection tabindex="-1" aria-label="Version details">
-          <app-load-state [state]="detail" />
-          @if (detail.data(); as item) {
-            <app-version-detail [version]="item" [route]="activeFor(item)" />
-          }
-          <div class="actions"><button type="button" (click)="close()">Close details</button></div>
-        </section>
-      }
-    }
-  `,
+  templateUrl: './models.html',
+  styleUrl: './models.css',
 })
 export class ModelPageComponent {
+  private readonly pageSize = 5;
   private readonly api = inject(PmModelService);
   private readonly health = inject(HealthStore);
   private readonly session = inject(SessionStore);
@@ -452,8 +265,16 @@ export class ModelPageComponent {
     validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(1000)],
   });
   readonly canActivate = computed(() => this.session.can(activate));
+  private readonly rows = computed(() => this.result.data()?.items ?? []);
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.rows().length / this.pageSize)));
+  readonly currentPage = linkedSignal<number, number>({
+    source: this.pageCount,
+    computation: (count, previous) => Math.min(previous?.value ?? 1, count),
+  });
+  readonly offset = computed(() => (this.currentPage() - 1) * this.pageSize);
+  readonly visibleRows = computed(() => this.rows().slice(this.offset(), this.offset() + this.pageSize));
   readonly revisionCount = computed(
-    () => new Set(this.result.data()?.items.map((row) => row.profile_id)).size,
+    () => new Set(this.rows().map((row) => row.profile_id)).size,
   );
   readonly active = computed(
     () =>
@@ -464,9 +285,11 @@ export class ModelPageComponent {
           .map((v) => [v.profile_id, v]),
       ),
   );
-  activeFor(row: ModelVersion) {
+  activeFor(row: ModelVersion, compact = false) {
     const active = this.active().get(row.profile_id);
-    return active && active.id !== row.id ? 'Profile uses version ' + active.version : currentMethod(row);
+    if (active && active.id !== row.id) return 'Profile uses version ' + active.version;
+    if (compact && row.status === 'active' && eligible(row)) return 'Trained model eligible';
+    return currentMethod(row);
   }
   readonly chosen = computed(
     () => this.result.data()?.items.filter((v) => v.id && this.checked().has(v.id)) ?? [],
@@ -488,7 +311,7 @@ export class ModelPageComponent {
       this.baseline() !== this.result.data()?.active_digest,
   );
   readonly totals = computed(() => {
-    const rows = this.result.data()?.items ?? [];
+    const rows = this.rows();
     return ['Qualified', 'Blocked', 'Pending', 'Active'].map((label) => ({
       label,
       count: rows.filter((r) => (label === 'Active' ? r.status === 'active' : qualified(r) === label)).length,
@@ -499,6 +322,7 @@ export class ModelPageComponent {
   readonly qualified = qualified;
   readonly currentMethod = currentMethod;
   readonly eligible = eligible;
+  private inspectionTrigger?: HTMLButtonElement;
   private retry?: { body: string; key: string };
   private readonly epoch = this.session.epoch();
   private current() {
@@ -536,6 +360,11 @@ export class ModelPageComponent {
   key(row: ModelVersion) {
     return row.id ?? row.profile_id + '-' + row.revision;
   }
+  goToPage(target: number) {
+    if (target < 1 || target > this.pageCount() || target === this.currentPage()) return;
+    this.close();
+    this.currentPage.set(target);
+  }
   async refresh(background = false) {
     if (!this.current()) return;
     const ok = await this.result.read(async (signal) => {
@@ -559,23 +388,39 @@ export class ModelPageComponent {
       return;
     }
     if (this.selected()) {
-      const version = this.result.data()?.items.find((v) => this.key(v) === this.selected());
+      const version = this.visibleRows().find((v) => this.key(v) === this.selected());
       if (version) await this.inspect(version, background, false);
       else this.close();
     }
+  }
+  toggleInspection(row: ModelVersion, trigger: HTMLButtonElement) {
+    if (this.key(row) === this.selected()) {
+      this.close();
+      return;
+    }
+    this.inspectionTrigger = trigger;
+    void this.inspect(row);
   }
   async inspect(value: ModelVersion, background = false, focus = true) {
     const key = this.key(value);
     if (key !== this.selected()) this.detail.clear();
     this.selected.set(key);
-    if (focus) afterNextRender(() => this.inspection()?.nativeElement.focus(), { injector: this.injector });
+    if (focus) {
+      afterNextRender(() => {
+        const panel = this.inspection()?.nativeElement;
+        panel?.focus({ preventScroll: true });
+        panel?.scrollIntoView?.({ block: 'start' });
+      }, { injector: this.injector });
+    }
     const id = value.id;
     if (id) await this.detail.read((signal) => this.api.detail(id, signal, background));
     else this.detail.data.set(value);
   }
-  close() {
+  close(restoreFocus = false) {
     this.selected.set('');
     this.detail.clear();
+    if (restoreFocus) this.inspectionTrigger?.focus();
+    this.inspectionTrigger = undefined;
   }
   incompatible(row: ModelVersion) {
     return (
@@ -622,7 +467,6 @@ export class ModelPageComponent {
     const expected = this.baseline()!;
     const data: ActivationSummary = {
       names: this.chosen().map(label),
-      bundle: this.chosen()[0].bundle!,
       rollback: this.rollback(),
       reason: this.reason,
       stale: this.stale,

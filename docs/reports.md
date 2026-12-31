@@ -2,7 +2,7 @@
 
 ## Create and download a report
 
-Sign in with a maintenance role. Open **Export a report** on one of these pages. An administrator with only model or platform access cannot create, check or download PM reports.
+Sign in with a maintenance role. **Export a report** opens a dialog on each of these pages. Each page offers its own report kinds. An administrator with only model or platform access cannot create, check or download PM reports.
 
 | Page | Choices |
 | --- | --- |
@@ -11,11 +11,11 @@ Sign in with a maintenance role. Open **Export a report** on one of these pages.
 | Cost impact | Observed downtime, estimated savings |
 | Decision history | Scoped decision history |
 
-Choose a kind and PDF or CSV. Select one or more permitted groups. Use Ctrl or Shift to add groups in the list. Set the period and cutoff in site time, Asia/Kolkata. The default is the 24 hours ending at the current synthetic clock. Readiness accepts at most 366 site-local days. Refresh groups and clock to check for changes. Review your dates before submitting. The page's other filters stay intact.
+Choose a kind and PDF or CSV. Use the checkboxes to select one or more permitted groups. Set the period and cutoff in site time, Asia/Kolkata. The default is the 24 hours ending at the current synthetic clock. Readiness accepts at most 366 site-local days. Refresh groups and clock to check for changes. Review your dates before submitting. The page's other filters stay intact.
 
 Choose **Create report**. The frozen selection stays visible while the worker renders the report. You can change the form without changing a queued job. When ready, choose **Download PDF** or **Download CSV**. The browser checks the response type, synthetic origin, size and SHA-256 before saving. Choose **Create matching PDF** or **Create matching CSV** for the other format with the original evidence, even if the underlying data has changed.
 
-Use Tab and Shift+Tab to move between controls, arrows to select options and Enter to expand or activate controls. **Dismiss and stop checking** ends local polling. The queued server job can still finish. If a connection fails, check the last successful time and use **Check again** or **Retry groups**. If rendering fails, submit a fresh request. Sign-out, reset and access loss invalidate the local selection. No report data is saved in browser storage.
+Use Tab and Shift+Tab to move between controls, arrows to select options and Enter to activate controls. **Close** or **Escape** returns to the page. Reopen the dialog to review the current selection and report status. **Dismiss and stop checking** clears the report from the dialog. The queued server job can still finish. If a connection fails, check the last successful time and use **Check again** or **Retry groups**. If rendering fails, submit a fresh request. Sign-out, reset and access loss invalidate the local selection. No report data is saved in browser storage.
 
 ## How to read the result
 

@@ -66,6 +66,36 @@ class AssetPage(Page[AssetView]):
     equipment_types: list[Option]
 
 
+class CatalogueChannel(Input):
+    code: str
+    name: str
+    unit: str
+    value: float | None
+
+
+class CatalogueComponent(Input):
+    profile: str
+    name: str
+    revision: int
+    signals: list[CatalogueChannel]
+
+
+class CatalogueEquipment(Input):
+    tag: str
+    name: str
+    components: list[CatalogueComponent]
+
+
+class CatalogueFixture(Input):
+    fixture: str
+    sample_at: str
+    items: list[CatalogueEquipment]
+
+
+class EquipmentCatalogue(Output):
+    fixtures: list[CatalogueFixture]
+
+
 class HistoryPoint(Input):
     observed_at: str
     received_at: str | None

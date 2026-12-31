@@ -76,6 +76,23 @@ def test_scope_body_and_version(site, controlled):
     assert not launches
 
 
+def test_playback_explains_simulator_start_and_advance(site, controlled):
+    planner, path, _, launches = controlled
+    status = path + "/playback"
+    assert planner.send(status)["state"] == "ready"
+    planner.send("/feed/start", planner.command())
+    running = planner.send(status)
+    assert running["state"] == "unavailable"
+    assert "Pause it and refresh" in running["message"]
+
+    assert simulator.Bridge(site).tick()
+    planner.send("/feed/pause", planner.command())
+    advanced = planner.send(status)
+    assert advanced["state"] == "unavailable"
+    assert "already advanced" in advanced["message"]
+    assert not launches
+
+
 def test_distinct_keys_race_one_version_and_loss_of_one_group_blocks_replay(site, controlled):
     planner, path, data, launches = controlled
     keys = [str(uuid4()), str(uuid4())]

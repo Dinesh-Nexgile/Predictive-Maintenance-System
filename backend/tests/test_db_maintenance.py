@@ -276,6 +276,8 @@ def test_online_wal_archive_and_restore(tmp_path):
         live.commit()
     meta = backup.verify_archive(saved)
     assert meta["run_id"] == "x" and meta["checkpoint"] == {"sequence": 1}
+    with backup._snapshot(saved) as copy:
+        assert copy.execute("PRAGMA journal_mode").fetchone() == ("delete",)
     run = backup.restore(saved, path)
     assert run and run != "x"
     with db.connect(path) as c:

@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { DataTableComponent } from '../shared/display';
 import { words } from './assets';
+import { recordLabel } from '../shared/record-label';
 
 const labels: Record<string, string> = {
   tp: 'True positives',
@@ -42,7 +43,11 @@ export function display(value: unknown): string {
   if (typeof value === 'number')
     return new Intl.NumberFormat('en-IN', { maximumSignificantDigits: 8 }).format(value);
   if (Array.isArray(value)) return value.length ? value.map(display).join(' · ') : 'Unavailable';
-  return String(value);
+  return recordLabel(String(value));
+}
+const wholeHourFormat = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+export function wholeHours(value: number | null | undefined): string {
+  return typeof value === 'number' && Number.isFinite(value) ? wholeHourFormat.format(value) : 'Unavailable';
 }
 export function measure(value: unknown, unit: string) {
   return typeof value === 'number' && Number.isFinite(value) ? display(value) + ' ' + unit : 'Unavailable';
@@ -69,7 +74,7 @@ function flatten(input: unknown) {
       value = null;
     }
     if (!path.length) return;
-    const label = path.map((k) => (Object.hasOwn(labels, k) ? labels[k] : words(k))).join(' · ');
+    const label = path.map((k) => (Object.hasOwn(labels, k) ? labels[k] : words(recordLabel(k)))).join(' · ');
     values.set(JSON.stringify(path), { label, value: display(value) });
   }
   visit(input, []);

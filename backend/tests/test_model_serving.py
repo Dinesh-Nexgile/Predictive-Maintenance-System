@@ -172,8 +172,8 @@ def test_integrity_and_lost_file(site, trained, monkeypatch):
     assert admin.send("/models")["active_digest"] == second["expected_digest"]
 
 
-def packet(c, usage, *, epoch=1):
-    m = next(row for row in evidence.components(c, None) if row.profile == "L01")
+def packet(c, usage, *, epoch=1, profile="L01"):
+    m = next(row for row in evidence.components(c, None) if row.profile == profile)
     at = fixtures.START + usage * evidence.HOUR
     source = evidence.Source(
         c, m, condition.configuration(c), evidence.limits(c), fixtures.START, at
@@ -213,6 +213,56 @@ def packet(c, usage, *, epoch=1):
     p["formula"].update(hours=[70, 90, 100], observed_limit=False, is_incomplete=False, reason=None)
     p.update(usage=usage, epoch=epoch, observed_at=at, fresh=True, gap=False, statistical=[])
     return p
+
+
+def test_demo_mode_switch_uses_the_selected_source_and_fences_old_work(site, trained):
+    _, one, _ = trained
+    planner = Session(site, "pm_planner")
+    admin = Session(site, "platform_admin")
+    reader = Session(site, "pm_reviewer")
+    active = admin.send(*select(admin, one))
+    model_id = next(item["id"] for item in active["items"] if item["status"] == "active")
+
+    path = "/feed/demo-mode"
+    command = planner.command(mode="synthetic_fallback")
+    reader.send(path, command, 403, method="PUT")
+    synthetic = planner.send(path, command, method="PUT")
+    assert synthetic["demo_mode"] == "synthetic_fallback"
+
+    def statistical(c):
+        p = packet(c, 72)
+        result = runtime.decide(c, p)
+        assert result["origin"] == "formula" and result["hours"] == [70, 90, 100]
+        assert result["demo_mode"] == "synthetic_fallback"
+        return p["component_id"]
+
+    cid = db.write(planner.path, statistical)
+    row = reader.send(f"/components/{cid}/model-results")["items"][0]
+    assert row["model_version_id"] is None
+    assert row["demo_mode_version"] == synthetic["demo_mode_version"]
+
+    changed = planner.send(path, planner.command(mode="trained_models"), method="PUT")
+    assert changed["demo_mode_version"] == synthetic["demo_mode_version"] + 1
+    assert planner.send(path, command, 409, method="PUT")["code"] == "VERSION_CONFLICT"
+
+    def trained_results(c):
+        results = [runtime.decide(c, packet(c, h)) for h in (80, 88, 96)]
+        assert all(r["origin"] == "model" for r in results)
+        assert results[0]["hours"] is None
+        assert results[-1]["method"] == "model" and results[-1]["hours"] == [40, 60, 80]
+        missing = packet(c, 96, profile="L02")
+        unavailable = runtime.decide(c, missing)
+        assert unavailable["origin"] == "unavailable"
+        assert unavailable["reason"] == "no_active_model" and unavailable["hours"] is None
+        forecast_history.publish(c, missing, unavailable, [], "Asia/Kolkata")
+        return missing["component_id"]
+
+    missing = db.write(planner.path, trained_results)
+    row = reader.send(f"/components/{cid}/model-results")["items"][0]
+    assert row["demo_mode"] == "trained_models" and row["model_version_id"] == model_id
+    forecast = reader.send(f"/components/{missing}/forecasts")["items"][0]
+    assert forecast["demo_mode"] == "trained_models"
+    assert forecast["status"] == "unavailable" and forecast["remaining_expected"] is None
 
 
 def test_decision_and_evidence(site, trained):

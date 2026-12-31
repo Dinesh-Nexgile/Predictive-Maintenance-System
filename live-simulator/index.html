@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manual lab · Predictive Maintenance</title>
+    <link rel="icon" href="/aimi.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path
+              d="M5 17v-5L24 2l19 10v5M5 31v5l19 10 19-10v-5M2 24h12l5-12 9 24 5-12h13"
+            /></svg
+          >Predictive Maintenance
+        </div>
+        <span class="brandSection">Manual lab</span>
+        <a href="/" class="backMonitor">Back to equipment</a>
+        <span class="tag" id="source">Synthetic data</span>
+        <span class="connection" id="connection" role="status">Connecting</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="heading">
+        <div>
+          <h1>Manual lab</h1>
+          <p id="clock">Preparing the independent simulation…</p>
+        </div>
+        <div class="toolbar" aria-label="Simulation clock">
+          <select id="speed" aria-label="Simulation speed">
+            <option value="10">2 h every 10 s</option>
+            <option value="5" selected>2 h every 5 s</option>
+            <option value="1">2 h every 1 s</option>
+          </select>
+          <button id="pause" class="primary">Pause</button>
+          <button data-cmd="advance">
+            <i data-icon="skip"></i>Advance 24 h
+          </button>
+          <button data-cmd="reset" title="Restart the demonstration">
+            <i data-icon="reset"></i>Reset
+          </button>
+        </div>
+      </div>
+      <div id="notice" role="alert" hidden></div>
+      <div id="loading">Loading Playback models and sensor histories…</div>
+      <div id="dashboard" hidden>
+        <div id="metrics" aria-label="Filter by condition"></div>
+        <div class="layout">
+          <section class="panel fleet">
+            <div class="fleetHead">
+              <div class="row">
+                <h2>Equipment</h2>
+                <span id="count"></span>
+              </div>
+              <div class="filters">
+                <label class="search"
+                  ><i data-icon="search"></i
+                  ><input
+                    id="search"
+                    placeholder="Find unit"
+                    type="search"
+                    aria-label="Find equipment"
+                /></label>
+                <select id="category" aria-label="Equipment category">
+                  <option value="">All categories</option>
+                  <option>Aircraft</option>
+                  <option>Marine</option>
+                  <option>Land vehicles</option>
+                  <option>Factory</option>
+                </select>
+              </div>
+            </div>
+            <div id="units"></div>
+          </section>
+          <div class="detail">
+            <section class="panel" id="unitPanel">
+              <div class="unitHead">
+                <div>
+                  <div class="row identity">
+                    <h2 id="identity"></h2>
+                    <span id="status"></span>
+                  </div>
+                  <p id="profile"></p>
+                </div>
+                <button id="service" data-cmd="service">
+                  <i data-icon="tool"></i>Service unit
+                </button>
+              </div>
+              <div class="analysis">
+                <div class="readings">
+                  <div class="row">
+                    <h3>Sensor readings</h3>
+                    <span id="context"></span>
+                  </div>
+                  <div
+                    id="sensors"
+                    role="group"
+                    aria-label="Choose a sensor to chart"
+                  ></div>
+                  <div id="chart"></div>
+                  <div class="legend">
+                    <span>Reading</span><span>Normal range</span
+                    ><span>Limit</span><span>Simulation hours</span>
+                  </div>
+                </div>
+                <div class="prediction">
+                  <div class="row">
+                    <h3>Remaining useful life</h3>
+                    <i data-icon="pulse"></i>
+                  </div>
+                  <div id="life"></div>
+                  <div id="diagnosis"></div>
+                  <div id="scoreTime"></div>
+                </div>
+              </div>
+              <div class="scenarios">
+                <div>
+                  <h3>Simulate a fault</h3>
+                  <p id="scenarioNote"></p>
+                </div>
+                <div class="actions" id="scenarios"></div>
+              </div>
+            </section>
+            <section class="panel activity">
+              <div class="row">
+                <h2>Activity</h2>
+                <div class="switch">
+                  <button id="allEvents" aria-pressed="true">Fleet</button
+                  ><button id="mine" aria-pressed="false">This unit</button>
+                </div>
+              </div>
+              <div id="events"></div>
+            </section>
+          </div>
+        </div>
+        <footer>
+          Standalone simulation · Playback release <span id="release"></span> ·
+          Synthetic readings and estimates for demonstration only. History
+          resets on restart.
+        </footer>
+      </div>
+    </main>
+    <dialog id="confirm">
+      <form method="dialog">
+        <h2 id="question"></h2>
+        <p id="consequence"></p>
+        <div class="toolbar">
+          <button value="cancel" autofocus>Cancel</button
+          ><button class="primary" id="approve" value="yes"></button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

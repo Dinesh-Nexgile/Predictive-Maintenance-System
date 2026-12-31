@@ -1,3 +1,5 @@
+import { PageRefreshDirective } from "../shared/page-refresh";
+import { Metric, MetricBarsComponent } from '../shared/metrics';
 import { ReportActionComponent } from './reports';
 import {
   Component,
@@ -17,6 +19,7 @@ import {
 import { RouterLink } from "@angular/router";
 import { ApiClient, ProblemHandler } from "../core/api";
 import { Types } from "../core/session";
+import { recordLabel } from "../shared/record-label";
 import {
   BasisLabelComponent,
   DataTableComponent,
@@ -113,13 +116,24 @@ export class PmCostService {
 @Component({
   selector: "app-assumption-form",
   imports: [ReactiveFormsModule],
+  styles: `
+    .assumption-fields {
+      align-items: end;
+      gap: 0.6rem 0.8rem;
+    }
+    .assumption-fields > label { margin-block-end: 0; }
+    .assumption-actions {
+      gap: var(--cost-action-gap, 0.65rem);
+      margin-block-start: 0.75rem;
+    }
+  `,
   template: `<form [formGroup]="form" (ngSubmit)="save()">
     <h2>{{ base() ? "Revise assumptions" : "New assumptions" }}</h2>
     <p>
       Enter minutes and INR minor units (paise). Blank amounts are unknown. A
       recorded zero is a known amount.
     </p>
-    <div class="actions">
+    <div class="actions assumption-fields">
       <label
         >Name<input
           formControlName="name"
@@ -156,7 +170,7 @@ export class PmCostService {
       One breakdown per parent, or fixed service from the first day and every
       interval thereafter.
     </p>
-    <div class="actions">
+    <div class="actions assumption-fields">
       @for (f of fields; track f.id) {
         <label
           >{{ f.label
@@ -180,8 +194,10 @@ export class PmCostService {
         Check the name, equipment, reason and whole nonnegative values.
       </p>
     }
-    <button type="submit" [disabled]="busy()">Save assumption version</button>
-    <button type="button" (click)="cancel.emit()">Cancel</button>
+    <div class="actions assumption-actions">
+      <button type="submit" class="primary" [disabled]="busy()">Save assumption version</button>
+      <button type="button" (click)="cancel.emit()">Cancel</button>
+    </div>
   </form>`,
 })
 export class AssumptionFormComponent {
@@ -293,7 +309,7 @@ export class AssumptionFormComponent {
 
 @Component({
   selector: "app-cost-breakdown",
-  imports: [BasisLabelComponent, RouterLink, DataTableComponent, SiteDatePipe],
+  imports: [BasisLabelComponent, RouterLink, DataTableComponent, SiteDatePipe, MetricBarsComponent],
   template: `@if (report(); as r) {
     <section class="panel">
       <h2>
@@ -301,7 +317,7 @@ export class AssumptionFormComponent {
         {{ r.assumptions.name }} v{{ r.assumptions.version_no }}
       </h2>
       <p>
-        {{ r.as_of | siteDate }} · {{ r.scope["from_date"] }} through
+        <time [attr.datetime]="r.as_of">{{ r.as_of | siteDate }}</time> · {{ r.scope["from_date"] }} through
         {{ r.scope["to_date"] }} · {{ tags() }}
       </p>
       <p>
@@ -319,6 +335,7 @@ export class AssumptionFormComponent {
         {{ r.assumptions.labour_min ?? "Unknown" }} labour minutes per
         alternative event</app-basis-label
       >
+      <app-metric-bars label="Downtime by maintenance approach" unit="min" [values]="durationBars()" />
       <h3>Alternative minus planned</h3>
       <app-basis-label basis="estimated"
         >{{ values().difference.minutes }} min ·
@@ -351,7 +368,9 @@ export class AssumptionFormComponent {
         }
         @if (side.data.missing.length) {
           <p role="status">
-            Partial · missing {{ side.data.missing.join(", ") }}
+            <app-basis-label [basis]="side.data.basis">
+              Costs still needed · {{ missingCategories(side.data.missing) }}
+            </app-basis-label>
           </p>
         }
         <app-data-table [label]="side.label + ' amounts'"
@@ -371,10 +390,10 @@ export class AssumptionFormComponent {
                   <td>
                     @if (line.job_id) {
                       <a [routerLink]="['/pm/jobs', line.job_id]"
-                        >Job {{ line.job_id }}</a
+                        >Open maintenance job</a
                       >
                     } @else if (line.shared_stop_id) {
-                      Shared stop {{ line.shared_stop_id }} · once
+                      Shared downtime · counted once
                     } @else {
                       All selected parents
                     }
@@ -406,16 +425,24 @@ export class CostBreakdownComponent {
       .join(", "),
   );
   readonly values = computed(() => this.report().result as unknown as Figures);
+  readonly durationBars = computed<Metric[]>(() => [
+    { label: 'Planned (observed and projected)', value: this.values().planned.downtime_min, tone: 'info' },
+    { label: 'Alternative assumption', value: this.values().alternative.downtime_min, tone: 'watch' },
+  ]);
   readonly sides = computed(() => [
     { label: "Planned work", data: this.values().planned },
     { label: "Alternative", data: this.values().alternative },
   ]);
   readonly fmt = money;
+  missingCategories(entries: string[]) {
+    return [...new Set(entries.map((entry) => recordLabel(entry.split(" · ").at(-1) ?? entry)))].join(", ");
+  }
 }
 
 @Component({
   selector: "app-costs-page",
   imports: [
+    PageRefreshDirective,
     ReportActionComponent,
     FormsModule,
     WorkStatusComponent,
@@ -424,16 +451,24 @@ export class CostBreakdownComponent {
     SiteDatePipe,
   ],
   providers: live,
-  template: ` <h1>Cost impact</h1>
-    <app-report-action hostPage="costs" />
-    <button type="button" (click)="refresh()">Refresh</button>
+  styleUrl: './costs.css',
+  template: `
+    <header class="page-header cost-header">
+      <h1>Cost impact</h1>
+      <app-report-action hostPage="costs" />
+      @if (editing()) {
+        <button type="button" class="cost-refresh page-refresh" (click)="refresh()" [disabled]="busy()">Refresh</button>
+      } @else {
+        <button type="button" class="cost-refresh" appPageRefresh>Refresh</button>
+      }
+    </header>
     <app-work-status [page]="this" />
     @if (data(); as book) {
       @if (permitted().length && !editing()) {
-        <div class="actions">
-          <button (click)="edit(null)">New assumptions</button>
+        <div class="actions cost-actions">
+          <button type="button" (click)="edit(null)">New assumptions</button>
           @if (chosen() && writable()) {
-            <button (click)="edit(chosen())">Revise selected version</button>
+            <button type="button" (click)="edit(chosen())">Revise selected version</button>
           }
         </div>
       }
@@ -451,7 +486,7 @@ export class CostBreakdownComponent {
       @if (book.items.length) {
         <section class="panel">
           <h2>Compare the same parents and period</h2>
-          <label
+          <label class="comparison-version"
             >Assumption version<select
               [ngModel]="selected()"
               (ngModelChange)="select($event)"
@@ -466,24 +501,26 @@ export class CostBreakdownComponent {
             </select></label
           >
           @if (chosen(); as v) {
-            <fieldset>
+            <fieldset class="comparison-scope">
               <legend>Parents</legend>
-              @for (a of book.assets; track a.id) {
-                @if (
-                  a.group_id === v.group_id &&
-                  a.equipment_type_id === v.equipment_type_id
-                ) {
-                  <label
-                    ><input
-                      type="checkbox"
-                      [checked]="ids().includes(a.id)"
-                      (change)="toggle(a.id)"
-                    />{{ a.tag }}</label
-                  >
+              <div class="comparison-assets">
+                @for (a of book.assets; track a.id) {
+                  @if (
+                    a.group_id === v.group_id &&
+                    a.equipment_type_id === v.equipment_type_id
+                  ) {
+                    <label
+                      ><input
+                        type="checkbox"
+                        [checked]="ids().includes(a.id)"
+                        (change)="toggle(a.id)"
+                      />{{ a.tag }}</label
+                    >
+                  }
                 }
-              }
+              </div>
             </fieldset>
-            <div class="actions">
+            <div class="comparison-controls">
               <label
                 >From<input
                   type="date"
@@ -496,14 +533,16 @@ export class CostBreakdownComponent {
                   [(ngModel)]="end"
                   (ngModelChange)="reset()"
               /></label>
-              <button [disabled]="!valid()" (click)="calculate(false)">
-                Calculate
-              </button>
-              @if (writable()) {
-                <button [disabled]="!valid()" (click)="calculate(true)">
-                  Save comparison
+              <div class="actions cost-actions comparison-actions">
+                <button type="button" [disabled]="!valid()" (click)="calculate(false)">
+                  Calculate
                 </button>
-              }
+                @if (writable()) {
+                  <button type="button" [disabled]="!valid()" (click)="calculate(true)">
+                    Save comparison
+                  </button>
+                }
+              </div>
             </div>
             @if (end < start) {
               <p role="alert">The end must be on or after the start.</p>
@@ -514,15 +553,17 @@ export class CostBreakdownComponent {
         <p>No assumptions have been saved for your groups.</p>
       }
       @if (book.saved.length) {
-        <h2>Saved comparisons</h2>
-        @for (saved of book.saved; track saved.id) {
-          <button (click)="open(saved)" [disabled]="busy() || !ready()">
-            Open {{ saved.assumptions.name }} v{{
-              saved.assumptions.version_no
-            }}
-            · {{ saved.as_of | siteDate }}
-          </button>
-        }
+        <section class="panel saved-comparisons">
+          <h2>Saved comparisons</h2>
+          <div class="actions cost-actions saved-comparison-actions">
+            @for (saved of book.saved; track saved.id) {
+              <button type="button" (click)="open(saved)" [disabled]="busy() || !ready()">
+                Open {{ saved.assumptions.name }} v{{ saved.assumptions.version_no }}
+                · <time [attr.datetime]="saved.as_of">{{ saved.as_of | siteDate }}</time>
+              </button>
+            }
+          </div>
+        </section>
       }
       @if (report(); as r) {
         <app-cost-breakdown [report]="r" [assets]="book.assets" />

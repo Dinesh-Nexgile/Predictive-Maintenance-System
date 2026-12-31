@@ -1,0 +1,120 @@
+:host {
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+}
+app-glyph { display: inline-flex; color: var(--teal); flex: none; }
+.summary-heading {
+  display: flex;
+  align-items: center;
+  gap: .5rem .8rem;
+  flex-wrap: wrap;
+  margin-bottom: .85rem;
+}
+.summary-heading h3 { font-size: 1.16rem; }
+.availability-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: .8rem;
+}
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: .7rem;
+  min-width: 0;
+  padding: .85rem;
+  border: 1px solid var(--line);
+  border-radius: .7rem;
+  background: var(--surface-muted);
+}
+.metric h4 {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  font-size: .88rem;
+}
+.availability-body { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.availability-figure {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.availability-figure small { font-weight: 550; }
+.availability-note, .evidence-times { color: var(--slate); font-size: var(--text-small-size); }
+.metric .availability-note { margin: .3rem 0 0; }
+.metric.capacity .availability-note { margin: auto 0 0; }
+.availability-ring {
+  width: 3.8rem;
+  aspect-ratio: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(#087e77 var(--available), #b84455 var(--available) var(--known), #8496a8 var(--known));
+}
+.availability-ring strong {
+  display: grid;
+  place-items: center;
+  width: calc(100% - .65rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: .88rem;
+}
+.condition-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.condition-counts li {
+  display: grid;
+  gap: .12rem;
+  margin: 0;
+  padding: .35rem .4rem;
+  border-radius: .38rem;
+  background: var(--surface);
+  border-top: 2px solid var(--status-tone);
+  color: var(--slate);
+  font-size: .75rem;
+  overflow-wrap: anywhere;
+}
+.condition-counts strong { color: var(--ink); font-size: 1.12rem; }
+.healthy { --status-tone: #168362; }
+.watch { --status-tone: #ac6610; }
+.critical { --status-tone: #b74457; }
+.unassessed { --status-tone: #708780; }
+.flags { display: flex; flex-wrap: wrap; gap: .4rem; }
+.flags .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  letter-spacing: 0;
+  font-size: .79rem;
+  overflow-wrap: anywhere;
+}
+.flags app-glyph { color: inherit; }
+.shortfall { color: #8d1e35; background: #fbe9ec; }
+.exposure { color: #754300; background: #fff0d6; }
+.covered { color: #145c47; background: #e5f3ed; }
+.equipment-evidence { margin-top: .75rem; }
+.evidence-times { display: grid; gap: .25rem; margin-block: .6rem; }
+.availability-overview.compact { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+.compact .metric { padding: .65rem .7rem; gap: .5rem; }
+.compact .condition-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.compact .condition-counts li { display: flex; align-items: center; gap: .4rem; }
+
+@container (max-width: 50rem) {
+  .availability-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .availability-overview:not(.compact) .capacity { grid-column: 1 / -1; }
+}
+@container (max-width: 34rem) {
+  .availability-overview { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 21rem) {
+  .condition-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

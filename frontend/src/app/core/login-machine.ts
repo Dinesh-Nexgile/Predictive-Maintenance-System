@@ -260,7 +260,6 @@ export class GlyphComponent {
           <g
             fill="#b9e8ef"
             stroke="none"
-            font-family="Inter Variable, Arial, sans-serif"
             font-weight="580"
             font-size="16"
           >

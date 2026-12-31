@@ -1,9 +1,26 @@
 import { randomUUID } from 'node:crypto';
-import { Page } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 import { test, expect, signIn, layout, accessibility } from './fixture';
 
 const modelApi = '/api/v1/pm/models';
 const controls = (page: Page) => page.getByRole('region', { name: 'Profile qualification' });
+const pagination = (page: Page) => page.getByRole('navigation', { name: 'Profile revision pagination' });
+async function showRevision(page: Page, item: Locator) {
+  const pager = pagination(page);
+  if (!(await item.isVisible()) && (await pager.isVisible())) {
+    const previous = pager.getByRole('button', { name: 'Previous' });
+    const next = pager.getByRole('button', { name: 'Next' });
+    const range = pager.getByRole('status');
+    const turn = async (button: Locator) => {
+      const before = await range.innerText();
+      await button.click();
+      await expect(range).not.toHaveText(before);
+    };
+    while (await previous.isEnabled()) await turn(previous);
+    while (!(await item.isVisible()) && (await next.isEnabled())) await turn(next);
+  }
+  await expect(item).toBeVisible();
+}
 const metadataOnly = (page: Page) => {
   const unrelated: string[] = [];
   page.on('request', (r) => {
@@ -14,16 +31,16 @@ const metadataOnly = (page: Page) => {
 };
 async function models(page: Page) {
   await page.getByRole('link', { name: 'Models' }).press('Enter');
-  await expect(page.getByRole('heading', { name: /Profile revisions · 20/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Profile revisions 20' })).toBeVisible();
 }
 async function inspectAsset(page: Page) {
   await page.getByRole('link', { name: 'Equipment', exact: true }).press('Enter');
   await page.getByRole('link', { name: 'LV-05', exact: true }).press('Enter');
   await page.getByRole('button', { name: /L01/ }).press('Enter');
-  await expect(page.getByRole('region', { name: 'Decision evidence', exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Maintenance', exact: true }).click();
 }
 
-test('admin loads Models without operational calls, handles first-load failure and keeps metadata after a failed refresh', async ({
+test('admin reloads Models after a failed request without operational calls', async ({
   page,
 }) => {
   const unrelated = metadataOnly(page);
@@ -36,8 +53,9 @@ test('admin loads Models without operational calls, handles first-load failure a
   await page.unroute(pattern);
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(controls(page)).toBeVisible();
+  await expect(controls(page).locator('tbody tr')).toHaveCount(5);
   for (const code of ['L01', 'N05'])
-    await expect(controls(page).getByText(code, { exact: true }).first()).toBeVisible();
+    await showRevision(page, controls(page).getByText(code, { exact: true }).first());
   await expect(page.getByRole('button', { name: /train/i })).toHaveCount(0);
   await controls(page)
     .getByRole('button', { name: /Inspect/ })
@@ -46,11 +64,15 @@ test('admin loads Models without operational calls, handles first-load failure a
   const detail = page.getByRole('region', { name: 'Version details' });
   await expect(detail).toContainText('Artifact');
   await layout(page);
+  await detail.evaluate((panel) => panel.scrollIntoView({ block: 'start' }));
   await accessibility(page);
   await detail.getByRole('button', { name: 'Close details' }).press('Enter');
   await page.route(pattern, (route) => route.abort('failed'));
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-  await expect(page.getByText(/Showing previous data/)).toBeVisible();
+  await expect(page.getByText(/Cannot reach the local service/)).toBeVisible();
+  await expect(controls(page)).toHaveCount(0);
+  await page.unroute(pattern);
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(controls(page)).toBeVisible();
   expect(unrelated).toEqual([]);
 });
@@ -70,14 +92,21 @@ test('reviewer sees metadata and scoped decision evidence, with no activation or
   await expect(panel.getByText(/Forecast Unavailable/)).toHaveCount(0);
   await page.unroute(forecasts);
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await page.getByRole('tab', { name: 'Maintenance', exact: true }).click();
   await expect(panel.getByText(/Usage periods/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'New usage plan' })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Technical evidence' }).click();
   await expect(page.getByRole('region', { name: 'Decision evidence', exact: true })).toContainText(
-    /Detection origin|No decision/,
+    /Detection ·|No decision/,
   );
+  await page.getByRole('tab', { name: 'Maintenance', exact: true }).click();
   await page.route(forecasts, (r) => r.abort('failed'));
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-  await expect(panel).toContainText(/Showing previous data/);
+  await page.getByRole('tab', { name: 'Maintenance', exact: true }).click();
+  await expect(panel).toContainText(/Cannot reach the local service/);
+  await page.unroute(forecasts);
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await page.getByRole('tab', { name: 'Maintenance', exact: true }).click();
   await expect(panel.getByText(/Usage periods/)).toBeVisible();
 });
 
@@ -165,8 +194,9 @@ if (process.env['AIMI_TEST_MODEL_ACTIVATION'] === 'yes' && process.env['AIMI_TES
     await signIn(page, 'platform_admin');
     await models(page);
     const versions = controls(page);
-    await expect(versions.getByText('Blocked', { exact: true }).first()).toBeVisible();
-    await versions.getByRole('row').filter({ hasText: 'Blocked' }).first().getByRole('button').press('Enter');
+    const blocked = versions.getByRole('row').filter({ hasText: 'Blocked' }).first();
+    await showRevision(page, blocked);
+    await blocked.getByRole('button', { name: /^Inspect/ }).press('Enter');
     const detail = page.getByRole('region', { name: 'Version details' });
     await expect(detail.getByText('Failed checks')).toBeVisible();
     await expect(detail.getByText('Model and statistical comparison', { exact: true })).toBeVisible();
@@ -204,8 +234,12 @@ if (process.env['AIMI_TEST_MODEL_ACTIVATION'] === 'yes' && process.env['AIMI_TES
     const activate = async (index: number) => {
       const before = await activeIds();
       const selected = eligible.filter((row) => row.bundle === releases[index]);
-      for (const row of selected) await checkbox(row).check();
+      for (const row of selected) {
+        await showRevision(page, checkbox(row));
+        await checkbox(row).check();
+      }
       const other = eligible.find((row) => row.bundle !== releases[index])!;
+      await showRevision(page, checkbox(other));
       await expect(checkbox(other)).toBeDisabled();
       const open = page.getByRole('button', { name: /Review activation|Review rollback/ });
       await open.press('Enter');
@@ -225,7 +259,7 @@ if (process.env['AIMI_TEST_MODEL_ACTIVATION'] === 'yes' && process.env['AIMI_TES
     };
     await activate(0);
     await activate(1);
-    await expect(versions.getByRole('cell', { name: /^Retired/ }).first()).toBeVisible();
+    await showRevision(page, versions.getByRole('cell', { name: /^Retired/ }).first());
     await activate(0);
     expect(unrelated).toEqual([]);
   });

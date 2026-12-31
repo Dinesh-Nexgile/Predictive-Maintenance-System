@@ -1,6 +1,9 @@
 import { Route, Routes } from '@angular/router';
 import { signedIn } from '../routes';
 const pages: Record<string, Route['loadComponent']> = {
+  live: () => import('./live-monitoring').then((m) => m.LiveMonitoringComponent),
+  dashboard: () => import('./planner-dashboard').then((m) => m.PlannerOverviewComponent),
+  categories: () => import('./dashboard').then((m) => m.PlannerDashboardComponent),
   assets: () => import('./asset-list').then((m) => m.AssetListPageComponent),
   'assets/:aid': () => import('./asset-detail').then((m) => m.AssetDetailPageComponent),
   alerts: () => import('./alerts').then((m) => m.AlertWorklistPageComponent),
@@ -19,10 +22,14 @@ const pages: Record<string, Route['loadComponent']> = {
   'recurring/:id': () => import('./recurring').then((m) => m.RecurringPageComponent),
   'forecast-review': () => import('./reviews').then((m) => m.ReviewsPageComponent),
   'continuity': () => import('./continuity').then((m) => m.ContinuityPageComponent),
-  'playback': () => import('./playback').then((m) => m.PlaybackPageComponent),
+  'playback': () => import('./unified-playback').then((m) => m.UnifiedPlaybackPageComponent),
+  'playback/supervised': () => import('./playback').then((m) => m.PlaybackPageComponent),
   models: () => import('./models').then((m) => m.ModelPageComponent),
 };
-export const pmRoutes: Routes = [
+export const pmRoutes: Routes = [{ path: 'playback/visualization', redirectTo: 'playback', pathMatch: 'full' }, ...[
+  ['dashboard', 'Dashboard'],
+  ['live', 'Live monitoring'],
+  ['categories', 'Categories'],
   ['assets', 'Equipment'],
   ['assets/:aid', 'Equipment details'],
   ['alerts', 'Alerts'],
@@ -40,12 +47,13 @@ export const pmRoutes: Routes = [
   ['resources', 'Resources'],
   ['forecast-review', 'Forecast review'],
   ['continuity', 'Continuity'],
+  ['playback/supervised', 'Supervised playback', 'pm.feed.control'],
   ['playback', 'Playback', 'pm.feed.control'],
   ['models', 'Models', 'pm.model.read'],
   ['history', 'Decision history', 'pm.history.read'],
-].map(([path, title, permission = 'pm.asset.read']) => ({
+].map<Route>(([path, title, permission = 'pm.asset.read']) => ({
   path,
   data: { title, permission },
   canActivate: [signedIn],
   loadComponent: pages[path] ?? (() => import('../shared/slot').then((m) => m.SlotComponent)),
-}));
+}))];

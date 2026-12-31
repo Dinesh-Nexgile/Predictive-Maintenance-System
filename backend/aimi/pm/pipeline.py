@@ -8,7 +8,7 @@ from aimi.core import commands, db, history
 from aimi.core.errors import Problem
 from aimi.worker.queue import Handler, current_run, enqueue
 
-from . import anomalies, condition, evidence, forecast_history
+from . import anomalies, condition, demo_mode, evidence, forecast_history
 from .equipment_api import now
 
 
@@ -31,6 +31,7 @@ class Prepared:
     plans: dict
     zones: dict
     run_id: str | None
+    inference: tuple
 
 
 def enqueue_asset(c, aid):
@@ -124,7 +125,9 @@ def prepare(c, slices, *, asset_ids=None, manual=False):
 
     evidence.fill_formulas(frames)
     runtime.prime(c, frames)
-    return Prepared(frames, asset_ids, versions, config, plans, zones, current_run(c))
+    return Prepared(
+        frames, asset_ids, versions, config, plans, zones, current_run(c), demo_mode.selected(c)
+    )
 
 
 def snapshot(path, slices, *, asset_ids=None, manual=False):
@@ -133,13 +136,17 @@ def snapshot(path, slices, *, asset_ids=None, manual=False):
         return prepare(c, slices or [now(c)], asset_ids=asset_ids, manual=manual)
 
 
-def _decision(c, packet, decide):
+def _decision(c, packet, decide, inference):
     cid = packet["component_id"]
-    model = c.exec_driver_sql(
-        """SELECT id,activated_at,json_extract(training_json,'$.candidate_digest') AS bundle FROM pm_model_version WHERE status='active'
+    model = (
+        None
+        if inference[0] == "synthetic_fallback"
+        else c.exec_driver_sql(
+            """SELECT id,activated_at,json_extract(training_json,'$.candidate_digest') AS bundle FROM pm_model_version WHERE status='active'
                   AND component_type_id=? AND profile_id=?""",
-        (packet["component_type_id"], packet["profile_id"]),
-    ).first()
+            (packet["component_type_id"], packet["profile_id"]),
+        ).first()
+    )
     stamp = None
     if model:
         from aimi.ml.artifacts import fingerprint as file_state
@@ -162,6 +169,7 @@ def _decision(c, packet, decide):
             ],
             packet["formula"]["threshold_id"],
             packet["gap"],
+            *([inference] if inference[0] else []),
         ]
     )
     old = c.exec_driver_sql(
@@ -187,6 +195,8 @@ def _decision(c, packet, decide):
             "warnings",
             "evidence_ids",
             "q",
+            "demo_mode",
+            "demo_mode_version",
         )
     }
     history.record(
@@ -204,9 +214,13 @@ def _decision(c, packet, decide):
 def publish(c, work, *, stages=Stages(), decide=None, manual=False):
     if decide is None:
         from .runtime import decide
-    if current_run(c) != work.run_id or any(
-        condition.input_version(c, {"asset_id": aid}) != version
-        for aid, version in work.versions.items()
+    if (
+        current_run(c) != work.run_id
+        or demo_mode.selected(c) != work.inference
+        or any(
+            condition.input_version(c, {"asset_id": aid}) != version
+            for aid, version in work.versions.items()
+        )
     ):
         raise Problem(409, "VERSION_CONFLICT")
     for at, packets in work.frames:
@@ -229,7 +243,7 @@ def publish(c, work, *, stages=Stages(), decide=None, manual=False):
                     notify=False,
                 )
                 continue
-            decision = _decision(c, packet, decide)
+            decision = _decision(c, packet, decide, work.inference)
             active[cid] = anomalies.publish(c, packet, decision, set(packet["clear_groups"]))
             aid = packet["asset_id"]
             key, changed = forecast_history.publish(

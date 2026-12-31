@@ -16,10 +16,13 @@ export const resourceTopics = ['parts', 'skills', 'stock', 'crew', 'deliveries',
 export class PmScheduleService {
   private readonly api = inject(ApiClient);
   private readonly jobs = inject(PmJobService);
+  bookings(opts: ReadOptions) {
+    return collect((query) => this.api.get('/api/v1/pm/bookings', { ...opts, query }));
+  }
   async calendar(opts: ReadOptions): Promise<Schedule> {
     const [jobs, bookings, evaluations] = await Promise.all([
       collect((query) => this.jobs.list(query, opts)),
-      collect((query) => this.api.get('/api/v1/pm/bookings', { ...opts, query })),
+      this.bookings(opts),
       collect((query) => this.api.get('/api/v1/pm/schedule-evaluations', { ...opts, query })),
     ]);
     return { jobs, bookings, evaluations };

@@ -31,7 +31,7 @@ if (log && home) {
     });
     try {
       await signIn(page, 'pm_planner');
-      await page.goto('/pm/playback');
+      await page.goto('/pm/playback/supervised');
       const account = readFileSync(resolve(home, 'demo-accounts.txt'), 'utf8')
         .split(/\r?\n/)
         .find((line) => line.startsWith('pm_technician\t'))!
@@ -41,7 +41,9 @@ if (log && home) {
       await page.getByRole('checkbox', { name: /authorize this script/ }).press('Space');
       await page.getByRole('button', { name: 'Start playback' }).press('Enter');
       await expect(
-        page.locator('app-playback-page').getByText(/done · Summary|paused · |stopped · /),
+        page.locator('app-playback-timeline').getByRole('heading', {
+          name: /^(Equipment returned to service|Playback paused|Playback stopped)$/,
+        }),
       ).toBeVisible({ timeout: 420_000 });
       const { run_id } = await (await page.request.get('/api/v1/pm/feed')).json();
       const state = await (

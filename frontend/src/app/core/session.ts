@@ -18,7 +18,12 @@ export class SessionStore {
   readonly current = signal<Session | null>(null);
   readonly phase = signal<Phase>('checking');
   readonly message = signal('');
+  readonly demoResume = signal<'/pm/playback' | '/pm/playback/supervised' | '/pm/playback/visualization' | null>(null);
   readonly user = computed(() => this.current()?.user);
+  readonly initials = computed(() => {
+    const name = this.user()?.display_name.trim() || this.user()?.username || '';
+    return name.split(/\s+/).slice(0, 2).map(part => Array.from(part)[0] ?? '').join('').toUpperCase();
+  });
   readonly epoch = signal(0);
   readonly remaining = signal(0);
   // Keep editors separate. Never retain a password or session token in a draft.
@@ -76,6 +81,7 @@ export class SessionStore {
     this.current.set(null);
     this.phase.set(phase);
     this.message.set(message);
+    this.demoResume.set(null);
     if (phase === 'anonymous') this.drafts.clear();
     if (broadcast) this.channel?.postMessage(phase === 'anonymous' ? 'signed-out' : 'changed');
   }

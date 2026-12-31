@@ -1,3 +1,4 @@
+import { PageRefreshDirective } from '../shared/page-refresh';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -40,14 +41,14 @@ import { live, WorkEditor, WorkPage, WorkStatusComponent } from './work';
     @for (row of rows(); track row.id) {
       <article class="work-item">
         <button (click)="choose.emit(row.job_id)">
-          {{ name(row.job_id) }} · {{ row.start_at | siteDate }}
+          {{ name(row.job_id) }} · <time [attr.datetime]="row.start_at">{{ row.start_at | siteDate }}</time>
         </button>
         @for (reason of row.review_causes; track $index) {
           <p class="warning">{{ reason }}</p>
         }
         <p>
           <app-basis-label basis="projected" /> Earliest alternative ·
-          {{ row.earliest_window?.start_at | siteDate }}
+          <time [attr.datetime]="row.earliest_window?.start_at">{{ row.earliest_window?.start_at | siteDate }}</time>
         </p>
       </article>
     } @empty {
@@ -90,6 +91,7 @@ export class UnresolvedPlansComponent {
 @Component({
   selector: 'app-schedule',
   imports: [
+    PageRefreshDirective,
     RouterLink,
     WorkStatusComponent,
     BookingReviewListComponent,
@@ -103,15 +105,19 @@ export class UnresolvedPlansComponent {
   ],
   providers: live,
   template: `
-    <div class="line">
+    <header class="page-header">
       <h1>Schedule</h1>
-      <div class="actions">
-        @if (session.can(planPermission)) {
-          <a routerLink="/pm/planning-inputs">Planning inputs</a>
+      <div class="page-header-actions">
+        <a class="secondary" routerLink="/pm/live" [queryParams]="{view:'jobs'}">Live jobs</a>
+        @if (selectedId()) {
+          <a class="secondary" routerLink="/pm/schedule"><span aria-hidden="true">←</span> Back to schedule</a>
         }
-        <button (click)="refresh()" [disabled]="state.loading()">Refresh</button>
+        @if (session.can(planPermission)) {
+          <a class="secondary" routerLink="/pm/planning-inputs">Planning inputs</a>
+        }
+        <button type="button" appPageRefresh>Refresh</button>
       </div>
-    </div>
+    </header>
     <app-work-status [page]="this" />
     @if (data(); as schedule) {
       <section class="panel columns">
@@ -144,8 +150,8 @@ export class UnresolvedPlansComponent {
             </div>
             @if (item.booking; as slot) {
               <p>
-                <app-basis-label basis="projected" /> {{ slot.start_at | siteDate }} to
-                {{ slot.end_at | siteDate }}
+                <app-basis-label basis="projected" /> <time [attr.datetime]="slot.start_at">{{ slot.start_at | siteDate }}</time> to
+                <time [attr.datetime]="slot.end_at">{{ slot.end_at | siteDate }}</time>
               </p>
               @if (slot.review_required) {
                 <span class="tag warning">Review required</span>
@@ -167,7 +173,7 @@ export class UnresolvedPlansComponent {
         <section class="panel">
           <div class="line">
             <h2>
-              <a [routerLink]="['/pm/jobs', work.id]">{{ work.code }}</a> · {{ work.tag }} ·
+              <a [routerLink]="['/pm/jobs', work.id]" [queryParams]="{ from: 'schedule' }">{{ work.code }}</a> · {{ work.tag }} ·
               {{ work.component_name }}
             </h2>
             <span class="tag">{{ words(work.status) }}</span>
@@ -183,8 +189,8 @@ export class UnresolvedPlansComponent {
           @if (booking(); as slot) {
             <h3>Approved booking</h3>
             <p>
-              <app-basis-label basis="projected" /> {{ slot.start_at | siteDate }} to
-              {{ slot.end_at | siteDate }}
+              <app-basis-label basis="projected" /> <time [attr.datetime]="slot.start_at">{{ slot.start_at | siteDate }}</time> to
+              <time [attr.datetime]="slot.end_at">{{ slot.end_at | siteDate }}</time>
             </p>
             @if (slot.exception_reason) {
               <p>Exception · {{ slot.exception_reason }}</p>
@@ -207,13 +213,13 @@ export class UnresolvedPlansComponent {
               }
               @for (item of slot.revisions; track item.revision_no) {
                 <p>
-                  Revision {{ item.revision_no }} · {{ item.occurred_at | siteDate }} ·
+                  Revision {{ item.revision_no }} · <time [attr.datetime]="item.occurred_at">{{ item.occurred_at | siteDate }}</time> ·
                   {{ item.reason || 'Initial booking' }}
                 </p>
                 @if (item.old_start_at) {
-                  <p>Previous · {{ item.old_start_at | siteDate }} to {{ item.old_end_at | siteDate }}</p>
+                  <p>Previous · <time [attr.datetime]="item.old_start_at">{{ item.old_start_at | siteDate }}</time> to <time [attr.datetime]="item.old_end_at">{{ item.old_end_at | siteDate }}</time></p>
                 }
-                <p>Approved · {{ item.new_start_at | siteDate }} to {{ item.new_end_at | siteDate }}</p>
+                <p>Approved · <time [attr.datetime]="item.new_start_at">{{ item.new_start_at | siteDate }}</time> to <time [attr.datetime]="item.new_end_at">{{ item.new_end_at | siteDate }}</time></p>
               }
             </details>
           }
@@ -450,7 +456,7 @@ export class SchedulePageComponent extends WorkPage<Schedule> {
     const clock = new SiteDatePipe();
     const summary = names + '\n' + clock.transform(option.start_at) + ' to ' + clock.transform(option.end_at);
     if (
-      !(await decide(this.dialog, { action: 'Confirm shared stop', summary })) ||
+      !(await decide(this.dialog, { action: 'Confirm shared stop', summary, timedSummary: true })) ||
       !this.confirmable() ||
       this.owner.destroyed
     )

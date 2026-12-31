@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Page } from "@playwright/test";
 import { test, expect, signIn, layout, accessibility } from "./fixture";
 
@@ -45,38 +46,70 @@ for (const [label, endpoint, ready, restricted] of pages) {
       await page.route(url, (route) => route.abort("failed"));
       await button(page, "Refresh").press("Enter");
       await expect(
-        page.getByText(/Refresh failed. Showing previous/).first(),
-      ).toBeVisible();
-      await expect(
-        page.getByText(ready, { exact: false }).first(),
+        page.getByText(/Cannot reach the local service/).first(),
       ).toBeVisible();
       await page.unroute(url);
       await button(page, "Refresh").press("Enter");
       await expect(
-        page.getByText(/Refresh failed. Showing previous/),
-      ).toHaveCount(0);
+        page.getByText(ready, { exact: false }).first(),
+      ).toBeVisible();
       await layout(page);
       await accessibility(page);
     },
   );
 }
 
+test("Forecast review aligns the visible content with all four workspace edges", async ({ page }) => {
+  await signIn(page, "pm_reviewer");
+  await visit(page, "Forecast review");
+  await expect(page.getByRole("heading", { name: "Independent faults", exact: true })).toBeVisible();
+
+  for (const width of [1366, 390]) {
+    await page.setViewportSize({ width, height: 768 });
+    await expect.poll(() =>
+      page.locator("main#content").evaluate((main) => {
+        const pageBox = main.getBoundingClientRect();
+        const heading = main.querySelector(".page-header")!.getBoundingClientRect();
+        const lastPanel = main.querySelector("app-reviews > section.panel:last-of-type")!.getBoundingClientRect();
+        return [
+          heading.top - pageBox.top,
+          pageBox.right - heading.right,
+          pageBox.bottom - lastPanel.bottom,
+          heading.left - pageBox.left,
+        ].map(Math.round);
+      }),
+    ).toEqual([16, 16, 16, 16]);
+  }
+});
+
 test("planner checks an empty comparison period, filters reviews and keeps an open draft", async ({
   page,
 }) => {
   await signIn(page, "pm_planner");
   await visit(page, "Recurring issues");
-  await page.getByText("Define comparison", { exact: true }).press("Enter");
-  await page.getByLabel("Name", { exact: true }).fill("Future inspection");
-  await page.getByLabel("Asset groups").selectOption({ index: 0 });
-  await page.getByLabel("Component type").selectOption({ index: 1 });
+  const definition = page.getByText("Define comparison", { exact: true });
+  await expect(definition).toBeVisible();
+  const name = page.getByLabel("Name", { exact: true });
+  if (!(await name.isVisible())) await definition.press("Enter");
+  await name.fill("Future inspection");
+  const groups = page.getByRole("combobox", { name: "Asset groups" });
+  const component = page.getByRole("combobox", { name: "Component type", exact: true });
+  await groups.press("Enter");
+  const groupOptions = page.getByRole("listbox").getByRole("option");
+  await expect(groupOptions.first()).toBeVisible();
+  for (const group of await groupOptions.all()) {
+    await group.click();
+    if (await component.locator("option").count() > 1) break;
+  }
+  await page.keyboard.press("Escape");
+  await component.selectOption({ index: 1 });
   await page.getByLabel("From", { exact: true }).fill("2030-01-02");
   await page.getByLabel("Through", { exact: true }).fill("2030-01-01");
   await expect(button(page, "Create comparison")).toBeDisabled();
   await page.getByLabel("Through", { exact: true }).fill("2030-01-02");
   await button(page, "Create comparison").press("Enter");
   await expect(
-    page.getByText(/Insufficient comparable evidence/),
+    page.getByRole("heading", { name: "Not enough evidence", exact: true }),
   ).toBeVisible();
   await visit(page, "Forecast review");
   await page.getByLabel("Lifetime method").selectOption("formula");
@@ -88,7 +121,7 @@ test("planner checks an empty comparison period, filters reviews and keeps an op
     .fill("Inspection draft");
   await expect(button(page, "Record fault")).toBeDisabled();
   await page.keyboard.press("Escape");
-  await button(page, "Refresh").press("Enter");
+  await button(page, "Apply filters").press("Enter");
   await button(page, "Record independent fault").press("Enter");
   await expect(page.getByLabel("Description", { exact: true })).toHaveValue(
     "Inspection draft",
@@ -128,7 +161,7 @@ test("planner imports a delayed local finding once with file errors, retry and l
         kind: "finding",
         asset_tag: "LV-11",
         component_code: "L01",
-        external_ref: south.site + "-inspection-" + info.project.name,
+        external_ref: south.site + "-inspection-" + info.project.name + "-" + randomUUID(),
         occurred_at: "2026-06-01T00:00:00Z",
         body: "Inspection recorded offline",
       },
@@ -153,11 +186,12 @@ test("planner imports a delayed local finding once with file errors, retry and l
   await submit.press("Enter");
   const imported = await uploaded;
   expect(imported.ok()).toBeTruthy();
-  expect(await imported.json()).toMatchObject({ accepted_count: 1 });
+  const receipt = await imported.json();
+  expect(receipt).toMatchObject({ accepted_count: 1 });
   const results = page.getByRole("region", { name: "Import results" });
   await expect(results.getByText(/1 accepted/)).toBeVisible();
   await expect(results.getByText(/Visible centrally/)).toBeVisible();
-  const first = await results.locator("code").first().textContent();
+  const first = receipt.id;
   await expect(button(page, "Import site file")).toBeEnabled();
   await button(page, "Import site file").press("Enter");
   const retry = page.waitForResponse((r) =>
@@ -166,7 +200,7 @@ test("planner imports a delayed local finding once with file errors, retry and l
   await expect(submit).toBeEnabled();
   await submit.press("Enter");
   expect(await (await retry).json()).toMatchObject({ id: first, accepted_count: 1 });
-  await expect(results.locator("code").first()).toHaveText(first!);
+  await expect(results.getByRole("button", { name: "Copy import reference" })).toBeVisible();
   await page
     .getByText("Look up a previous import", { exact: true })
     .press("Enter");
@@ -186,8 +220,19 @@ test("planner imports a delayed local finding once with file errors, retry and l
       const control = button(page, label);
       await expect(control).toBeDisabled();
       await expect(control).toHaveCSS("opacity", "1");
-      await expect(control).toHaveCSS("color", "rgb(72, 97, 113)");
-      await expect(control).toHaveCSS("background-color", "rgb(230, 239, 243)");
+      const contrast = await control.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const luminance = (color: string) => {
+          const [r, g, b] = (color.match(/[\d.]+/g) ?? []).slice(0, 3).map((part) => {
+            const channel = Number(part) / 255;
+            return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const values = [luminance(style.color), luminance(style.backgroundColor)];
+        return (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05);
+      });
+      expect(contrast).toBeGreaterThanOrEqual(4.5);
     }
   } finally {
     resume();

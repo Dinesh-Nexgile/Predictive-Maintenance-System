@@ -1,0 +1,81 @@
+@let preview = sample();
+<table class="equipment" [class.samples]="preview" [attr.aria-label]="label()">
+  <thead>
+    <tr>
+      <th scope="col">Asset</th>
+      <th scope="col">{{ preview ? 'Domain / dataset' : 'Site / group' }}</th>
+      <th scope="col">Condition</th>
+      <th scope="col">{{ preview ? 'Components' : 'Driving component' }}</th>
+      <th scope="col">Availability</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of rows(); track row.tag) {
+      @if (liveAsset(row); as asset) {
+        <tr [class.pm-changed]="changed()?.has(asset.id)">
+          <th scope="row">
+            <div class="asset">
+              <app-glyph [path]="icons[asset.asset_class] || icons['equipment']" />
+              <div>
+                <a [routerLink]="['/pm/assets', asset.id]" [queryParams]="domain() ? { domain: domain() } : null"
+                  (click)="openAsset.emit()">{{ asset.tag }}</a>
+                <small>{{ equipmentName(asset) }}</small>
+              </div>
+            </div>
+          </th>
+          <td class="location">
+            {{ asset.site.name }}<small>{{ asset.group.name }}</small>
+          </td>
+          <td class="condition">
+            <app-condition-badge [item]="asset" />
+            @if (asset.reassessment_status) { <small class="warning">{{ asset.reassessment_status }}</small> }
+          </td>
+          <td class="component">
+            <small class="field-title">Driving component</small>
+            {{ driver(asset) }}
+            <small [title]="asset.assessed_at | siteDate">
+              Assessed <time [attr.datetime]="asset.assessed_at">{{ asset.assessed_at ? (asset.assessed_at | date:'d MMM y, HH:mm':'+0530') + ' IST' : '· Not recorded' }}</time>
+            </small>
+          </td>
+          <td class="availability">
+            <small class="field-title">Availability</small>
+            <span [class]="asset.availability">{{ available(asset.availability) }}</span>
+            <small [title]="asset.availability_observed_at | siteDate">
+              <span class="sr-only">Observed</span>
+              <time [attr.datetime]="asset.availability_observed_at">{{ asset.availability_observed_at ? (asset.availability_observed_at | date:'d MMM y, HH:mm':'+0530') + ' IST' : 'Not recorded' }}</time>
+            </small>
+            <app-glyph path="m9 6 6 6-6 6" />
+          </td>
+        </tr>
+      } @else if (preview) {
+        <tr>
+          <th scope="row">
+            <div class="asset">
+              <app-glyph [path]="icons[preview.assetClass] || icons['equipment']" />
+              <div><span class="asset-tag">{{ row.tag }}</span><small>{{ row.name }}</small></div>
+            </div>
+          </th>
+          <td class="location">
+            {{ preview.domain }}
+            @if (preview.dataset !== preview.domain) { <small>{{ preview.dataset }}</small> }
+          </td>
+          <td class="condition">
+            <span class="tag condition-marker unassessed sample-condition"><i aria-hidden="true"></i>Unassessed</span>
+          </td>
+          <td class="component">
+            <small class="field-title">Components</small>
+            @for (component of row.components; track $index) {
+              @if ($first) { {{ component.name }} } @else { <small>{{ component.name }}</small> }
+            } @empty {
+              <span class="sample-availability">Not recorded</span>
+            }
+          </td>
+          <td class="availability">
+            <small class="field-title">Availability</small>
+            <span class="sample-availability">Unknown</span>
+          </td>
+        </tr>
+      }
+    }
+  </tbody>
+</table>

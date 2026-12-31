@@ -1,6 +1,8 @@
 """Exclusive, fail-closed fixture switching shared by HTTP and the stopped CLI."""
 
+import errno
 import json
+import sqlite3
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
@@ -127,20 +129,7 @@ def _candidate(path, archive, actor, receipt, new_id):
         selected = set(fixtures.ensure_groups(c, target).values())
         if selected - previous:
             permissions.require(c, actor.uid, runs.RESET)
-            # Grant only new synthetic groups to the originating demo accounts.
-            # A disabled role or a previous revocation must never be recreated.
-            for role in permissions.MATRIX.keys() - permissions.GLOBAL:
-                uid = c.exec_driver_sql(
-                    """SELECT u.id FROM core_user u JOIN core_role_assignment a
-                    ON u.id=a.user_id WHERE u.username=? AND u.status='active'
-                    AND a.role_code=? AND a.revoked_at IS NULL
-                    AND NOT EXISTS(SELECT 1 FROM core_role_assignment old WHERE old.user_id=u.id
-                       AND old.role_code=? AND old.revoked_at IS NOT NULL) LIMIT 1""",
-                    (role.lower(), role, role),
-                ).scalar()
-                if uid:
-                    for group in sorted(selected - previous):
-                        permissions.grant(c, actor, uid, role, group)
+            fixtures.grant_new_demo_groups(c, actor, selected - previous)
         fixtures.seed(c, target, new_id, receipt["seed"])
         if replay := receipt.get("replay"):
             cp = runs.checkpoint(runs.current(c))
@@ -229,6 +218,15 @@ def replace(request, body):
     except Problem:
         raise
     except Exception as exc:
+        cause = getattr(exc, "orig", exc)
+        if (
+            getattr(cause, "errno", None) == errno.ENOSPC
+            or getattr(cause, "winerror", None) == 112
+            or getattr(cause, "sqlite_errorcode", None) == sqlite3.SQLITE_FULL
+        ):
+            raise Problem(
+                503, "DATABASE_BUSY", "The local drive is out of space for the reset archive."
+            ) from exc
         raise Problem(
             503,
             "DATABASE_BUSY",

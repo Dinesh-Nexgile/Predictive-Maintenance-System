@@ -157,6 +157,34 @@ def test_roles_control_replay_and_conflicting_writes(site):
     assert "script" not in json.dumps(remaining)
 
 
+def test_loading_dataset_preserves_simulation_clock(site):
+    planner = Session(site, "pm_planner")
+    before = planner.send("/feed")
+    loaded = planner.send("/feed/dataset", planner.command(domain="land"), method="PUT")
+    assert loaded["loaded_dataset"] == "land"
+    for field in ("run_id", "clock", "state", "committed_seq", "processed_seq"):
+        assert loaded[field] == before[field]
+    assert "quick_assessment" not in loaded
+    assert planner.send("/feed")["loaded_dataset"] == "land"
+    assert planner.send(f"/runs/{loaded['run_id']}")["scenarios"] == []
+    planner.send("/feed/dataset", planner.command(domain="marine"), 409, method="PUT")
+    planner.send("/feed/start", planner.command())
+    planner.send("/feed/dataset", planner.command(domain="land"), 409, method="PUT")
+
+
+def test_refresh_playback_clears_selection_without_replacing_the_run(site):
+    planner = Session(site, "pm_planner")
+    loaded = planner.send("/feed/dataset", planner.command(domain="land"), method="PUT")
+    refreshed = planner.send("/feed/playback/refresh", planner.command())
+    assert "loaded_dataset" not in refreshed
+    assert "quick_assessment" not in refreshed
+    for field in ("run_id", "fixture", "clock", "state", "committed_seq", "processed_seq"):
+        assert refreshed[field] == loaded[field]
+    assert planner.client.get("/api/v1/auth/me").status_code == 200
+    assert "loaded_dataset" not in planner.send("/feed")
+    assert planner.send("/feed/playback/refresh", planner.command()) == refreshed
+
+
 def test_scenario_overlap_future_and_terminal_fence(site):
     user = Session(site, "pm_planner")
     manifest = json.loads(scalar(site, "SELECT manifest_json FROM demo_run"))
@@ -215,7 +243,7 @@ def test_scoped_poll_cursor_retention_and_no_background_touch(site):
 
     def restrict(c):
         c.exec_driver_sql("""UPDATE core_role_assignment SET revoked_at=1,revoke_reason='test'
-            WHERE role_code='PM_PLANNER' AND asset_group_id=(SELECT id FROM pm_asset_group WHERE code='FLEET-SOUTH')""")
+            WHERE role_code='PM_PLANNER' AND asset_group_id<>(SELECT id FROM pm_asset_group WHERE code='FLEET-NORTH')""")
 
     db.write(planner.path, restrict)
     assert not planner.send("/feed")["can_control"]

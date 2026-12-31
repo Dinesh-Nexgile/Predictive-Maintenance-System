@@ -12,9 +12,18 @@ from aimi.core.errors import Problem
 from aimi.core.identity import Cursor, Filter, Limit
 from aimi.core.wire import Page
 
-from . import calendar, recommendations, runs
+from . import calendar, playback_repair, recommendations, runs
 from .equipment_api import now, routes, transact
-from .work_models import Alert, AlertDetail, AssignAlert, CloseAlert, Level, State
+from .work_models import (
+    Alert,
+    AlertDetail,
+    AssignAlert,
+    CloseAlert,
+    ConfirmRepair,
+    Level,
+    RankedAlert,
+    State,
+)
 
 router = routes("Alerts")
 LEVELS = ("low", "medium", "high", "urgent")
@@ -198,6 +207,25 @@ def _resolve(c, anomaly_id, ctx, at, group):
         group=group,
         before={"status": row.status},
         after={"status": "resolved", "resolved_at": iso(at)},
+    )
+
+
+def close_record(c, row, ctx, at, reason, note=None, duplicate_of_id=None):
+    _resolve(c, row["anomaly_id"], ctx, at, row["asset_group_id"])
+    return _change(
+        c,
+        row,
+        ctx,
+        at,
+        "closed",
+        {
+            "state": "closed",
+            "closed_at": at,
+            "closure_reason": reason,
+            "closure_note": note,
+            "duplicate_of_id": duplicate_of_id,
+        },
+        note or reason,
     )
 
 
@@ -444,7 +472,7 @@ def worklist(
     state: State | None = None,
     limit: Limit = 50,
     cursor: Cursor = None,
-) -> Page[Alert]:
+) -> Page[RankedAlert]:
     def read(c, user, scope):
         clause = _FROM + _SCOPE
         args = [scope.group_json]
@@ -482,9 +510,10 @@ def worklist(
             .all()
         )
         at = now(c)
+        statuses = playback_repair.review_statuses(c, [r["id"] for r in rows[:limit] if r["state"] != "closed"])
         return {
             "total": total,
-            "items": [view(r, at) for r in rows[:limit]],
+            "items": [dict(view(r, at), repair_status=statuses.get(r["id"])) for r in rows[:limit]],
             "next_cursor": rows[limit - 1]["id"] if len(rows) > limit else None,
         }
 
@@ -522,6 +551,7 @@ def detail(id: str, request: Request, response: Response) -> AlertDetail:
             history=events,
             jobs=jobs,
             recommendations=recommendations.highlighted(c, id),
+            repair_review=playback_repair.review_for(c, id),
         )
 
     return identity._read(request, read)
@@ -562,22 +592,7 @@ def _command(request, response, key, body):
                 raise Problem(422, "INVALID_TRANSITION", "Choose a distinct original alert.")
         elif body.duplicate_of_id:
             raise Problem(422, "VALIDATION_FAILED")
-        _resolve(c, row["anomaly_id"], ctx, at, row["asset_group_id"])
-        return _change(
-            c,
-            row,
-            ctx,
-            at,
-            "closed",
-            {
-                "state": "closed",
-                "closed_at": at,
-                "closure_reason": body.reason,
-                "closure_note": body.note,
-                "duplicate_of_id": body.duplicate_of_id,
-            },
-            body.note or body.reason,
-        )
+        return close_record(c, row, ctx, at, body.reason, body.note, body.duplicate_of_id)
 
     result = transact(request, body.model_dump(exclude_unset=True), apply, preflight=check)
     response.headers["ETag"] = f'"{result["version"]}"'
@@ -594,3 +609,25 @@ def update(id: str, body: AssignAlert, request: Request, response: Response) -> 
 @identity.requires("pm.alert.manage")
 def close(id: str, body: CloseAlert, request: Request, response: Response) -> Alert:
     return _command(request, response, id, body)
+
+
+@router.post("/alerts/{id}/confirm-repair", dependencies=identity.EDIT)
+@identity.requires("pm.alert.manage")
+def confirm_repair(id: str, body: ConfirmRepair, request: Request, response: Response) -> Alert:
+    def apply(c, ctx):
+        row = find(c, id)
+        commands.match(request, row["version"])
+        job = playback_repair.job_for_alert(c, id)
+        if (
+            row["state"] == "closed" or job is None or job.id != body.job_id
+            or job.completion_id != body.completion_id or not playback_repair.verified(job)
+        ):
+            raise Problem(422, "INVALID_TRANSITION", "The latest repair must pass verification before closure.")
+        return close_record(
+            c, row, ctx, now(c), "confirmed_resolution",
+            "Post-repair verification passed for " + job.code + ".",
+        )
+
+    result = transact(request, body.model_dump(), apply, preflight=lambda c, scope: find(c, id, scope))
+    response.headers["ETag"] = f'"{result["version"]}"'
+    return result

@@ -17,8 +17,9 @@ The dry run parses UTF-8, rejects duplicate keys and non-finite values, and repo
 | factory | 5 | 10 | FACTORY |
 | air | 5 | 10 | AIRCRAFT, SUPPORT |
 | marine | 3 | 10 | VESSELS |
+| all-equipment | 29 | 98 | All seven groups above |
 
-Each database holds one run and all 20 profile definitions. Only the selected fixture's parents contribute to counts. Factory records use the three fictional DPSU sites. LT-02 uses the high-altitude context with both H and D bands and limits shifted up two points. LT-01 retains standard values.
+Each database holds one run and all 20 profile definitions. Only the selected fixture's parents contribute to counts. Select **All equipment** to open the Land, Factory, Aviation and Marine asset details from the same run and advance their readings together with **Start** on Equipment. The single-domain fixtures support their original demo workflows. Factory records use the three fictional DPSU sites. LT-02 uses the high-altitude context with both H and D bands and limits shifted up two points. LT-01 retains standard values.
 
 ## Load and check the demo
 

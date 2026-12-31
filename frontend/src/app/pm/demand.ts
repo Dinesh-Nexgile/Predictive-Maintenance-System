@@ -1,10 +1,15 @@
+import { DatePipe, NgTemplateOutlet } from "@angular/common";
+import { GlyphComponent } from "../core/login-machine";
+import { PageRefreshDirective } from "../shared/page-refresh";
 import {
   Component,
+  computed,
   inject,
   Injectable,
   input,
   output,
   signal,
+  type Signal,
 } from "@angular/core";
 import { ReactiveFormsModule, Validators } from "@angular/forms";
 import { MAT_DIALOG_DATA, MatDialogModule } from "@angular/material/dialog";
@@ -13,7 +18,6 @@ import { ApiClient, ProblemHandler } from "../core/api";
 import { Types } from "../core/session";
 import {
   BasisLabelComponent,
-  DataTableComponent,
   FieldErrorComponent,
   SiteDatePipe,
 } from "../shared/display";
@@ -46,11 +50,32 @@ type SupplyRow = Types["StockView"] | Types["CrewView"] | Types["DeliveryView"];
 type Reservation = Types["PartReservation"] | Types["CrewReservation"];
 type Demand = Types["DemandView"];
 type Work = Types["DemandWork"];
+type DemandChoices = Pick<Demand, "groups" | "sites" | "parts" | "skills">;
 interface Dashboard {
   demand: Demand;
   conflicts: Demand;
   supply: SupplyRow[];
   allocations: Reservation[];
+  filters: Record<string, string>;
+}
+
+function resourcePages<T>(rows: Signal<T[]>) {
+  const pageSize = 5;
+  const requestedPage = signal(1);
+  const count = computed(() => Math.max(1, Math.ceil(rows().length / pageSize)));
+  const current = computed(() => Math.min(requestedPage(), count()));
+  const start = computed(() => (current() - 1) * pageSize);
+  const items = computed(() => rows().slice(start(), start() + pageSize));
+  return {
+    count,
+    current,
+    items,
+    start,
+    total: computed(() => rows().length),
+    move: (direction: -1 | 1) =>
+      requestedPage.set(Math.max(1, Math.min(current() + direction, count()))),
+    reset: () => requestedPage.set(1),
+  };
 }
 
 @Injectable({ providedIn: "root" })
@@ -80,7 +105,7 @@ export class PmResourceService {
       query: period,
     });
     if (!manage)
-      return { demand: await demand, conflicts, supply: [], allocations: [] };
+      return { demand: await demand, conflicts, supply: [], allocations: [], filters: period };
     const [result, stock, crew, deliveries, allocations] = await Promise.all([
       demand,
       this.supplies("stock", opts),
@@ -97,6 +122,7 @@ export class PmResourceService {
         (item): item is SupplyRow => "site_id" in item,
       ),
       allocations,
+      filters: period,
     };
   }
   release(id: string, reason: string, key: string) {
@@ -369,103 +395,9 @@ export class DeliveryEditDialogComponent extends WorkEditor {
 
 @Component({
   selector: "app-demand-table",
-  imports: [DataTableComponent, BasisLabelComponent, SiteDatePipe, RouterLink],
-  template: ` <app-data-table label="Daily demand by site and resource">
-    <table>
-      <thead>
-        <tr>
-          <th>Day · Site</th>
-          <th>Resource</th>
-          <th>Supply</th>
-          <th>Free before demand</th>
-          <th>Reserved</th>
-          <th>Expected deliveries</th>
-          <th>Confirmed</th>
-          <th>Potential</th>
-          <th>Remaining</th>
-          <th>Work</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (row of rows(); track $index) {
-          <tr>
-            <th scope="row">{{ row.date }} · {{ row.site }}</th>
-            <td>{{ row.name }} · {{ row.unit }}</td>
-            <td>
-              @if (row.available !== null && row.reserved !== null) {
-                {{ row.available + row.reserved }}
-                {{ row.kind === "part" ? "on hand" : "min capacity" }}
-              } @else {
-                Unconfirmed
-              }
-            </td>
-            <td>{{ row.available ?? "Unconfirmed" }}</td>
-            <td>{{ row.reserved ?? "Unconfirmed" }}</td>
-            <td>
-              @for (d of row.deliveries; track d.id) {
-                <p>
-                  {{ d.quantity }} on {{ d.expected_date }} ·
-                  {{ d.reserved }} held
-                </p>
-              }
-            </td>
-            <td>
-              {{ row.confirmed }} · {{ row.covered }} held
-              @if (row.provisional) {
-                · {{ row.provisional }} provisional
-              }
-            </td>
-            <td>
-              <app-basis-label basis="projected">{{
-                row.potential
-              }}</app-basis-label>
-            </td>
-            <td>{{ row.remaining ?? "Unconfirmed" }}</td>
-            <td>
-              @for (work of row.demand; track $index) {
-                <p>
-                  {{ work.tag }} · {{ work.action }} · {{ work.quantity }}
-                  @if (work.job_id) {
-                    <a
-                      routerLink="/pm/schedule"
-                      [queryParams]="{ asset: work.asset_id, job: work.job_id }"
-                      >{{ work.code }}</a
-                    >
-                    · {{ work.basis }} · {{ work.start_at | siteDate }}
-                    @if (work.review_required) {
-                      <strong>Review required</strong>
-                    }
-                    @if (manage()) {
-                      <button [disabled]="busy()" (click)="reserve.emit(work)">
-                        Reserve for {{ work.code }}
-                      </button>
-                    }
-                  } @else {
-                    <app-basis-label basis="projected"
-                      >Potential only</app-basis-label
-                    >
-                  }
-                </p>
-              }
-              @if (row.kind === "part" && row.confirmed) {
-                <p>
-                  {{
-                    row.latest_order_date
-                      ? "Order by " + row.latest_order_date
-                      : row.limitation
-                  }}
-                </p>
-              }
-            </td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="10">No demand or supply for this selection.</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </app-data-table>`,
+  imports: [DatePipe, GlyphComponent, BasisLabelComponent, SiteDatePipe, RouterLink],
+  templateUrl: "./demand-table.html",
+  styleUrl: "./demand-table.css",
 })
 export class DemandTableComponent {
   readonly rows = input.required<Types["DemandLine"][]>();
@@ -476,68 +408,15 @@ export class DemandTableComponent {
 
 @Component({
   selector: "app-resource-conflict",
-  imports: [SiteDatePipe, RouterLink],
-  template: ` @let line = row();
-    <section class="panel">
-      <h3>{{ line.name }} · {{ line.site }} · {{ line.date }}</h3>
-      @if (line.first_shortage) {
-        <strong
-          >First shortage · {{ line.shortage ?? "Unconfirmed" }}
-          {{ line.unit }}</strong
-        >
-      } @else if (line.shortage) {
-        <strong>Short by {{ line.shortage }} {{ line.unit }}</strong>
-      }
-      @for (cause of line.causes; track $index) {
-        <p>{{ cause }}</p>
-      }
-      @if (line.competing_jobs.length) {
-        <p>Competing work · {{ names() }}</p>
-      }
-      @if (line.kind === "part") {
-        <p>
-          {{
-            line.latest_order_date
-              ? "Order by " + line.latest_order_date
-              : line.limitation
-          }}
-        </p>
-      }
-      @for (v of line.alternatives; track $index) {
-        <p>
-          {{ name(v.job_id) }} ·
-          @switch (v.kind) {
-            @case ("move") {
-              Earliest feasible move
-            }
-            @case ("delivery") {
-              Use expected delivery {{ v.delivery_id }}
-            }
-            @case ("reallocate") {
-              Reallocate from {{ name(v.from_job_id) }} · replacement
-              {{ v.replacement_at | siteDate }}
-            }
-          }
-          · {{ v.start_at | siteDate }}
-          <a
-            routerLink="/pm/schedule"
-            [queryParams]="{ job: v.job_id, asset: asset(v.job_id) }"
-            >Review schedule</a
-          >
-        </p>
-      } @empty {
-        <p>
-          No verified alternative.
-          <a routerLink="/pm/schedule">Review schedule</a>
-        </p>
-      }
-    </section>`,
+  imports: [DatePipe, SiteDatePipe, RouterLink],
+  templateUrl: "./resource-conflict.html",
+  styleUrl: "./resource-conflict.css",
 })
 export class ResourceConflictComponent {
   readonly row = input.required<Types["DemandLine"]>();
   readonly work = input.required<Work[]>();
   name(id?: string | null) {
-    return this.work().find((j) => j.job_id === id)?.code ?? id;
+    return this.work().find((j) => j.job_id === id)?.code ?? "Maintenance job";
   }
   names() {
     return this.row()
@@ -553,6 +432,10 @@ export class ResourceConflictComponent {
   selector: "app-resources",
   providers: live,
   imports: [
+    DatePipe,
+    NgTemplateOutlet,
+    GlyphComponent,
+    PageRefreshDirective,
     ReactiveFormsModule,
     WorkStatusComponent,
     DemandTableComponent,
@@ -560,122 +443,8 @@ export class ResourceConflictComponent {
     SiteDatePipe,
     RouterLink,
   ],
-  template: `
-    <div class="line">
-      <h1>Resources</h1>
-      <div class="actions">
-        <a routerLink="/pm/schedule">View schedule</a
-        ><button (click)="refresh()">Refresh</button>
-      </div>
-    </div>
-    <app-work-status [page]="this" />
-    @if (data(); as page) {
-      <form [formGroup]="filters" (ngSubmit)="filter()" class="actions">
-        <label
-          >Group<select
-            formControlName="asset_group_id"
-            (change)="filters.controls.site_id.reset()"
-          >
-            <option value="">All groups</option>
-            @for (a of page.demand.groups; track a.id) {
-              <option [value]="a.id">{{ a.name }}</option>
-            }
-          </select></label
-        >
-        <label
-          >Site<select formControlName="site_id">
-            <option value="">All sites</option>
-            @for (s of page.demand.sites; track s.id) {
-              <option [value]="s.id">{{ s.name }}</option>
-            }
-          </select></label
-        >
-        <label>From<input type="date" required formControlName="from" /></label
-        ><label
-          >Through<input type="date" required formControlName="to"
-        /></label>
-        <label
-          >Part<select formControlName="part_id">
-            <option value="">All parts</option>
-            @for (s of page.demand.parts; track s.id) {
-              <option [value]="s.id">{{ s.name }}</option>
-            }
-          </select></label
-        >
-        <label
-          >Skill<select formControlName="skill_id">
-            <option value="">All skills</option>
-            @for (s of page.demand.skills; track s.id) {
-              <option [value]="s.id">{{ s.name }}</option>
-            }
-          </select></label
-        >
-        <button class="primary">Show demand</button>
-      </form>
-      @for (message of page.demand.unplaced; track $index) {
-        <p class="notice">{{ message }}</p>
-      }
-      <h2>Shortages and booking reviews</h2>
-      @for (row of page.conflicts.items; track $index) {
-        <app-resource-conflict [row]="row" [work]="work()" />
-      } @empty {
-        <p>No conflicts for these dates.</p>
-      }
-      <h2>Daily demand</h2>
-      <p>
-        Confirmed demand includes existing reservations. Potential work is
-        separate. Expected deliveries remain provisional until receipt.
-      </p>
-      <app-demand-table
-        [rows]="page.demand.items"
-        [manage]="manage()"
-        [busy]="busy() || !ready()"
-        (reserve)="reserve($event)"
-      />
-      @if (manage()) {
-        <div class="line">
-          <h2>Supply</h2>
-          <div class="actions">
-            <button (click)="edit('stock')" [disabled]="!ready()">
-              Add stock
-            </button>
-            <button (click)="edit('deliveries')" [disabled]="!ready()">
-              Add delivery
-            </button>
-            <button (click)="edit('crew')" [disabled]="!ready()">
-              Add crew
-            </button>
-          </div>
-        </div>
-        @for (row of supply(); track key(row)) {
-          <div class="line">
-            <span
-              >{{ label(row) }}
-              @if ("received_at" in row && row.received_at) {
-                · Received {{ row.received_at | siteDate }}
-              }
-            </span>
-            @if (!("received_at" in row && row.received_at)) {
-              <button [disabled]="!ready()" (click)="edit(kind(row), row)">
-                Edit {{ kind(row) }}
-              </button>
-            }
-          </div>
-        }
-        <h2>Active reservations</h2>
-        @for (r of page.allocations; track r.id) {
-          <div class="line">
-            <span>{{ reservation(r) }}</span>
-            <button [disabled]="!ready() || busy()" (click)="release(r)">
-              Release
-            </button>
-          </div>
-        } @empty {
-          <p>No active reservations.</p>
-        }
-      }
-    }
-  `,
+  templateUrl: "./resources.html",
+  styleUrl: "./resources.css",
 })
 export class ResourcesPageComponent extends WorkPage<Dashboard> {
   private readonly service = inject(PmResourceService);
@@ -691,8 +460,27 @@ export class ResourcesPageComponent extends WorkPage<Dashboard> {
     to: "",
   });
   readonly busy = signal(false);
+  readonly applying = signal(false);
+  override readonly ready = computed(() => !this.applying() && !!this.data() && !this.state.problem());
+  readonly filterError = signal("");
+  readonly filterOptions = signal<DemandChoices | null>(null);
+  readonly resultScope = computed(() => {
+    const result = this.data();
+    if (!result) return [];
+    const { groups, sites, parts, skills } = result.demand;
+    const { asset_group_id, site_id, part_id, skill_id } = result.filters;
+    return [groups.find((item) => item.id === asset_group_id), sites.find((item) => item.id === site_id),
+      parts.find((item) => item.id === part_id), skills.find((item) => item.id === skill_id)]
+      .flatMap((item) => item ? [item.name] : []);
+  });
   readonly key = supplyKey;
-  private query: Record<string, string> = {};
+  private readonly query = signal<Record<string, string>>({});
+  private readonly demandRows = computed(() => this.data()?.demand.items ?? []);
+  readonly work = computed(() => this.demandRows().flatMap((line) => line.demand));
+  readonly reviewPage = resourcePages(computed(() => this.data()?.conflicts.items ?? []));
+  readonly allocationPage = resourcePages(computed(() => this.data()?.allocations ?? []));
+  readonly demandPage = resourcePages(this.demandRows);
+  readonly supplyPage = resourcePages(computed(() => this.supply()));
   constructor() {
     super();
     this.watch(
@@ -705,35 +493,51 @@ export class ResourcesPageComponent extends WorkPage<Dashboard> {
         ...planningTopics,
         ...resourceTopics,
       ],
-      (opts) => this.service.load(this.query, this.manage(), opts),
+      (opts) => this.service.load(this.query(), this.manage(), opts),
     );
     void this.refresh();
   }
   override async refresh(background = false) {
+    if (background && this.applying()) return false;
     const ok = await super.refresh(background);
     const period = this.data()?.demand;
-    if (ok && period && !this.query["from"]) {
-      this.query = { from: period.from_date, to: period.to_date };
-      if (!this.filters.dirty) this.filters.patchValue(this.query);
+    if (ok && period) {
+      const { groups, sites, parts, skills } = period;
+      this.filterOptions.set({ groups, sites, parts, skills });
+      if (!this.query()["from"]) {
+        const initialRange = { from: period.from_date, to: period.to_date };
+        this.query.set(initialRange);
+        if (!this.filters.dirty) this.filters.patchValue(initialRange);
+      }
     }
     return ok;
   }
-  filter() {
+  async filter() {
+    if (this.applying()) return;
     const v = this.filters.getRawValue();
+    const days = (Date.parse(v.to) - Date.parse(v.from)) / 86400000;
     if (
       this.filters.invalid ||
-      v.to < v.from ||
-      Date.parse(v.to) - Date.parse(v.from) >= 366 * 86400000
+      !Number.isFinite(days) || days < 0 || days >= 366
     ) {
-      this.notice.set("Choose a period of one to 366 days.");
+      this.filterError.set(!v.from || !v.to ? "Enter both dates." : days < 0
+        ? "Through must be on or after From." : "Choose a period of one to 366 days.");
       return;
     }
+    this.filterError.set("");
     this.notice.set("");
-    this.query = compact(v);
-    void this.refresh();
-  }
-  work() {
-    return this.data()?.demand.items.flatMap((line) => line.demand) ?? [];
+    this.applying.set(true);
+    this.query.set(compact(v));
+    try {
+      if (await this.refresh()) {
+        this.reviewPage.reset();
+        this.allocationPage.reset();
+        this.demandPage.reset();
+        this.supplyPage.reset();
+      }
+    } finally {
+      this.applying.set(false);
+    }
   }
   manage() {
     return this.session.can(planPermission);
@@ -745,56 +549,39 @@ export class ResourcesPageComponent extends WorkPage<Dashboard> {
         ? "crew"
         : "deliveries";
   }
-  supply() {
-    const q = this.query;
-    return (
-      this.data()?.supply.filter(
-        (r) =>
-          (!q["site_id"] || q["site_id"] === r.site_id) &&
-          this.data()?.demand.sites.some((s) => s.id === r.site_id) &&
-          ((!q["part_id"] && !q["skill_id"]) ||
-            ("part_id" in r
-              ? q["part_id"] === r.part_id
-              : q["skill_id"] === r.skill_id)) &&
-          (!("capacity_date" in r) ||
-            (r.capacity_date >= q["from"] && r.capacity_date <= q["to"])),
-      ) ?? []
+  private supply() {
+    const view = this.data();
+    if (!view) return [];
+    const q = view.filters;
+    return view.supply.filter(
+      (r) =>
+        (!q["site_id"] || q["site_id"] === r.site_id) &&
+        view.demand.sites.some((s) => s.id === r.site_id) &&
+        ((!q["part_id"] && !q["skill_id"]) ||
+          ("part_id" in r
+            ? q["part_id"] === r.part_id
+            : q["skill_id"] === r.skill_id)) &&
+        (!("capacity_date" in r) ||
+          (r.capacity_date >= q["from"] && r.capacity_date <= q["to"])),
     );
   }
-  item(r: SupplyRow | Reservation) {
+  siteName(r: SupplyRow | Reservation) {
+    return this.data()?.demand.sites.find((s) => s.id === r.site_id)?.name ?? "Site unavailable";
+  }
+  resourceName(r: SupplyRow | Reservation) {
     const view = this.data()?.demand;
-    const site = view?.sites.find((s) => s.id === r.site_id)?.name ?? r.site_id;
-    return (
-      site +
-      " · " +
-      ("skill_id" in r
-        ? view?.skills.find((s) => s.id === r.skill_id)?.name
-        : view?.parts.find((p) => p.id === r.part_id)?.name)
-    );
+    return "skill_id" in r
+      ? view?.skills.find((s) => s.id === r.skill_id)?.name ?? "Skill unavailable"
+      : view?.parts.find((p) => p.id === r.part_id)?.name ?? "Part unavailable";
   }
-  label(r: SupplyRow) {
-    return (
-      this.item(r) +
-      " · " +
-      ("on_hand" in r
-        ? r.on_hand + " units on hand"
-        : "capacity_min" in r
-          ? r.capacity_date + " · " + r.capacity_min + " min"
-          : r.quantity + " expected " + r.expected_date)
-    );
+  jobCode(r: Reservation) {
+    return this.work().find((j) => j.job_id === r.job_id)?.code ?? "Maintenance job";
   }
-  reservation(r: Reservation) {
-    const code =
-      this.work().find((j) => j.job_id === r.job_id)?.code ?? r.job_id;
-    return (
-      code +
-      " · " +
-      this.item(r) +
-      " · " +
-      (r.kind === "part"
-        ? r.quantity + " units"
-        : r.capacity_date + " · " + r.minutes + " min")
-    );
+  private reservation(r: Reservation) {
+    const amount = r.kind === "part"
+      ? r.quantity + " units"
+      : r.capacity_date + " · " + r.minutes + " min";
+    return [this.jobCode(r), this.siteName(r), this.resourceName(r), amount].join(" · ");
   }
   edit(kind: SupplyKind, item?: SupplyRow) {
     const view = this.data()?.demand;

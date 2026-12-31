@@ -87,15 +87,18 @@ def authorize(c, app, p):
             raise Problem(403, "PERMISSION_DENIED")
 
 
+def _opening_blocker(c, feed):
+    if feed["batch_to_at"] != fixtures.START or feed["batch_no"] != 0:
+        return "The simulator has already advanced. Reset this dataset or switch to a fresh one."
+    if feed["state"] != "paused" or runs.owned(c):
+        return "The simulator is running or finishing an interval. Pause it and refresh the status."
+    if feed["scenario_code"] != "S01" or runs.scenario_configs(c, include_ready=True):
+        return "This run has a configured scenario. Reset it before starting supervised playback."
+    return None
+
+
 def _fresh(c, feed):
-    return (
-        feed["state"] == "paused"
-        and feed["batch_to_at"] == fixtures.START
-        and feed["scenario_code"] == "S01"
-        and feed["batch_no"] == 0
-        and not runs.owned(c)
-        and not runs.scenario_configs(c, include_ready=True)
-    )
+    return _opening_blocker(c, feed) is None
 
 
 def durations(p, at):
@@ -127,10 +130,15 @@ def view(c, request, uid, run_id):
         elapsed, held = durations(p, now_ms())
         if state == "running" and p["epoch"] != request.app.state.playback_epoch:
             state, message = "paused", RESTART
-    elif not journey or not _fresh(c, feed):
-        state, message = "unavailable", "Choose a fresh June, factory, air or marine fixture."
-    elif planner != uid or not tech:
-        state, message = "unavailable", "Use the named demo accounts and finish password setup."
+    elif not journey:
+        state = "unavailable"
+        message = "This dataset has no supervised journey. Switch datasets or use Equipment simulation."
+    elif blocker := _opening_blocker(c, feed):
+        state, message = "unavailable", blocker
+    elif planner != uid:
+        state, message = "unavailable", "Sign in as pm_planner and complete its password setup."
+    elif not tech:
+        state, message = "unavailable", "The pm_technician account must be active and have its password set."
     elif "replay" in cp:
         message = "Fresh replay. Confirm the original mode and script with both actors."
     speed, seconds = MODES[mode]

@@ -6,9 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clientHeaders } from '../core/api';
 import { Session, SessionStore, Types } from '../core/session';
 import { MasterDataPageComponent } from '../admin/master-data';
+import { AlertWorklistPageComponent } from './alerts';
 import { AssetListPageComponent } from './asset-list';
+import { CatalogueReadingsComponent } from './catalogue-readings';
 import { ConditionBadgeComponent, CoverageNoticeComponent, ScopedQuery } from './assets';
-import { FeedControlComponent, FeedService } from './feed';
+import { FeedService, SimulationStatusComponent } from './feed';
 import { SignalHistoryChartComponent, historyOptions, observed } from './history';
 import { PmUpdateService } from './updates';
 
@@ -145,6 +147,40 @@ describe('Equipment and simulation', () => {
     fixture.nativeElement.querySelector('li button').click();
     expect(opened).toHaveBeenCalledWith(at);
   });
+  it('pages each sensor independently and plots the readings on its current page', () => {
+    const fixture = TestBed.createComponent(SignalHistoryChartComponent);
+    const points = Array.from({ length: 23 }, (_, value) => ({
+      ...p,
+      value,
+      observed_at: new Date(Date.parse(at) + value * 3600000).toISOString(),
+    }));
+    const temperature = { ...chart.series[1], points };
+    const vibration = { ...temperature, id: 'vibration', name: 'Vibration', unit: 'mm/s' };
+    const select = (series: Types['SignalSeries'][]) => {
+      fixture.componentRef.setInput('data', { ...chart, series });
+      fixture.componentRef.setInput('paginateTrend', series.length === 1);
+      fixture.detectChanges();
+    };
+    const history = fixture.componentInstance;
+    select([temperature]);
+    expect(history.pages()).toBe(3);
+    const next: HTMLButtonElement = fixture.nativeElement.querySelector('.page-buttons button:last-child');
+    next.click();
+    fixture.detectChanges();
+    expect(history.visible().map(({ point }) => point.value)).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
+    expect(history.chartData().series[0].points).toEqual(points.slice(3, 13));
+    expect(history.chartData().events).toHaveLength(0);
+
+    select([vibration]);
+    expect(history.current()).toBe(0);
+    select([temperature, vibration]);
+    expect(history.chartData().series[0].points).toHaveLength(23);
+    select([temperature]);
+    expect(history.current()).toBe(1);
+    history.turnPage(1);
+    expect(history.visible()).toHaveLength(3);
+    expect(history.chartData().events).toEqual(chart.events);
+  });
   it('reports the last known condition and names unsupported or missing inputs', () => {
     const item = {
       condition: 'critical',
@@ -255,6 +291,174 @@ describe('Equipment and simulation', () => {
     expect(status.problem()).toBeNull();
     expect(touch).not.toHaveBeenCalled();
   });
+  it('compares matching sample readings using raw values and keeps missing readings last', () => {
+    const fixture = TestBed.createComponent(CatalogueReadingsComponent);
+    const items = [null, 1.23412, 1.23419, 0].map((value, index) => ({
+      name: 'Logistics vehicle', tag: 'LV-0' + (index + 1),
+      components: [{
+        name: 'Cooling pump', profile: 'L01', revision: 1,
+        signals: [{ code: 'V', name: 'vibration', unit: 'mm/s', value }],
+      }],
+    }));
+    const dataset = { fixture: 'june', sample_at: at, items };
+    fixture.componentRef.setInput('dataset', dataset);
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    host.querySelector<HTMLButtonElement>('.readings-toggle')!.click();
+    fixture.detectChanges();
+    const sort = host.querySelector<HTMLButtonElement>('button[aria-label="Sort by Cooling pump vibration"]')!;
+    const order = () => Array.from(host.querySelectorAll('tbody th'), th => th.textContent?.trim());
+    sort.click();
+    fixture.detectChanges();
+    expect(order()).toEqual(['LV-03', 'LV-02', 'LV-04', 'LV-01']);
+    expect(host.querySelector('tbody')?.textContent).toContain('Not recorded');
+    expect(host.querySelector('tbody')?.textContent).not.toContain('1.23419');
+    host.querySelector<HTMLButtonElement>('button.precision')!.click();
+    sort.click();
+    fixture.detectChanges();
+    expect(order()).toEqual(['LV-04', 'LV-02', 'LV-03', 'LV-01']);
+    expect(host.querySelector('tbody')?.textContent).toContain('1.23419');
+    expect(items[0].tag).toBe('LV-01');
+
+    const changed = structuredClone(dataset);
+    changed.items[0].components[0].signals[0].unit = 'm/s';
+    fixture.componentRef.setInput('dataset', changed);
+    fixture.detectChanges();
+    expect(host.querySelectorAll('table.mixed .labels button')).toHaveLength(3);
+    expect(host.querySelector('.labels')?.textContent).toContain('Vibration (m/s)');
+    expect(host.querySelector('.labels')?.textContent).toContain('Vibration (mm/s)');
+    expect(host.querySelectorAll('tbody .absent')).toHaveLength(4);
+    expect(host.querySelectorAll('li')).toHaveLength(4);
+  });
+
+  it('keeps mixed components together and aligns reversed sensors without inventing readings', () => {
+    const fixture = TestBed.createComponent(CatalogueReadingsComponent);
+    const heat = { code: 'H', name: 'heat', unit: 'index', value: 3 };
+    const deviation = { code: 'D', name: 'deviation', unit: 'index', value: 7 };
+    const pump = { name: 'Pump', profile: 'N01', revision: 1,
+      signals: [{ code: 'P', name: 'pressure', unit: 'kPa', value: 220 }] };
+    const turbine = { name: 'Turbine', profile: 'N04', revision: 1, signals: [heat, deviation] };
+    fixture.componentRef.setInput('dataset', { fixture: 'marine', sample_at: at, items: [
+      { tag: 'N-01', name: 'Surface vessel', components: [pump, turbine] },
+      { tag: 'N-02', name: 'Subsurface vessel', components: [
+        { ...turbine, signals: [deviation, { ...heat, value: 8 }] },
+      ] },
+    ] });
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    host.querySelector<HTMLButtonElement>('.readings-toggle')!.click();
+    fixture.detectChanges();
+    expect(host.querySelectorAll('tbody tr')).toHaveLength(3);
+    expect(host.querySelector('tbody th')?.getAttribute('rowspan')).toBe('2');
+    expect(host.querySelectorAll('tbody .value')).toHaveLength(5);
+    expect(host.querySelector('tbody tr:last-child .value')?.textContent).toContain('8.000');
+    host.querySelector<HTMLButtonElement>('button[aria-label="Sort by Condition indices heat"]')!.click();
+    fixture.detectChanges();
+    expect(host.querySelector('tbody th')?.textContent).toContain('N-02');
+    expect(host.querySelectorAll('tbody th')[1].getAttribute('rowspan')).toBe('2');
+  });
+
+  it('keeps the alert preview on its selected record and scopes the other count without the cursor', async () => {
+    const fixture = TestBed.createComponent(AlertWorklistPageComponent);
+    const page = fixture.componentInstance;
+    const host: HTMLElement = fixture.nativeElement;
+    const rows = ['M-05', 'M-02'].map((tag, index) => ({
+      id: tag, tag, component_name: index ? 'Motor' : 'Supply pump', urgency: 'high',
+      state: 'open', flags: [], urgency_reasons: {}, group: 'FACTORY', issue_group: 'primary_drift',
+    }));
+    http.expectOne(base + 'updates').flush(updates);
+    http.expectOne(base + 'alerts?state=closed&limit=1').flush({ total: 3, items: [] });
+    http.expectOne(base + 'alerts').flush({ total: 2, items: rows });
+    await settle();
+    fixture.detectChanges();
+    expect(host.querySelector('.segments')?.textContent).toContain('Closed (3)');
+    expect(host.querySelector('#preview-heading')?.textContent).toBe('Supply pump');
+    host.querySelectorAll<HTMLButtonElement>('.entry-select')[1].click();
+    fixture.detectChanges();
+    expect(host.querySelector('#preview-heading')?.textContent).toBe('Motor');
+
+    page.query = { group: 'FACTORY', urgency: 'high', owner: 'me', state: 'open', cursor: 'prior' };
+    const refresh = page.refresh(true);
+    const filter = base + 'alerts?group=FACTORY&urgency=high&owner=me';
+    http.expectOne(filter + '&state=closed&limit=1').flush({ total: 1, items: [] });
+    http.expectOne(filter + '&state=open&cursor=prior').flush({ total: 2, items: [...rows].reverse() });
+    await refresh;
+    expect(page.otherTotal()).toBe(1);
+    expect(page.selected()?.tag).toBe('M-02');
+
+    page.query = { state: 'closed' };
+    const closed = page.refresh();
+    http.expectOne(base + 'alerts?limit=1').flush({}, { status: 503, statusText: 'Unavailable' });
+    http.expectOne(base + 'alerts?state=closed').flush({ total: 0, items: [] });
+    await closed;
+    expect(page.otherTotal()).toBeNull();
+    expect(page.selected()).toBeUndefined();
+    expect(page.data()?.total).toBe(0);
+  });
+
+  it('omits only the loaded equipment domain and follows changes inside All equipment', () => {
+    const fixture = TestBed.createComponent(AssetListPageComponent);
+    const page = fixture.componentInstance;
+    http.expectOne(base + 'updates').flush(updates);
+    http.expectOne(base + 'assets?limit=5').flush({ items: [], total: 0, next_cursor: null });
+    const choices = () => page.domains().map(category => category.code);
+    page.feed.accept({ ...feed, fixture: 'factory' });
+    expect(choices()).toEqual(['land', 'air', 'marine']);
+    page.domain.set(page.domains()[0]);
+    page.feed.accept({ ...feed, fixture: 'june' });
+    expect(choices()).toEqual(['factory', 'air', 'marine']);
+    expect(page.category()).toBeUndefined();
+    page.feed.accept({ ...feed, fixture: 'land-extra' });
+    expect(choices()).toEqual(['factory', 'air', 'marine']);
+    page.feed.accept({ ...feed, fixture: 'all-equipment', loaded_dataset: 'air' });
+    expect(choices()).toEqual(['land', 'factory', 'marine']);
+    expect(page.liveCategory()).toBe('land');
+    page.feed.accept({ ...feed, fixture: 'all-equipment', loaded_dataset: 'marine' });
+    expect(choices()).toEqual(['land', 'factory', 'air']);
+    page.feed.accept({ ...feed, fixture: 'all-equipment' });
+    expect(choices()).toHaveLength(4);
+  });
+
+  it('pages five assets at a time in both layouts and sorts the entire sample before paging', () => {
+    const fixture = TestBed.createComponent(CatalogueReadingsComponent);
+    const items = Array.from({ length: 12 }, (_, i) => ({
+      name: 'Logistics vehicle', tag: 'LV-' + (i + 1),
+      components: [{
+        name: 'Cooling pump', profile: 'L01', revision: 1,
+        signals: [{ code: 'V', name: 'vibration', unit: 'mm/s', value: i + 1 }],
+      }],
+    }));
+    fixture.componentRef.setInput('dataset', { fixture: 'june', sample_at: at, items });
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const control = (name: string) => host.querySelector<HTMLButtonElement>('button[aria-label="' + name + '"]')!;
+    const check = (first: string, count: number) => {
+      fixture.detectChanges();
+      expect(host.querySelectorAll('tbody tr')).toHaveLength(count);
+      expect(host.querySelectorAll('li')).toHaveLength(count);
+      expect(host.querySelector('tbody th')?.textContent?.trim()).toBe(first);
+      expect(host.querySelector('li h3 span')?.textContent).toBe(first);
+    };
+    expect(host.querySelectorAll('app-equipment-table tbody tr')).toHaveLength(5);
+    expect(host.querySelector('app-equipment-table tbody')?.textContent).toContain('Unassessed');
+    expect(host.querySelector('app-equipment-table tbody')?.textContent).toContain('Unknown');
+    expect(control('Previous page').disabled).toBe(true);
+    control('Next page').click();
+    fixture.detectChanges();
+    expect(host.querySelector('app-equipment-table tbody th .asset-tag')?.textContent).toBe('LV-6');
+    host.querySelector<HTMLButtonElement>('.readings-toggle')!.click();
+    check('LV-6', 5);
+    host.querySelector<HTMLButtonElement>('button.precision')!.click();
+    check('LV-6', 5);
+    control('Page 3').click();
+    check('LV-11', 2);
+    expect(control('Next page').disabled).toBe(true);
+    control('Sort by Cooling pump vibration').click();
+    check('LV-12', 5);
+    expect(control('Page 1').getAttribute('aria-current')).toBe('page');
+    expect(fixture.componentInstance.comparison()?.columns[0].peak).toBe(12);
+  });
+
   it('retains a filter draft on automatic updates, resets the cursor on search and cancels requests on route departure', async () => {
     vi.spyOn(document, 'hidden', 'get').mockReturnValue(false);
     const fixture = TestBed.createComponent(AssetListPageComponent);
@@ -269,27 +473,27 @@ describe('Equipment and simulation', () => {
       data_origin: 'synthetic',
     };
     http.expectOne(base + 'updates').flush(updates);
-    http.expectOne(base + 'assets').flush(empty);
+    http.expectOne(base + 'assets?limit=5').flush(empty);
     await settle();
     component.next('last');
-    http.expectOne(base + 'assets?cursor=last').flush(empty);
+    http.expectOne(base + 'assets?cursor=last&limit=5').flush(empty);
     await settle();
     component.assets.filters.patchValue({ tag: 'LV-05', site: 'site', revision: '2' });
     const tick = component.updates.poll();
     http.expectOne(base + 'updates?after=opaque').flush({ ...updates, items: [event] });
     await settle();
-    const query = http.expectOne(base + 'assets?cursor=last');
+    const query = http.expectOne(base + 'assets?cursor=last&limit=5');
     expect(query.request.headers.get('X-Background-Refresh')).toBe('1');
     query.flush(empty);
     await tick;
     expect(component.assets.filters.controls.tag.value).toBe('LV-05');
     component.search();
-    const selected = http.expectOne(base + 'assets?tag=LV-05&site=site&revision=2');
+    const selected = http.expectOne(base + 'assets?tag=LV-05&site=site&revision=2&limit=5');
     fixture.destroy();
     expect(selected.cancelled).toBe(true);
   });
-  it('warns at ten seconds only for running feeds and never shows whole-run controls to a partial planner', () => {
-    const fixture = TestBed.createComponent(FeedControlComponent);
+  it('reports a lost running feed and links to Playback only when whole-run control is permitted', () => {
+    const fixture = TestBed.createComponent(SimulationStatusComponent);
     const api = fixture.componentInstance.feed;
     const current = Date.now();
     api.accept({
@@ -303,11 +507,13 @@ describe('Equipment and simulation', () => {
     expect(api.lost()).toBe(false);
     api.now.set(current + 10000);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Feed not responding');
-    expect(fixture.nativeElement.textContent).not.toContain('Pause at story steps');
+    expect(fixture.nativeElement.textContent).toContain('Simulation feed not responding');
+    expect(fixture.nativeElement.querySelector('a')).toBeNull();
     api.accept({ ...feed, version: 2 });
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).not.toContain('Feed not responding');
+    expect(fixture.nativeElement.textContent).toContain('Simulation paused');
+    expect(fixture.nativeElement.querySelector('a').textContent).toContain('Open Playback');
+    expect(fixture.nativeElement.querySelector('button')).toBeNull();
   });
   it('prevents double submits, preserves the server value while pending and refreshes a conflict', async () => {
     const status = TestBed.inject(FeedService);
@@ -330,6 +536,30 @@ describe('Equipment and simulation', () => {
     status.accept(feed);
     expect(status.view()?.version).toBe(2);
   });
+  it('retries a pause once when the next batch commits during a dataset change', async () => {
+    const status = TestBed.inject(FeedService);
+    const running = { ...feed, state: 'running' as const, committed_seq: 1, processed_seq: 1 };
+    status.accept(running);
+    const pausing = status.pause();
+    http.expectOne(base + 'feed').flush(running);
+    await settle();
+    const first = http.expectOne(base + 'feed/pause');
+    first.flush({ code: 'VERSION_CONFLICT', title: 'Changed', data_origin: 'synthetic' },
+      { status: 409, statusText: 'Conflict' });
+    await settle();
+    const latest = { ...running, version: 2, committed_seq: 2, processed_seq: 2 };
+    http.expectOne(base + 'feed').flush(latest);
+    await settle();
+    const retry = http.expectOne(base + 'feed/pause');
+    expect(retry.request.headers.get('If-Match')).toBe('"2"');
+    expect(retry.request.body).toEqual({ run_id: 'demo', expected_version: 2 });
+    retry.flush({ ...latest, state: 'paused', version: 3 });
+    await pausing;
+    expect(status.intervalReady()).toBe(true);
+    expect(status.commandError()).toBeNull();
+    http.expectNone(base + 'feed/reset');
+  });
+
   it('keeps the old fixture on interrupted reset and uses the same key only for identical retries', async () => {
     const status = TestBed.inject(FeedService);
     status.accept({ ...feed, fixture: 'active' });

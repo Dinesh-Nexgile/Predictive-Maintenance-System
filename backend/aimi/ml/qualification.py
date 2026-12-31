@@ -11,7 +11,10 @@ def _count(value):
 
 def _shared(meta, report):
     counts = meta["training"]["split_counts"]
-    full = counts == {k: n * len(data.PROFILES) for k, n in data.PARTITIONS.items()}
+    cohort_sizes = (
+        data.EXTENDED_PARTITIONS if meta["policy"].get("extended_cohort") else data.PARTITIONS
+    )
+    full = counts == {k: n * len(data.PROFILES) for k, n in cohort_sizes.items()}
     test, stress = report["aggregate"], report["stress"]
     if (test["parents"], stress["parents"]) != (counts["test"], counts["stress"]):
         raise ValueError("wrong split sizes")
@@ -21,7 +24,8 @@ def _shared(meta, report):
     if cal["valid"]:
         if any(_count(cal["counts"][code]) < 10 for code in data.PROFILES):
             raise ValueError("incomplete calibration")
-        calibration.interval(1.0, cal, meta["checksums"]["life"])
+        for code in data.PROFILES:
+            calibration.radius(cal, meta["checksums"]["life"], code)
 
     # metrics.shared_gates counts these episodes across both held-out cohorts.
     challenge = report["shared"]["challenge"]

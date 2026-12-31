@@ -1,0 +1,360 @@
+<header class="page-header">
+  <h1>Recurring issues</h1>
+  <button type="button" appPageRefresh>Refresh</button>
+</header>
+<app-work-status [page]="this" />
+@if (failure()) {
+  <p role="alert">{{ failure() }}</p>
+}
+@if (data(); as v) {
+  @if (v.detail; as d) {
+    <a routerLink="/pm/recurring" [queryParams]="{ group: d.group.id }"
+      >Return to comparison</a
+    >
+    <section class="panel">
+      <h2>{{ d.group.name }} · Saved finding</h2>
+      <span class="tag">To be checked</span>
+      <p>
+        Saved evidence as of <time [attr.datetime]="d.pattern.as_of">{{ d.pattern.as_of | siteDate }}</time> ·
+        {{ d.group.from_date }} through {{ d.group.to_date }}
+      </p>
+      @if (d.outdated) {
+        <p role="status">
+          New evidence is available. This saved set is unchanged.
+        </p>
+        <a routerLink="/pm/recurring" [queryParams]="{ group: d.group.id }"
+          >Review current evidence</a
+        >
+      }
+      <h3>{{ d.pattern.issue_group }} · {{ directions(d.pattern) }}</h3>
+      <p>
+        {{ d.pattern.affected }} affected out of
+        {{ d.pattern.assessed }} assessed ·
+        {{ d.pattern.unassessed }} unassessed · {{ d.pattern.total }} total
+      </p>
+      @for (m of d.pattern.matches; track m.asset_id) {
+        <article>
+          <a
+            [routerLink]="['/pm/assets', m.asset_id]"
+            [queryParams]="period(d.group, m.component_id)"
+            >{{ tag(d.assets, m.asset_id) }} · Open supporting period</a
+          >
+          <p><time [attr.datetime]="m.observed_at">{{ m.observed_at | siteDate }}</time></p>
+          @for (s of m.signals; track s.code) {
+            <p>
+              {{ s.code }} {{ s.direction }} · Observations
+              {{ s.observations.join(", ") }}
+            </p>
+          }
+        </article>
+      }
+      <details>
+        <summary>All saved members</summary>
+        @for (a of d.assets; track a.asset_id) {
+          <p>{{ a.tag }} · {{ a.result?.replaceAll("_", " ") }}</p>
+        }
+      </details>
+      <h3>Group follow-up</h3>
+      <p>Approve and schedule work separately for each asset.</p>
+      @for (f of d.follow_ups; track f) {
+        <p>
+          {{ f.action }} · {{ ownerName(d, f.owner_user_id) }} · Due
+          {{ f.due_date }}
+        </p>
+      } @empty {
+        @if (writable(d.group)) {
+          <button (click)="failure.set(''); follow.showModal()">
+            Add follow-up
+          </button>
+          <dialog #follow aria-labelledby="follow-heading">
+            <form class="stack" #edit="ngForm" (ngSubmit)="add(d, follow)">
+              <h2 id="follow-heading">Add a group follow-up</h2>
+              <label
+                >Action<textarea
+                  name="action"
+                  maxlength="1000"
+                  required
+                  [(ngModel)]="draft.action"
+                ></textarea>
+              </label>
+              <label
+                >Owner<select
+                  name="owner"
+                  required
+                  [(ngModel)]="draft.owner_user_id"
+                >
+                  <option value="">Select an owner</option>
+                  @for (person of d.owners; track person.id) {
+                    <option [value]="person.id">{{ person.name }}</option>
+                  }
+                </select></label
+              >
+              <label
+                >Due date<input
+                  required
+                  name="due"
+                  type="date"
+                  [(ngModel)]="draft.due_date"
+              /></label>
+              @if (failure()) {
+                <p role="alert">{{ failure() }}</p>
+              }
+              <div class="toolbar">
+                <button type="button" (click)="follow.close()">
+                  Cancel
+                </button>
+                <button
+                  [disabled]="
+                    !edit.valid ||
+                    !draft.action.trim() ||
+                    busy() ||
+                    !ready()
+                  "
+                >
+                  Save follow-up
+                </button>
+              </div>
+            </form>
+          </dialog>
+        } @else {
+          <p>No follow-up recorded.</p>
+        }
+      }
+    </section>
+  } @else {
+    @let canDefine = session.can("pm.finding.manage");
+    @let definitionExpanded = definitionOpen() ?? !v.catalog.items.length;
+    <section class="panel comparison-control" aria-label="Comparison settings">
+      <div class="line comparison-bar">
+        @if (v.catalog.items.length) {
+          <label class="saved-comparison">
+            Comparison group
+            <select [ngModel]="v.analysis?.group.id" (ngModelChange)="choose($event)">
+              @for (group of v.catalog.items; track group.id) {
+                <option [value]="group.id">{{ group.name }}</option>
+              }
+            </select>
+          </label>
+        } @else {
+          <div>
+            <h2>Comparison group</h2>
+            <p class="no-comparisons">No comparisons yet.</p>
+          </div>
+        }
+        @if (canDefine) {
+          <button type="button" class="definition-toggle" aria-controls="comparison-definition"
+            [attr.aria-expanded]="definitionExpanded" (click)="definitionOpen.set(!definitionExpanded)">
+            Define comparison
+            <app-glyph path="m6 9 6 6 6-6" />
+          </button>
+        }
+      </div>
+      @if (canDefine) {
+        <form id="comparison-definition" #entry="ngForm" class="fields comparison-fields" [hidden]="!definitionExpanded" (ngSubmit)="define(entry)">
+          <label
+            >Name<input
+              name="name"
+              maxlength="100"
+              required
+              [(ngModel)]="form.name"
+          /></label>
+          <div class="group-field">
+            <span id="comparison-asset-groups">Asset groups</span>
+            <mat-select
+              multiple
+              disableOptionCentering
+              panelClass="workspace-select-options"
+              name="group_ids"
+              placeholder="Choose asset groups"
+              aria-labelledby="comparison-asset-groups"
+              required
+              [ngModel]="form.group_ids"
+              (ngModelChange)="setGroups($event, v)"
+            >
+              @for (g of v.catalog.groups; track g.id) {
+                @if (grantedGroup(g.id)) {
+                  <mat-option [value]="g.id">{{ g.name }}</mat-option>
+                }
+              }
+            </mat-select>
+          </div>
+          <label
+            >Component type<select
+              name="component_type_id"
+              required
+              [(ngModel)]="form.component_type_id"
+            >
+              <option value="">{{ form.group_ids.length ? 'Choose a type' : 'Select asset groups first' }}</option>
+              @for (t of types(v); track t.id) {
+                <option [value]="t.id">{{ t.name }}</option>
+              }
+            </select></label
+          >
+          <label
+            >Operating condition<select
+              name="operating_condition_id"
+              [(ngModel)]="form.operating_condition_id"
+            >
+              <option value="">All contexts</option>
+              @for (o of v.catalog.conditions; track o.id) {
+                <option [value]="o.id">{{ o.name }}</option>
+              }
+            </select></label
+          >
+          <label
+            >Parts batch<input
+              name="parts_batch"
+              maxlength="100"
+              [(ngModel)]="form.parts_batch"
+          /></label>
+          <label
+            >From<input
+              type="date"
+              required
+              name="from_date"
+              [(ngModel)]="form.from_date"
+          /></label>
+          <label
+            >Through<input
+              type="date"
+              required
+              name="to_date"
+              [(ngModel)]="form.to_date"
+          /></label>
+          @if (form.to_date && form.from_date > form.to_date) {
+            <p role="alert">End date must follow or equal the start.</p>
+          }
+          <button
+            class="primary comparison-submit"
+            type="submit"
+            [disabled]="
+              !entry.valid ||
+              !form.name.trim() ||
+              !form.group_ids.length ||
+              form.from_date > form.to_date ||
+              busy() ||
+              !ready()
+            "
+          >
+            Create comparison
+          </button>
+        </form>
+      }
+    </section>
+    @if (v.analysis; as a) {
+      <section class="panel evidence-panel" aria-labelledby="current-evidence">
+        <div class="line evidence-header">
+          <h2 id="current-evidence">Current evidence</h2>
+          @if (a.group.from_date && a.group.to_date) {
+            <div class="evidence-period">
+              <app-glyph path="M3 5h18v16H3zM3 10h18M7 3v4m10-4v4" />
+              <span>
+                <time [attr.datetime]="a.group.from_date">{{ a.group.from_date | date:'d MMM y' }}</time>
+                <span aria-hidden="true"> – </span><span class="sr-only"> through </span>
+                <time [attr.datetime]="a.group.to_date">{{ a.group.to_date | date:'d MMM y' }}</time>
+              </span>
+            </div>
+          }
+        </div>
+        @if (a.total > 0) {
+          <div class="coverage-overview">
+            <span><strong>{{ a.assessed }} / {{ a.total }}</strong> assessed</span>
+            <span class="coverage-meter" aria-hidden="true">
+              <i [style.width.%]="100 * a.assessed / a.total"></i>
+            </span>
+            @if (a.unassessed) { <small>{{ a.unassessed }} unassessed</small> }
+          </div>
+        }
+
+        <div class="pattern-list">
+          @for (pattern of a.patterns; track pattern.signature) {
+            <article class="pattern">
+              <div class="line pattern-heading">
+                <div>
+                  <h3>{{ words(pattern.issue_group) }}</h3>
+                  <p>{{ directions(pattern) }}</p>
+                </div>
+                <span class="tag">{{ pattern.affected }} affected out of {{ a.assessed }} assessed</span>
+              </div>
+              @if (pattern.matches.length) {
+                <details class="supporting-evidence">
+                  <summary>Supporting evidence <span class="tag">{{ pattern.matches.length }}</span></summary>
+                  <ul class="evidence-links">
+                    @for (match of pattern.matches; track match.asset_id) {
+                      <li>
+                        <a [routerLink]="['/pm/assets', match.asset_id]" [queryParams]="period(a.group, match.component_id)">
+                          {{ tag(a.assets, match.asset_id) }} · Supporting period
+                        </a>
+                        <small><time [attr.datetime]="match.observed_at">{{ match.observed_at | siteDate }}</time></small>
+                      </li>
+                    }
+                  </ul>
+                </details>
+              }
+              @if (writable(a.group)) {
+                <button type="button" [disabled]="busy() || !ready()"
+                  (click)="save(a.group.id, pattern.signature, a.evidence_digest)">
+                  Save shared finding
+                </button>
+              }
+            </article>
+          } @empty {
+            <div class="evidence-empty">
+              <span class="evidence-icon"><app-glyph path="M3 12h4l2-5 4 10 3-5h5" /></span>
+              <div>
+                @if (!a.assessed) {
+                  <h3>Not enough evidence</h3>
+                  @if (a.group.from_date > (a.as_of | date:'yyyy-MM-dd':'+0530')!) {
+                    <p>Selected dates are after the evidence cutoff of {{ a.as_of | date:'d MMM y':'+0530' }}.</p>
+                  } @else if (!a.total) {
+                    <p>No equipment matched this comparison.</p>
+                  } @else {
+                    <p>Each asset needs at least five comparable readings.</p>
+                  }
+                } @else if (a.assessed === 1) {
+                  <h3>One asset assessed</h3>
+                  <p>A shared pattern needs at least two comparable assets.</p>
+                } @else {
+                  <h3>No shared pattern found</h3>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <details class="coverage-details">
+          <summary>Assessment coverage</summary>
+          <p>As of <time [attr.datetime]="a.as_of">{{ a.as_of | siteDate }}</time></p>
+          @if (a.assets.length) {
+            <ul class="coverage-list">
+              @for (asset of a.assets; track asset.asset_id) {
+                <li>
+                  <span>{{ asset.tag }}</span>
+                  <span class="tag" [class.unassessed]="!asset.assessed">{{ asset.assessed ? "Assessed" : "Unassessed" }}</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p>No assets in this comparison.</p>
+          }
+        </details>
+      </section>
+    }
+    @if (v.saved.items.length) {
+      <section class="panel findings" aria-labelledby="saved-findings">
+        <div class="line findings-header">
+          <h2 id="saved-findings">Saved findings</h2>
+          <span class="tag">{{ v.saved.items.length }}</span>
+        </div>
+        <ul>
+          @for (item of v.saved.items; track item.id) {
+            <li>
+              <a [routerLink]="['/pm/recurring', item.id]">{{ item.name }}</a>
+              <small>{{ item.affected }} affected out of {{ item.assessed }} assessed</small>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+}

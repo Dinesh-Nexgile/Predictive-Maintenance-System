@@ -21,7 +21,7 @@ describe("What-if planning and resource projections", () => {
         undefined,
         [],
       ),
-    ).toContain("Minimum 7 assets");
+    ).toBe("Minimum 7 assets · 9 Jun 2026");
     expect(
       explain(
         {
@@ -34,7 +34,7 @@ describe("What-if planning and resource projections", () => {
         undefined,
         [{ id: "s", label: "Fitter" }],
       ),
-    ).toContain("Fitter · 0 min");
+    ).toContain("Fitter · 0 min · 9 Jun 2026");
     const day = {
       date: "2026-06-09",
       available: 8,
@@ -51,7 +51,8 @@ describe("What-if planning and resource projections", () => {
       cost_minor: null,
       subtotal_minor: 0,
       currency: "INR",
-      missing: ["Parts"],
+      missing: ["032d1f3e-19bb-5605-82d3-b4347ec59dd0 · parts", "another-type · parts"],
+      cost_lines: [],
       jobs: [],
     };
     const proposed = {
@@ -73,12 +74,14 @@ describe("What-if planning and resource projections", () => {
       "7 / 8",
       "0 → 1",
       "Job 16",
-      "Unknown",
-      "Partial subtotal",
-      "Parts",
+      "Incomplete",
+      "Missing cost data for Parts.",
       "4 h 0 min",
     ])
       expect(text).toContain(value);
+    expect(text).not.toContain("032d1f3e");
+    expect(text).not.toContain("INR 0.00");
+    expect(fixture.nativeElement.querySelector("details").open).toBe(false);
   });
   it("keeps potential quantities separate and does not expose reservation controls to readers", () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
@@ -126,6 +129,43 @@ describe("What-if planning and resource projections", () => {
     fixture.componentInstance.reserve.subscribe((w) => (emitted = w));
     fixture.nativeElement.querySelector("button").click();
     expect(emitted).toEqual(work);
+  });
+  it("keeps deliveries with the right resource and distinguishes unknown supply from zero", () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(DemandTableComponent);
+    const line = {
+      date: "2026-06-11",
+      site: "North",
+      kind: "part",
+      name: "Pump kit",
+      unit: "units",
+      available: null,
+      reserved: null,
+      remaining: null,
+      confirmed: 0,
+      potential: 0,
+      demand: [],
+      deliveries: [],
+    };
+    fixture.componentRef.setInput("rows", [
+      line,
+      {
+        ...line,
+        name: "Seal kit",
+        available: 0,
+        reserved: 0,
+        remaining: 0,
+        deliveries: [{ id: "D1", quantity: 3, expected_date: "2026-06-15", reserved: 1 }],
+      },
+    ]);
+    fixture.detectChanges();
+    const [pump, seal] = fixture.nativeElement.querySelectorAll("tbody");
+    expect(pump.textContent).toContain("Unconfirmed");
+    expect(pump.textContent).not.toContain("Expected deliveries");
+    expect(seal.textContent).not.toContain("Unconfirmed");
+    expect(seal.textContent).toContain("Expected deliveries");
+    expect(seal.textContent).toContain("3 on 15 Jun 2026");
+    expect(seal.textContent).toContain("1 held");
   });
   it("shows generic conflicts without inventing a replacement", () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });

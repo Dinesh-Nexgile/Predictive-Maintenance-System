@@ -6,6 +6,8 @@ from pydantic import Field
 
 from aimi.core.wire import Input, LocalDate, Output, Page
 
+from .demo_mode import DemoMode
+
 
 class UsagePlan(Input):
     from_date: LocalDate
@@ -97,6 +99,8 @@ class ForecastView(Output):
     evidence_ids: list[int]
     evidence_from: str | None
     evidence_to: str | None
+    demo_mode: DemoMode | None = None
+    demo_mode_version: int | None = None
 
 
 class ForecastPage(Page[ForecastView]):

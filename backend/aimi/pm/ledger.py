@@ -138,6 +138,9 @@ def _boundaries(c, start, stop, cp):
     for key in ("next_action_at", "story_boundary_at"):
         if start < cp.get(key, 0) < stop:
             candidates.append(cp[key])
+    repair_end = cp.get("quick_assessment", {}).get("repair_boundary")
+    if repair_end is not None and start < repair_end < stop:
+        candidates.append(repair_end)
     boundary = c.exec_driver_sql(
         """SELECT min(t) FROM (
         SELECT start_at t FROM pm_booking UNION ALL SELECT end_at FROM pm_booking
@@ -531,18 +534,26 @@ def _holds(c, cp, end):
 
 
 def processed(c, data, slices):
+    from . import playback_repair
     from .pipeline import Prepared, prepare, publish
+    from .quick_assessment import advance, selected_assets
 
     run = runs.current(c)
     cp = runs.checkpoint(run)
     if cp.get("processed_seq") != data["seq"] - 1:
         raise Problem(409, "VERSION_CONFLICT")
-    publish(c, slices if isinstance(slices, Prepared) else prepare(c, slices))
+    publish(c, slices if isinstance(slices, Prepared) else prepare(c, slices, asset_ids=selected_assets(cp)))
     cp["processed_seq"] = data["seq"]
     ctx = history.Actor(
         data["uid"], permissions.roles_for(c, data["uid"]), now_ms(), str(uuid4()), None
     )
     holds = _holds(c, cp, data["end"]) and runs.feed_row(c)["pause_points_on"]
+    if demo := cp.get("quick_assessment"):
+        if not demo.get("finished_at"):
+            advance(c, demo, data["end"], ctx)
+            holds = False
+        elif demo.get("manual_repair") and playback_repair.advance(c, demo, data["end"], ctx):
+            holds = False
     playback = cp.get("playback", {})
     # Publish the interval and its intervention boundary in one transaction.
     # No extra reservation can pass a decision point while the presenter reads it.
@@ -568,10 +579,18 @@ def processed(c, data, slices):
 
 def batch_handler(path=None):
     def compute(d):
-        from .pipeline import snapshot
+        from aimi.core import db
+
+        from .pipeline import prepare
+        from .quick_assessment import selected_assets
 
         slices = [min(t + runs.HOUR, d["end"]) for t in range(d["start"], d["end"], runs.HOUR)]
-        return snapshot(path, slices) if path else slices
+        if not path:
+            return slices
+        with db.connect(path) as c:
+            c.exec_driver_sql("BEGIN")
+            cp = runs.checkpoint(runs.current(c))
+            return prepare(c, slices, asset_ids=selected_assets(cp))
 
     return Handler(
         lambda c, data: runs.feed_row(c)["batch_no"],

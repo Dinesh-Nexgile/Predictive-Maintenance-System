@@ -22,19 +22,34 @@ def arguments():
         task = commands.add_parser(name)
         task.add_argument("--home", type=Path, default=Path("runtime"))
         if name == "demo":
+            from aimi.pm.fixtures import FIXTURES
+
             task.add_argument(
                 "action", choices=["start", "stop", "reset", "prepare", "validate-catalogue"]
             )
             task.add_argument("catalogue", nargs="?", type=Path)
-            task.add_argument(
-                "--fixture", choices=["june", "land-extra", "factory", "air", "marine"]
-            )
+            task.add_argument("--fixture", choices=FIXTURES)
             task.add_argument("--confirm", action="store_true")
             task.add_argument("--username")
             task.add_argument("--port", type=int, default=8765)
         if name == "model":
             task.add_argument("action", choices=["generate", "train", "evaluate"])
             task.add_argument("--seed", type=int, default=731904)
+            task.add_argument(
+                "--robust-campaign",
+                action="store_true",
+                help="vary wear, onset, and sensor conditions",
+            )
+            task.add_argument(
+                "--extended-cohort",
+                action="store_true",
+                help="use larger independent calibration and test sets",
+            )
+            task.add_argument(
+                "--profile-campaign",
+                action="store_true",
+                help="generate a profile calibration experiment",
+            )
         if name == "create-admin":
             task.add_argument("username")
         if name == "rebuild-projections":
@@ -113,7 +128,19 @@ def main():
             if args.command == "model":
                 from .model import run_model
 
-                print(json.dumps(run_model(home, args.action, args.seed), allow_nan=False))
+                print(
+                    json.dumps(
+                        run_model(
+                            home,
+                            args.action,
+                            args.seed,
+                            profile_campaign=args.profile_campaign,
+                            extended_cohort=args.extended_cohort,
+                            robust_campaign=args.robust_campaign,
+                        ),
+                        allow_nan=False,
+                    )
+                )
                 return 0
             if args.command == "rebuild-projections":
                 from aimi.core import db

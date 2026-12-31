@@ -20,9 +20,12 @@ export interface BookingTarget extends EditTarget {
   evaluation: Evaluation;
   booking?: Booking;
 }
+function isTimestamp(value: unknown): value is string {
+  return typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value);
+}
 export function checkValue(name: string, value: unknown) {
   if (value == null) return 'Unconfirmed';
-  if (typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value))
+  if (isTimestamp(value))
     return new SiteDatePipe().transform(value);
   return String(value) + (['duration', 'crew'].includes(name) ? ' min' : '');
 }
@@ -34,13 +37,13 @@ export function checkValue(name: string, value: unknown) {
     @let result = evaluation();
     <div class="line">
       <h3>{{ words(result.result) }}</h3>
-      <small>Compared {{ result.evaluated_at | siteDate }}</small>
+      <small>Compared <time [attr.datetime]="result.evaluated_at">{{ result.evaluated_at | siteDate }}</time></small>
     </div>
     <p>{{ result.reason }}</p>
     @for (candidate of result.candidates; track candidate.id) {
       <article class="work-item" [class.selected]="result.selected_id === candidate.id">
         <div class="line">
-          <h3>{{ words(candidate.source) }} · {{ candidate.start_at | siteDate }}</h3>
+          <h3>{{ words(candidate.source) }} · <time [attr.datetime]="candidate.start_at">{{ candidate.start_at | siteDate }}</time></h3>
           <span
             class="tag"
             [class.problem]="candidate.status === 'conflict'"
@@ -50,8 +53,8 @@ export function checkValue(name: string, value: unknown) {
           </span>
         </div>
         <p>
-          <app-basis-label basis="projected" /> Finish {{ candidate.end_at | siteDate }} · Window ends
-          {{ candidate.window_end_at | siteDate }}
+          <app-basis-label basis="projected" /> Finish <time [attr.datetime]="candidate.end_at">{{ candidate.end_at | siteDate }}</time> · Window ends
+          <time [attr.datetime]="candidate.window_end_at">{{ candidate.window_end_at | siteDate }}</time>
         </p>
         <p>
           <app-basis-label basis="projected">
@@ -82,8 +85,8 @@ export function checkValue(name: string, value: unknown) {
                     {{ label(check.name)
                     }}<small>{{ check.dimension }} {{ check.code }} {{ check.date }}</small>
                   </th>
-                  <td>{{ value(check.name, check.observed) }}</td>
-                  <td>
+                  <td [class.time-text]="isTimestamp(check.observed)">{{ value(check.name, check.observed) }}</td>
+                  <td [class.time-text]="isTimestamp(check.required)">
                     {{ value(check.name, check.required) }}
                     @if (check.latest_order_date) {
                       <small>Order by {{ check.latest_order_date }}</small>
@@ -121,6 +124,7 @@ export class WindowComparisonComponent {
   readonly book = output<Candidate>();
   readonly words = words;
   readonly value = checkValue;
+  readonly isTimestamp = isTimestamp;
   label(name: string) {
     return name === 'finish' ? 'Earliest crossing' : words(name);
   }
@@ -137,7 +141,7 @@ export class WindowComparisonComponent {
           >Cancel and compare windows again before reserving.</app-edit-status
         >
         <p>{{ data.job.code }} · {{ data.job.tag }} · {{ data.job.action_name }}</p>
-        <p>Start · {{ data.candidate.start_at | siteDate }}</p>
+        <p>Start · <time [attr.datetime]="data.candidate.start_at">{{ data.candidate.start_at | siteDate }}</time></p>
         @for (check of data.candidate.checks; track $index) {
           @if (check.name === 'parts' || check.name === 'crew') {
             <p>
@@ -193,11 +197,11 @@ export class AllocationDialogComponent extends WorkEditor {
           {{ data.job.technician_name || 'Technician unassigned' }}
         </p>
         @if (data.booking) {
-          <p>Previous start · {{ data.booking.start_at | siteDate }}</p>
+          <p>Previous start · <time [attr.datetime]="data.booking.start_at">{{ data.booking.start_at | siteDate }}</time></p>
         }
         <p>
-          <app-basis-label basis="projected" /> {{ data.candidate.start_at | siteDate }} to
-          {{ data.candidate.end_at | siteDate }}
+          <app-basis-label basis="projected" /> <time [attr.datetime]="data.candidate.start_at">{{ data.candidate.start_at | siteDate }}</time> to
+          <time [attr.datetime]="data.candidate.end_at">{{ data.candidate.end_at | siteDate }}</time>
         </p>
         <p>
           <app-basis-label basis="projected">
@@ -269,8 +273,8 @@ export class BookingDialogComponent extends WorkEditor {
       <div class="work-item">
         <p>{{ names(option) }}</p>
         <p>
-          <app-basis-label basis="projected" /> {{ option.start_at | siteDate }} to
-          {{ option.end_at | siteDate }}
+          <app-basis-label basis="projected" /> <time [attr.datetime]="option.start_at">{{ option.start_at | siteDate }}</time> to
+          <time [attr.datetime]="option.end_at">{{ option.end_at | siteDate }}</time>
         </p>
         @if (canConfirm()) {
           <button (click)="share.emit(option)">Book shared stop</button>

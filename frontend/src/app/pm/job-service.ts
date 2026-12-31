@@ -10,6 +10,7 @@ export type Job = Types['Job'];
 export type JobDetail = Types['JobDetail'];
 export type Completion = Types['Complete'] & {
   id: string;
+  downtime_end_at: string;
   recorded_at: string;
   correction_reason: string | null;
   supersedes_id: string | null;
@@ -30,7 +31,9 @@ export interface Outcome {
 }
 export interface JobTarget extends EditTarget {
   job: () => JobDetail;
+  technicianOnly?: boolean;
   subsystem?: () => Types['Subsystem'] | null;
+  playback?: boolean;
 }
 export const confirmPermission = 'pm.schedule.confirm';
 export const executePermission = 'pm.job.execute';
@@ -71,7 +74,7 @@ export class PmJobService {
   imports: [MatDialogModule, ReactiveFormsModule, EditStatusComponent, FieldErrorComponent],
   template: `
     <form [formGroup]="form" (ngSubmit)="save()">
-      <h2 mat-dialog-title>Assign job · {{ data.job().code }}</h2>
+      <h2 mat-dialog-title>{{ data.technicianOnly ? 'Assign technician' : 'Assign job' }} · {{ data.job().code }}</h2>
       <mat-dialog-content>
         <app-edit-status [editor]="this"
           ><p>
@@ -80,14 +83,16 @@ export class PmJobService {
           </p></app-edit-status
         >
         <p>{{ data.job().tag }} · {{ data.job().action_name }}</p>
-        <label
-          >Job owner<select required formControlName="owner_user_id">
-            @for (person of data.job().owners; track person.id) {
-              <option [value]="person.id">{{ person.name }}</option>
-            }
-          </select></label
-        >
-        <app-field-error [control]="form.controls.owner_user_id" />
+        @if (!data.technicianOnly) {
+          <label
+            >Job owner<select required formControlName="owner_user_id">
+              @for (person of data.job().owners; track person.id) {
+                <option [value]="person.id">{{ person.name }}</option>
+              }
+            </select></label
+          >
+          <app-field-error [control]="form.controls.owner_user_id" />
+        }
         <label
           >Technician<select formControlName="technician_user_id">
             <option value="">Unassigned</option>
@@ -118,7 +123,10 @@ export class JobAssignmentComponent extends WorkEditor {
   }
   save() {
     const { owner_user_id, technician_user_id } = this.form.getRawValue();
-    const body = { owner_user_id, technician_user_id: technician_user_id || null };
+    const body = {
+      ...(this.data.technicianOnly ? {} : { owner_user_id }),
+      technician_user_id: technician_user_id || null,
+    };
     void this.commit(body, (key) => this.service.assign(this.data.job(), body, key));
   }
 }

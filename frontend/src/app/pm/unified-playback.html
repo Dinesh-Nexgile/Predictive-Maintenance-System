@@ -1,0 +1,474 @@
+<div class="playback">
+  <header class="page-header">
+    <h1>Playback</h1>
+    <div class="page-header-actions">
+      <a class="secondary primary" routerLink="/pm/playback/supervised"><app-glyph path="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M10 8v8l6-4z" /> Supervised playback</a>
+      <a class="secondary" routerLink="/pm/alerts">Open alert worklist</a>
+      <button
+        class="page-refresh"
+        type="button"
+        [disabled]="refreshing() || feed.loading() || !!feed.pending() || !!feed.view()?.pending"
+        [attr.aria-busy]="refreshing()"
+        (click)="refresh()"
+      >
+        Refresh
+      </button>
+    </div>
+  </header>
+  @if (feed.problem() || feed.commandError() || feed.pending() || feed.view()?.pending) {
+    <app-feed-feedback />
+  }
+  @if (feed.view(); as current) {
+    <section class="assessment simulation-setup" aria-labelledby="playback-dataset-title">
+      <div class="assessment-header">
+        <div class="simulation-title">
+          <h2 id="playback-dataset-title">
+            <app-glyph path="M3 5h18v13H3zM8 21h8m-4-3v3M5 12h3l2-4 3 7 2-4h4" />
+            Equipment simulation
+          </h2>
+          <span class="simulation-state" [class.running]="current.state === 'running'">{{ current.state }}</span>
+        </div>
+        @if (current.clock) {
+          <app-clock class="simulation-clock" [clock]="current.clock" [showCurrentTime]="true" />
+        }
+        @if (feed.control()) {
+          <button type="button" class="settings-toggle" [attr.aria-expanded]="settingsOpen()"
+            aria-controls="simulation-settings" (click)="settingsOpen.set(!settingsOpen())">
+            <app-glyph path="M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0m6 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0" />
+            Simulation settings
+          </button>
+        }
+      </div>
+      @if (feed.lost()) {
+        <div class="line feed-warning">
+          <p class="warning" role="alert">Feed not responding. Check the feed process and refresh status.</p>
+          <button type="button" [disabled]="feed.loading()" (click)="feed.refresh()">Refresh status</button>
+        </div>
+      }
+      @if (feed.control()) {
+        <div class="simulation-controls">
+          <label>Dataset
+            <select #picker [value]="selected()" (change)="dataset.set(picker.value)"
+              [disabled]="result()?.status === 'running' || result()?.status === 'paused' || busyRepair() || feed.blocked()">
+              <option value="" disabled [selected]="!selected()">Choose a dataset</option>
+              @for (item of choices(); track item.code) {
+                <option [value]="item.code" [selected]="selected() === item.code">{{ item.name }}</option>
+              }
+            </select>
+          </label>
+          @if (current.state === 'running') {
+            <button type="button" [disabled]="feed.blocked()" (click)="feed.pause()">
+              <app-glyph path="M8 5v14M16 5v14" /> Pause simulation
+            </button>
+          } @else if (switchTarget(); as target) {
+            <app-reset-action [targetFixture]="target" targetLabel="Switch workspace" [locked]="!canLoad()" />
+          } @else {
+            <button type="button" [disabled]="!selected() || !canLoad() || loaded() === selected()"
+              (click)="feed.command('load-dataset', selected())">
+              <app-glyph path="M4 6a8 3 0 1 0 16 0 8 3 0 0 0-16 0m0 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0" /> Load dataset
+            </button>
+          }
+          @if (current.state !== 'running' && !switchTarget()) {
+            @if (current.demo_mode !== 'trained_models') {
+              <button type="button" [disabled]="feed.blocked()" (click)="feed.command('demo-mode', 'trained_models')">
+                Select trained models
+              </button>
+            } @else if (busyRepair() || result()?.status === 'paused') {
+              <button type="button" class="primary" [disabled]="!feed.intervalReady()"
+                (click)="busyRepair() ? feed.command('repair', 'resume') : feed.command('quick-assessment')">
+                <app-glyph path="M6 4v16l13-8z" /> Resume simulation
+              </button>
+            } @else {
+              <button type="button" class="primary" [disabled]="!loaded() || !canStart() || loaded() !== selected()"
+                (click)="feed.command('quick-assessment', loaded())">
+                <app-glyph path="M6 4v16l13-8z" /> Start simulation
+              </button>
+            }
+          }
+          <div class="dataset-status" [class.switching]="switchTarget()" role="status">
+            @if (current.pending === 'pause' || (current.state === 'paused' && feed.intervalPending())) {
+              Waiting for the current interval to finish processing.
+            } @else if (current.state === 'running' && (switchTarget() || (dataset() && loaded() !== selected()))) {
+              Pause the simulation to switch to {{ domainName(selected()) }}.
+            } @else if (switchTarget()) {
+              Switching archives this run and signs everyone out.
+              @if (switchTarget() === 'all-equipment') { You can then load any of the four datasets without switching again. }
+            } @else if (current.state === 'running') {
+              {{ loadedName() || 'Sensor feed' }} running.
+            } @else if (loadedName() && loaded() === selected()) {
+              <app-glyph path="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M8 12l3 3 5-6" /> {{ loadedName() }} dataset loaded.
+            } @else if (loadedName()) {
+              Showing {{ loadedName() }} until you load {{ domainName(selected()) }}.
+            } @else {
+              {{ selected() ? 'Load the dataset to start a simulation.' : 'Choose and load a dataset to begin.' }}
+            }
+          </div>
+        </div>
+        <div id="simulation-settings" [hidden]="!settingsOpen()">
+          <div class="tuning-grid">
+            <div class="timing">
+              <h3>Playback speed</h3>
+              <div role="group" aria-label="Speed" class="simulation-speed">
+                @for (speed of [1, 2, 4]; track speed) {
+                  <button type="button" [disabled]="feed.blocked()" [attr.aria-pressed]="current.speed === speed"
+                    (click)="current.speed !== speed && feed.command('speed', speed)">{{ speed }}×</button>
+                }
+              </div>
+              <button type="button" class="pause-toggle quiet" [disabled]="feed.blocked()"
+                [attr.aria-pressed]="!!current.pause_points" (click)="feed.command('pause-points', !current.pause_points)">
+                <span aria-hidden="true"></span>Pause at story steps
+              </button>
+            </div>
+            <app-demo-mode />
+            <div class="run-tools">
+              <h3>Sensor feed</h3>
+              @if (current.state === 'paused' && result()?.status !== 'paused' && !busyRepair()) {
+                <button type="button" [disabled]="!canStart()" (click)="feed.command('start')">
+                  <app-glyph path="M2 12h5l3-9 4 18 3-9h5" />
+                  {{ current.committed_seq ? 'Resume sensor feed' : 'Start sensor feed' }}
+                </button>
+              } @else {
+                <span>{{ current.state === 'running' ? 'Feed running' : 'Resume from the simulation controls.' }}</span>
+              }
+              @if (feed.reset()) {
+                <button type="button" class="reset-toggle" [attr.aria-expanded]="resetOpen()" aria-controls="reset-tools"
+                  (click)="resetOpen.set(!resetOpen())">
+                  Reset or switch dataset <app-glyph [path]="resetOpen() ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'" />
+                </button>
+              }
+            </div>
+          </div>
+          @if (feed.reset()) {
+            <div id="reset-tools" [hidden]="!resetOpen()">
+              <app-reset-action [presenter]="true" [compact]="true" />
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    <app-playback-results #results [domain]="loaded() || ''" [preferredId]="visibleResult()?.component_id || ''"
+      [recording]="visualization()?.data() ?? null">
+      @if (results.currentId()) {
+        <app-playback-monitor [focusId]="results.currentId()" [preview]="loaded() || ''" />
+      }
+    </app-playback-results>
+
+    <section class="assessment alert-completion" aria-labelledby="playback-alert-completion-title">
+      @let alerts = alertCompletion.data();
+      <div class="line completion-header">
+        <h2 id="playback-alert-completion-title">
+          <app-glyph path="M9 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zM8 14l3 3 5-6" />
+          Alert completion
+        </h2>
+        @if (alerts?.closed?.length) {
+          <a routerLink="/pm/alerts" [queryParams]="{ state: 'closed' }">
+            View all closed alerts <app-glyph path="M4 12h16m-6-6 6 6-6 6" />
+          </a>
+        }
+      </div>
+      @if (closureNotice()) { <p class="notice" role="status">{{ closureNotice() }}</p> }
+      <app-problem [problem]="closureProblem()" />
+      @if (alertCompletion.problem() || !alerts) {
+        <app-load-state [state]="alertCompletion" />
+      }
+      @if (alerts) {
+        <div class="completion-columns">
+          <div class="completion-group">
+            <h3>Completed jobs with open alerts <span class="count">{{ alerts.completed.length }}</span></h3>
+            @if (alerts.completed.length) {
+              <ul class="completion-list">
+                @for (work of alerts.completed; track work.alert_id) {
+                  <li class="line completion-row">
+                    <div>
+                      <div class="completion-title">
+                        <strong>{{ work.tag }} · {{ work.component }}</strong>
+                        <span class="tag" [class.follow-up]="work.status === 'follow_up'">{{ completionStatus(work) }}</span>
+                      </div>
+                      <p>{{ domainName(work.domain) }} · {{ work.job_code }}</p>
+                    </div>
+                    <div class="completion-actions">
+                      <a [routerLink]="['/pm/alerts', work.alert_id]">
+                        Open alert <app-glyph path="m9 6 6 6-6 6" />
+                      </a>
+                      @if (canConfirm(work)) {
+                        <button type="button" class="primary" [disabled]="confirming() !== null || !!alertCompletion.problem()"
+                          (click)="confirmClosure(work)">
+                          {{ confirming() === work.alert_id ? 'Closing…' : 'Confirm closure' }}
+                        </button>
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="completion-empty">
+                <app-glyph path="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 12l3 3 5-6" />
+                No completed jobs with open alerts.
+              </p>
+            }
+          </div>
+          <div class="completion-group">
+            <h3>Recently closed alerts <span class="count">{{ alerts.closed.length }}</span></h3>
+            @if (alerts.closed.length) {
+              <ul class="completion-list">
+                @for (alert of alerts.closed; track alert.alert_id) {
+                  <li class="line completion-row">
+                    <div>
+                      <div class="completion-title">
+                        <strong>{{ alert.tag }} · {{ alert.component }}</strong>
+                        @if (alert.closure_reason) {
+                          <span class="tag">{{ words(alert.closure_reason) }}</span>
+                        }
+                      </div>
+                      <p>Closed <time [attr.datetime]="alert.closed_at">{{ alert.closed_at | siteDate }}</time></p>
+                    </div>
+                    <a [routerLink]="['/pm/alerts', alert.alert_id]">
+                      View closed alert <app-glyph path="m9 6 6 6-6 6" />
+                    </a>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="completion-empty">No alerts have been closed yet.</p>
+            }
+          </div>
+        </div>
+      }
+    </section>
+
+    @if (visibleResult(); as assessment) {
+      <section
+        class="assessment model-result"
+        aria-labelledby="playback-result-title"
+      >
+        <div class="assessment-header">
+          <div>
+            <h2 id="playback-result-title">
+              {{ assessment.tag }} · {{ assessment.component }}
+            </h2>
+            <p
+              class="step-status"
+              [class.in-progress]="assessment.status === 'running'"
+              role="status"
+            >
+              {{ assessmentStatus() }}
+            </p>
+          </div>
+          <div class="time">
+            <strong>{{ elapsed() | number: "1.0-1" }} s</strong
+            ><span>Model assessment time</span>
+          </div>
+        </div>
+        <dl class="assessment-evidence">
+          <div>
+            <dt>Detected change</dt>
+            @if (assessment.finding) {
+              <dd>
+                <strong
+                  >{{ signalName(assessment.signal) }}
+                  {{
+                    assessment.finding.includes("drift")
+                      ? "started drifting"
+                      : "change detected"
+                  }}</strong
+                >
+              </dd>
+              <dd class="evidence-note">
+                {{ method(assessment.detection_method) }} · detected after
+                {{ assessment.detection_seconds | number: "1.0-1" }} s
+              </dd>
+            } @else {
+              <dd>
+                {{
+                  assessment.finished_at
+                    ? "No confirmed change in this window"
+                    : "Waiting for readings"
+                }}
+              </dd>
+            }
+          </div>
+          <div>
+            <dt>Predicted remaining life</dt>
+            @if (assessment.life_hours != null) {
+              <dd>
+                <strong
+                  >{{ assessment.life_hours | number: "1.0-1" }} operating
+                  hours</strong
+                >
+              </dd>
+              <dd class="evidence-note">
+                {{ method(assessment.estimate_method) }} · ready after
+                {{ assessment.estimate_seconds | number: "1.0-1" }} s
+              </dd>
+            } @else {
+              <dd>
+                {{
+                  assessment.finished_at
+                    ? "A remaining-life estimate was unavailable"
+                    : "Waiting for enough valid readings"
+                }}
+              </dd>
+            }
+          </div>
+        </dl>
+        @if (assessment.alert_id) {
+          <a
+            class="assessment-link"
+            [routerLink]="['/pm/alerts', assessment.alert_id]"
+            >Review {{ assessment.tag }} alert</a
+          >
+        }
+      </section>
+    }
+
+    @if (visibleResult()?.repair; as work) {
+      <section class="assessment" aria-labelledby="playback-repair-title">
+        <div class="assessment-header">
+          <div>
+            <h2 id="playback-repair-title">Repair and verification</h2>
+            <p class="repair-equipment"><strong>{{ work.tag }} · {{ work.component }}</strong></p>
+            <p
+              class="step-status"
+              [class.verified]="work.phase === 'verified'"
+              role="status"
+            >
+              {{ repairStatus(work) }}
+            </p>
+          </div>
+          <div class="actions">
+            @if (work.job_id) {
+              <a class="secondary" [routerLink]="['/pm/jobs', work.job_id]"
+                >Open job</a
+              >
+              @if (work.phase === "assignment" || work.phase === "acceptance") {
+                <a
+                  class="secondary"
+                  routerLink="/pm/schedule"
+                  [queryParams]="{
+                    asset: result()?.asset_id,
+                    job: work.job_id,
+                  }"
+                  >Find maintenance window</a
+                >
+              }
+            } @else if (!work.alert_closed) {
+              <a class="secondary" [routerLink]="['/pm/alerts', work.alert_id]">Open alert</a>
+            }
+            @if (work.phase === "booking_wait") {
+              <button
+                type="button"
+                class="primary"
+                [disabled]="!feed.intervalReady()"
+                (click)="feed.command('repair', 'advance_to_booking')"
+              >
+                Advance to booked window
+              </button>
+            }
+            @if (canVerify(work)) {
+              <button
+                type="button"
+                class="primary"
+                [disabled]="!repairReady()"
+                (click)="verify(work)"
+              >
+                Verify repair
+              </button>
+            }
+          </div>
+        </div>
+        @if (work.act_by_date && !work.alert_closed) {
+          <p>Alert act-by date · {{ work.act_by_date | siteDate }}</p>
+        }
+        @if (work.job_id) {
+          <dl class="assessment-evidence">
+            <div>
+              <dt>Planned work</dt>
+              <dd>
+                <strong>{{ work.action }}</strong>
+              </dd>
+              <dd class="evidence-note">
+                Estimated repair time · {{ work.estimated_minutes }} min
+              </dd>
+              @if (work.booking_start) {
+                <dd>
+                  Booked window · <time [attr.datetime]="work.booking_start">{{ work.booking_start | siteDate }}</time> to
+                  <time [attr.datetime]="work.booking_end">{{ work.booking_end | siteDate }}</time>
+                </dd>
+              } @else if (work.recommended_start) {
+                <dd>
+                  {{
+                    work.scheduling_result === "provisional"
+                      ? "Provisional window"
+                      : "Recommended window"
+                  }}
+                  · <time [attr.datetime]="work.recommended_start">{{ work.recommended_start | siteDate }}</time> to
+                  <time [attr.datetime]="work.recommended_end">{{ work.recommended_end | siteDate }}</time>
+                </dd>
+              } @else if (work.scheduling_result === "unresolved") {
+                <dd>
+                  No window meets the current planning constraints. Review the
+                  urgency and schedule conflicts before assigning work.
+                </dd>
+              }
+            </div>
+            <div>
+              <dt>Technician and recorded work</dt>
+              <dd>
+                <strong>{{ work.technician || "Unassigned" }}</strong>
+              </dd>
+              @if (work.actual_minutes != null) {
+                <dd class="evidence-note">
+                  Recorded repair time ·
+                  {{ work.actual_minutes | number: "1.0-1" }} min
+                </dd>
+              }
+              @if (work.notes) {
+                <dd>{{ work.notes }}</dd>
+              }
+            </div>
+          </dl>
+        }
+        @if (evidence(); as readings) {
+          <p>
+            {{ readings.reason }}
+            @if (readings.healthy_samples > 0) {
+              · {{ readings.healthy_samples }} comparable healthy readings
+            }
+          </p>
+          <app-before-after [basis]="readings" />
+        }
+      </section>
+    }
+
+    @if (datasetRepairs().length) {
+      <section class="assessment dataset-repairs" aria-labelledby="dataset-repairs-title">
+        <h2 id="dataset-repairs-title">Other repairs in {{ loadedName() }}</h2>
+        @for (work of datasetRepairs(); track work.job_id) {
+          <article class="dataset-repair">
+            <div class="assessment-header">
+              <div>
+                <h3>{{ work.tag }} · {{ work.component }}</h3>
+                <p class="step-status" [class.verified]="work.phase === 'verified'" role="status">{{ repairStatus(work) }}</p>
+              </div>
+              <div class="actions">
+                <a class="secondary" [routerLink]="['/pm/jobs', work.job_id]">Open {{ work.job_code }}</a>
+                @if (canVerify(work)) {
+                  <button type="button" class="primary" [disabled]="!repairReady()" (click)="verify(work)">Verify repair</button>
+                }
+              </div>
+            </div>
+            <p>{{ work.action }} · {{ work.technician || 'Unassigned' }}
+              @if (work.actual_minutes != null) { · {{ work.actual_minutes | number: '1.0-1' }} min recorded }
+            </p>
+            @if (work.notes) { <p>Work performed · {{ work.notes }}</p> }
+            @if (work.evidence?.['reason']; as reason) { <p class="evidence-note">{{ reason }}</p> }
+          </article>
+        }
+      </section>
+    }
+
+  } @else if (!feed.problem()) {
+    <p role="status">Loading simulation status…</p>
+  }
+</div>

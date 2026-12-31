@@ -1,0 +1,50 @@
+@let line = row();
+@let unit = line.kind === 'part' && line.shortage === 1 ? 'unit' : line.unit;
+<section>
+  <div class="heading">
+    <h3>{{ line.name }}</h3>
+    <span>{{ line.site }} · {{ line.date | date:'dd MMM yyyy' }}</span>
+    @if (line.first_shortage) {
+      <strong>First shortage · {{ line.shortage ?? "Unconfirmed" }} {{ unit }}</strong>
+    } @else if (line.shortage) {
+      <strong>Short by {{ line.shortage }} {{ unit }}</strong>
+    } @else {
+      <strong>Review required</strong>
+    }
+  </div>
+  @for (cause of line.causes; track $index) {
+    <p>{{ cause }}</p>
+  }
+  @if (line.competing_jobs.length) {
+    <p>Competing work · {{ names() }}</p>
+  }
+  @if (line.kind === "part") {
+    @if (line.latest_order_date) {
+      <p>Order by {{ line.latest_order_date | date:'dd MMM yyyy' }}</p>
+    } @else if (line.limitation) {
+      <p>{{ line.limitation }}</p>
+    }
+  }
+  @for (v of line.alternatives; track $index) {
+    <div class="option">
+      <div>
+        <b>{{ name(v.job_id) }}</b> ·
+        @switch (v.kind) {
+          @case ("move") { Earliest feasible move }
+          @case ("delivery") { Use expected part delivery }
+          @case ("reallocate") { Reallocate from {{ name(v.from_job_id) }} }
+        }
+        <div><time [attr.datetime]="v.start_at">{{ v.start_at | siteDate }}</time></div>
+        @if (v.kind === "reallocate") {
+          <div>Replacement · <time [attr.datetime]="v.replacement_at">{{ v.replacement_at | siteDate }}</time></div>
+        }
+      </div>
+      <a routerLink="/pm/schedule" [queryParams]="{ job: v.job_id, asset: asset(v.job_id) }">Review schedule</a>
+    </div>
+  } @empty {
+    <div class="option">
+      No verified alternative.
+      <a routerLink="/pm/schedule">Review schedule</a>
+    </div>
+  }
+</section>

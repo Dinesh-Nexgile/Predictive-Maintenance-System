@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from uuid import uuid4
@@ -169,6 +170,45 @@ def prepared(tmp_path_factory):
 
     db.write(path, prepare)
     return path, dict(line.split("\t") for line in credentials.read_text("utf8").splitlines())
+
+
+def test_equipment_catalogue_previews_unloaded_datasets(prepared):
+    path, accounts = prepared
+    client = TestClient(create_app(path))
+    endpoint = "/api/v1/pm/equipment-catalogue"
+    assert client.get(endpoint, params={"domain": "factory"}).status_code == 401
+    assert (
+        client.post(
+            "/api/v1/auth/login",
+            json={"username": "pm_reviewer", "password": accounts["pm_reviewer"]},
+        ).status_code
+        == 200
+    )
+    cases = {
+        "land": {"june": 12, "land-extra": 4},
+        "factory": {"factory": 5},
+        "air": {"air": 5},
+        "marine": {"marine": 3},
+    }
+    profiles = set()
+    for domain, expected in cases.items():
+        response = client.get(endpoint, params={"domain": domain})
+        assert response.status_code == 200
+        data = response.json()
+        assert data["data_origin"] == "synthetic"
+        assert {row["fixture"]: len(row["items"]) for row in data["fixtures"]} == expected
+        for dataset in data["fixtures"]:
+            assert dataset["sample_at"] == "2026-06-01T01:30:00.000Z"
+            for equipment in dataset["items"]:
+                assert set(equipment) == {"tag", "name", "components"}
+                for part in equipment["components"]:
+                    profiles.add(part["profile"])
+                    assert len(part["signals"]) >= 2
+                    assert all(channel["unit"] for channel in part["signals"])
+                    assert all(math.isfinite(channel["value"]) for channel in part["signals"])
+    assert len(profiles) == 20
+    with db.connect(path) as c:
+        assert c.exec_driver_sql("SELECT count(*) FROM pm_asset").scalar() == 12
 
 
 def test_resolved_modes_evidence_and_inspections(prepared):

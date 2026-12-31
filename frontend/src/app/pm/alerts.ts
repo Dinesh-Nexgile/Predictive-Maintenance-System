@@ -1,25 +1,29 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, Injectable, input, signal } from '@angular/core';
 import { ReactiveFormsModule, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
-import { ApiClient } from '../core/api';
+import { ApiClient, Problem, ProblemHandler } from '../core/api';
+import { GlyphComponent } from '../core/login-machine';
 import { Types } from '../core/session';
+import { PageRefreshDirective } from '../shared/page-refresh';
 import {
   BasisLabelComponent,
-  DataTableComponent,
+  DurationPipe,
   FieldErrorComponent,
   LoadStateComponent,
+  ProblemPanelComponent,
   SiteDatePipe,
 } from '../shared/display';
-import { Asset, PmAssetService, ScopedQuery, words } from './assets';
-import { EquipmentEvidenceComponent } from './equipment-evidence';
-import { EvidencePeriod } from './forecast-service';
+import { ScopedQuery, words } from './assets';
+import { around } from './forecast-service';
+import { Completion, confirmPermission, findings, JobAssignmentComponent, JobDetail, JobTarget, PmJobService } from './job-service';
 import { display, measure } from './model-metrics';
 import {
   AlertTarget,
   ApprovalDialogComponent,
   PmRecommendationService,
-  RecommendationCompareComponent,
 } from './recommendations';
 import {
   collect,
@@ -36,10 +40,34 @@ import {
 type Alert = Types['Alert'];
 type Detail = Types['AlertDetail'];
 type RelatedJob = Pick<Types['Job'], 'id' | 'code' | 'status'>;
-type Change = { change: string; occurred_at: string; snapshot: Alert };
+type Change = { change: string; occurred_at: string };
+type AlertReading = {
+  signal_id: string;
+  code: string;
+  unit: string;
+  value: number | null;
+  low: number | null;
+  high: number | null;
+  freshness: string;
+  observed_at: string | null;
+};
+type AlertEvidence = {
+  signals?: AlertReading[];
+  formula?: { signal_id?: string | null };
+  remaining_hours?: [number, number, number] | null;
+};
+const signalNames: Readonly<Record<string, string>> = {
+  T: 'Temperature', P: 'Pressure', V: 'Vibration', D: 'Deviation index',
+  H: 'Heat index', I: 'Current', Q: 'Inspection error', W: 'Wear index',
+};
 const manage = 'pm.alert.manage';
 const approve = 'pm.action.approve';
-const topics = ['alert', 'recommendation', 'job', 'action_decision'];
+const topics = ['alert', 'recommendation', 'job', 'action_decision', 'outcome'];
+const repairLabels: Record<Types['RepairReview']['status'], string> = {
+  ready_to_close: 'Verified · ready to close',
+  awaiting_verification: 'Awaiting verification',
+  follow_up: 'Follow-up required',
+};
 
 @Injectable({ providedIn: 'root' })
 export class PmAlertService {
@@ -59,6 +87,9 @@ export class PmAlertService {
   }
   close(id: string, body: Types['CloseAlert'], version: number, key: string) {
     return this.api.post('/api/v1/pm/alerts/{id}/close', body, { id, version, key });
+  }
+  confirmRepair(id: string, body: Types['ConfirmRepair'], version: number) {
+    return this.api.post('/api/v1/pm/alerts/{id}/confirm-repair', body, { id, version });
   }
 }
 
@@ -115,117 +146,76 @@ export class UrgencyReasonComponent {
 @Component({
   selector: 'app-alert-worklist',
   imports: [
+    PageRefreshDirective,
     ReactiveFormsModule,
+    MatSelectModule,
     RouterLink,
     WorkStatusComponent,
-    DataTableComponent,
+    GlyphComponent,
     UrgencyReasonComponent,
     SiteDatePipe,
     BasisLabelComponent,
   ],
   providers: live,
-  template: `
-    <div class="line">
-      <h1>Alerts</h1>
-      <button (click)="refresh()" [disabled]="state.loading()">Refresh</button>
-    </div>
-    <form class="panel" [formGroup]="filters" (ngSubmit)="apply()">
-      <h2>Ranked worklist</h2>
-      <div class="pm-fields">
-        <label>Group code<input formControlName="group" maxlength="120" /></label>
-        <label
-          >Urgency<select formControlName="urgency">
-            <option value="">All levels</option>
-            @for (level of ['urgent', 'high', 'medium', 'low']; track level) {
-              <option [value]="level">{{ words(level) }}</option>
-            }
-          </select></label
-        >
-        <label
-          >Owner<select formControlName="owner">
-            <option value="">Anyone</option>
-            <option value="me">Me</option>
-            <option value="unassigned">Unassigned</option>
-          </select></label
-        >
-        <label
-          >State<select formControlName="state">
-            <option value="">All active</option>
-            @for (value of ['open', 'acknowledged', 'planned', 'closed']; track value) {
-              <option [value]="value">{{ words(value) }}</option>
-            }
-          </select></label
-        >
-      </div>
-      <div class="actions">
-        <button type="submit" class="primary">Apply filters</button>
-        <button type="button" (click)="filters.reset(); apply()">Clear filters</button>
-      </div>
-    </form>
-    <app-work-status [page]="this" />
-    @if (data(); as list) {
-      <section class="panel">
-        <h2>{{ list.total }} alerts</h2>
-        @if (list.items.length) {
-          <app-data-table label="Ranked alerts"
-            ><table class="pm-table">
-              <thead>
-                <tr>
-                  <th>Priority</th>
-                  <th>Equipment</th>
-                  <th>Owner and review</th>
-                  <th>Next action</th>
-                  <th>State</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of list.items; track row.id) {
-                  <tr [class.pm-changed]="updates.changed().has(row.id)">
-                    <td><app-urgency-reason [alert]="row" /></td>
-                    <td>
-                      <a [routerLink]="['/pm/alerts', row.id]" queryParamsHandling="preserve"
-                        >{{ row.tag }} · {{ row.component_name }}</a
-                      >
-                      <small>{{ row.group }} · {{ words(row.issue_group || 'unclassified') }}</small>
-                    </td>
-                    <td>
-                      {{ row.owner_name || 'Unassigned' }}
-                      <small>Review · {{ row.review_date | siteDate }}</small>
-                    </td>
-                    <td>
-                      {{ row.next_action || 'Not recorded'
-                      }}<small
-                        ><app-basis-label basis="projected" /> Act by {{ row.act_by_date | siteDate }}</small
-                      >
-                    </td>
-                    <td>{{ words(row.state) }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table></app-data-table
-          >
-        } @else {
-          <p>No alerts match these filters.</p>
-        }
-        <div class="actions">
-          @if (query['cursor']) {
-            <button (click)="apply()">First page</button>
-          }
-          @if (list.next_cursor) {
-            <button (click)="apply(list.next_cursor)">Next alerts</button>
-          }
-        </div>
-      </section>
-    }
-  `,
+  templateUrl: './alert-worklist.html',
+  styleUrl: './alert-worklist.css',
 })
-export class AlertWorklistPageComponent extends Queue<Alert> {
+export class AlertWorklistPageComponent extends Queue<Types['RankedAlert']> {
   private readonly service = inject(PmAlertService);
   readonly words = words;
+  readonly repairLabels = repairLabels;
   readonly filters = this.formBuilder.group({ group: '', urgency: '', owner: '', state: '' });
+  readonly priorities = ['urgent', 'high', 'medium', 'low'];
+  readonly selections = [
+    { key: 'owner', all: 'Anyone', options: ['me', 'unassigned'] },
+    { key: 'state', all: 'All active', options: ['open', 'acknowledged', 'planned'] },
+  ] as const;
+  readonly expanded = signal(false);
+  readonly otherTotal = signal<number | null>(null);
+  private readonly selectedId = signal<string | null>(null);
+  readonly selected = computed(() => {
+    const rows = this.data()?.items;
+    return rows?.find(row => row.id === this.selectedId()) ?? rows?.[0];
+  });
+
   constructor() {
     super();
-    this.start(this.filters, topics, (query, opts) => this.service.list(query, opts));
+    this.expanded.set(this.hasExtraFilters(this.route.snapshot.queryParams));
+    this.start(this.filters, topics, (query, options) => {
+      // The other tab shares the applied filters, never this tab's cursor or active substate.
+      const { cursor, state, ...shared } = query;
+      if (!options.background) this.otherTotal.set(null);
+      const other = { ...shared, ...(state === 'closed' ? {} : { state: 'closed' }), limit: '1' };
+      void this.service.list(other, { ...options, background: true }).then(
+        page => { if (!options.signal.aborted) this.otherTotal.set(page.total); },
+        () => { if (!options.signal.aborted) this.otherTotal.set(null); },
+      );
+      return this.service.list(query, options);
+    });
+  }
+
+  get closed() { return this.query['state'] === 'closed'; }
+
+  hasExtraFilters(query: Record<string, string>) {
+    return !!(query['group'] || query['owner'] || (query['state'] && query['state'] !== 'closed'));
+  }
+
+  switchTab(closed: boolean) {
+    if (closed === this.closed) return;
+    this.filters.controls.state.setValue(closed ? 'closed' : '');
+    this.apply();
+  }
+
+  clearFilters() {
+    this.filters.reset({ state: this.closed ? 'closed' : '' });
+    this.apply();
+  }
+
+  select(id: string, preview: HTMLElement) {
+    this.selectedId.set(id);
+    if (preview.getBoundingClientRect().top > window.innerHeight - 180) {
+      preview.focus();
+    }
   }
 }
 
@@ -416,123 +406,260 @@ export class AlertCloseDialogComponent extends WorkEditor {
 @Component({
   selector: 'app-alert-detail',
   imports: [
+    PageRefreshDirective,
     RouterLink,
     WorkStatusComponent,
     SiteDatePipe,
-    UrgencyReasonComponent,
-    BasisLabelComponent,
-    RecommendationCompareComponent,
-    EquipmentEvidenceComponent,
-    LoadStateComponent,
+    DecimalPipe,
+    DurationPipe,
+    ProblemPanelComponent,
   ],
   providers: live,
+  styleUrl: './alert-detail.css',
   template: `
-    <p><a routerLink="/pm/alerts" queryParamsHandling="preserve">‹ Back to alerts</a></p>
-    <div class="line">
-      <h1>{{ data()?.tag || 'Alert' }} · Alert details</h1>
-      <button (click)="refresh()" [disabled]="state.loading()">Refresh</button>
-    </div>
+    <header class="page-header alert-header">
+      <div class="page-header-heading">
+        <a routerLink="/pm/alerts" queryParamsHandling="preserve">‹ Back to alerts</a>
+        <h1>{{ data()?.tag || 'Alert' }} · Alert details</h1>
+      </div>
+      <button type="button" appPageRefresh>Refresh</button>
+    </header>
     <app-work-status [page]="this" />
     @if (data(); as row) {
-      <section class="panel">
-        <div class="line">
-          <h2>{{ row.component_name }} · {{ row.group }}</h2>
-          <span class="tag">{{ words(row.state) }}</span>
-        </div>
-        <p>
-          <a [routerLink]="['/pm/assets', row.asset_id]" [queryParams]="{ component: row.component_id }"
-            >View equipment</a
-          >
-          · {{ words(row.issue_group || 'unclassified') }} · {{ row.method || 'Unknown method' }}
-        </p>
-        <div class="columns">
-          <app-urgency-reason [alert]="row" [expanded]="true" />
-          <div>
-            <h3>Next action</h3>
-            <p>{{ row.next_action || 'Not recorded' }}</p>
-            <p>{{ row.owner_name || 'Unassigned' }} · Review {{ row.review_date | siteDate }}</p>
-            <p><app-basis-label basis="projected" /> Act by {{ row.act_by_date | siteDate }}</p>
-            <p>First identified · {{ row.first_identified_at | siteDate }}</p>
-            <p>Visible · {{ row.visible_at | siteDate }}</p>
+      <section class="panel alert-panel" aria-labelledby="component-heading">
+        <div class="line alert-panel-heading">
+          <h2 id="component-heading">{{ row.component_name }}</h2>
+          <div class="alert-badges">
+            <span class="tag" [class]="row.urgency">{{ words(row.urgency) }} priority</span>
+            <span class="tag">{{ words(row.state) }}</span>
           </div>
         </div>
-        @if (row.previous_alert_id) {
-          <a [routerLink]="['/pm/alerts', row.previous_alert_id]">Previous alert</a>
-        }
-        @if (row.state === 'closed') {
-          <p>
-            Closed · {{ row.closed_at | siteDate }} · {{ words(row.closure_reason || 'unknown') }} ·
-            {{ row.closure_note }}
-          </p>
-          @if (row.duplicate_of_id) {
-            <a [routerLink]="['/pm/alerts', row.duplicate_of_id]">Original alert</a>
-          }
-        } @else if (manageable()) {
-          <div class="actions">
-            <button (click)="edit('assign')">Manage alert</button>
-            <button class="danger" (click)="edit('close')">Close alert</button>
+        <div class="alert-summary">
+          <div class="alert-fact">
+            <h3>Detected change</h3>
+            @if (reading(); as sample) {
+              <p class="fact-value">{{ signalName(sample.code) }} {{ sample.direction }} expected range</p>
+              <p class="fact-note">
+                {{ sample.value | number: '1.0-2' }} {{ sample.unit }} observed ·
+                {{ sample.low | number: '1.0-2' }}–{{ sample.high | number: '1.0-2' }} {{ sample.unit }} expected
+              </p>
+            } @else {
+              <p class="fact-value">{{ row.anomaly_id ? 'Unusual operating readings' : 'Equipment condition needs review' }}</p>
+            }
+            @if (revision()?.failure_mode_id) {
+              <p class="fact-note">Suspected issue · {{ revision()?.suspected_condition }}</p>
+            }
           </div>
-        }
-        <hr />
-        <h3>Linked work</h3>
-        @for (job of jobs(); track job.id) {
-          <p>
-            <a [routerLink]="['/pm/jobs', job.id]">{{ job.code }}</a> · {{ words(job.status) }}
-          </p>
-        } @empty {
-          <p>No approved jobs.</p>
-        }
-        <details>
-          <summary>Alert history · {{ changes().length }}</summary>
-          @for (event of changes(); track $index) {
-            <p>
-              {{ event.occurred_at | siteDate }} · {{ words(event.change) }} · {{ event.snapshot.state }} ·
-              {{ event.snapshot.urgency }} · {{ event.snapshot.next_action }}
+          <div class="alert-fact">
+            <h3>Estimated remaining life</h3>
+            @if (remaining(); as hours) {
+              <p class="fact-value">{{ hours[1] | number: '1.0-1' }} operating hours</p>
+              <p class="fact-note">Estimate range · {{ hours[0] | number: '1.0-1' }}–{{ hours[2] | number: '1.0-1' }} hours</p>
+            } @else {
+              <p class="fact-value">Estimate unavailable</p>
+              <p class="fact-note">The last assessment did not provide a remaining-life estimate.</p>
+            }
+          </div>
+          <div class="alert-fact">
+            <h3>{{ row.state === 'closed' ? 'Closed on' : 'Act by' }}</h3>
+            <p class="fact-value">
+              @if (row.state === 'closed') {
+                <time [attr.datetime]="row.closed_at">{{ row.closed_at | siteDate }}</time>
+              } @else {
+                {{ row.act_by_date ?? 'No date set' }}
+              }
             </p>
-          }
-        </details>
+            @if (row.flags.includes('act_by_passed')) {
+              <p class="fact-note overdue">Action date has passed.</p>
+            }
+          </div>
+        </div>
+        <div class="line alert-links">
+          <small>First detection · <time [attr.datetime]="row.first_identified_at">{{ row.first_identified_at | siteDate }}</time></small>
+          <a [routerLink]="['/pm/assets', row.asset_id]" [queryParams]="readingParams()">Open equipment readings</a>
+        </div>
       </section>
-      <section class="panel">
-        <div class="line">
-          <h2>Recommendation</h2>
-          @if (approvable()) {
-            <button class="primary" (click)="edit('approve')">Review action</button>
+
+      <section class="panel alert-panel" aria-labelledby="work-heading">
+        <div class="line alert-panel-heading">
+          <h2 id="work-heading">Maintenance action</h2>
+          @if (currentJob(); as linked) {
+            <span class="tag" [class]="linked.status">{{ words(linked.status) }}</span>
           }
         </div>
-        @if (row.recommendations.length) {
-          <app-recommendation-compare [alert]="row" />
-        } @else {
-          <p>No recommendation is available yet.</p>
+        @if (currentJob(); as linked) {
+          <div class="line maintenance-action">
+            <div>
+              @if (job(); as work) {
+                <p class="fact-value">{{ work.action_name }}</p>
+                <p class="fact-note">Technician · {{ work.technician_name || 'Unassigned' }}</p>
+                <p class="fact-note">Estimated work time · {{ work.duration_min | minutes }}</p>
+              } @else if (jobDetail.loading()) {
+                <p class="fact-note" role="status">Loading job details…</p>
+              } @else {
+                <p class="fact-note">Open the job to view its details.</p>
+              }
+            </div>
+            <div class="alert-badges">
+              <a [routerLink]="['/pm/jobs', linked.id]">{{ linked.code }}</a>
+              @if (assignable()) {
+                <button class="primary" type="button" (click)="assignTechnician()">
+                  {{ job()?.technician_user_id ? 'Change technician' : 'Assign technician' }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+        @if (row.repair_review; as review) {
+          <section class="technician-review" aria-labelledby="technician-report-heading">
+            <div class="line">
+              <h3 id="technician-report-heading">Technician report</h3>
+              @if (row.state !== 'closed') { <span class="tag">{{ repairLabels[review.status] }}</span> }
+            </div>
+            @if (completion(); as report) {
+              <p><strong>{{ findings[report.finding] }}</strong></p>
+              <p>{{ report.work_performed }}</p>
+            }
+            @if (row.state !== 'closed') {
+              <p class="fact-note">{{ review.explanation }}</p>
+              <app-problem [problem]="closureProblem()" />
+              @if (manageable()) {
+                <div class="alert-badges report-actions">
+                  @if (review.status === 'ready_to_close') {
+                    <button class="primary" type="button" [disabled]="closing()" (click)="confirmRepair()">
+                      {{ closing() ? 'Closing…' : 'Confirm closure' }}
+                    </button>
+                  } @else {
+                    <button type="button" (click)="edit('close')">Close after manual review</button>
+                    @if (review.status === 'awaiting_verification') {
+                      <a routerLink="/pm/playback">Open Playback</a>
+                    }
+                  }
+                </div>
+              }
+            }
+          </section>
+        }
+        @if (approvable() && (!row.repair_review || row.repair_review.status === 'follow_up')) {
+          <div class="line maintenance-action">
+            <div>
+              <p class="fact-value">{{ recommended()?.name || 'Review the recommendation' }}</p>
+              <p class="fact-note">Approve the action to create a job, then choose a technician here.</p>
+            </div>
+            <button class="primary" type="button" (click)="edit('approve')">Review action</button>
+          </div>
+        } @else if (!currentJob()) {
+          <p class="fact-note maintenance-action">
+            {{ revision() && row.state !== 'closed' ? 'Awaiting approval.' : 'No maintenance job was created.' }}
+          </p>
+        }
+        @if (currentJob()?.status === 'planned' && previousCompletion(); as earlier) {
+          <p class="fact-note maintenance-action">A newer job is still planned. <a [routerLink]="['/pm/jobs', earlier.id]">View earlier technician report</a></p>
         }
       </section>
-      <app-load-state [state]="equipment" />
-      @if (part(); as component) {
-        @for (active of [component]; track active.id) {
-          <app-equipment-evidence
-            [part]="active"
-            [assetId]="row.asset_id"
-            [groupId]="row.asset_group_id"
-            [label]="row.tag"
-            [anomalyId]="row.anomaly_id"
-            [revisions]="row.recommendations"
-            (inspect)="inspect(row, $event)"
-          />
+
+      <details class="panel alert-secondary">
+        <summary>Alert activity and settings</summary>
+        <div class="line alert-settings">
+          <div>
+            <p>Alert owner · {{ row.owner_name || 'Unassigned' }}</p>
+            @if (row.review_date) { <p>Review date · {{ row.review_date | siteDate }}</p> }
+            @if (row.state === 'closed' && row.closure_reason) {
+              <p>{{ words(row.closure_reason) }}{{ row.closure_note ? ' · ' + row.closure_note : '' }}</p>
+            }
+          </div>
+          @if (manageable()) {
+            <div class="alert-badges">
+              <button type="button" (click)="edit('assign')">Manage alert</button>
+              @if (!row.repair_review) {
+                <button class="danger" type="button" (click)="edit('close')">Close alert</button>
+              }
+              @if (approvable() && row.repair_review && row.repair_review.status !== 'follow_up') {
+                <button type="button" (click)="edit('approve')">Review another action</button>
+              }
+            </div>
+          }
+        </div>
+        @if (row.previous_alert_id || row.duplicate_of_id || otherJobs().length) {
+          <div class="alert-badges">
+            @if (row.previous_alert_id) {
+              <a [routerLink]="['/pm/alerts', row.previous_alert_id]">Previous alert</a>
+            }
+            @if (row.duplicate_of_id) {
+              <a [routerLink]="['/pm/alerts', row.duplicate_of_id]">Original alert</a>
+            }
+            @for (linked of otherJobs(); track linked.id) {
+              <a [routerLink]="['/pm/jobs', linked.id]">{{ linked.code }} · {{ words(linked.status) }}</a>
+            }
+          </div>
         }
-      }
+        @if (changes().length) {
+          <details>
+            <summary>Alert history</summary>
+            <ul>
+              @for (event of changes(); track $index) {
+                <li>{{ words(event.change) }} · <time [attr.datetime]="event.occurred_at">{{ event.occurred_at | siteDate }}</time></li>
+              }
+            </ul>
+          </details>
+        }
+      </details>
     }
   `,
 })
 export class AlertDetailPageComponent extends WorkPage<Detail> {
   readonly words = words;
+  readonly findings = findings;
+  readonly repairLabels = repairLabels;
   private readonly service = inject(PmAlertService);
-  private readonly assets = inject(PmAssetService);
+  private readonly jobService = inject(PmJobService);
+  private readonly errors = inject(ProblemHandler);
   private id = '';
-  readonly equipment = new ScopedQuery<Asset>();
-  readonly part = computed(() =>
-    this.equipment.data()?.components.find((row) => row.id === this.data()?.component_id),
-  );
+  readonly closing = signal(false);
+  readonly closureProblem = signal<Problem | null>(null);
+  readonly jobDetail = new ScopedQuery<JobDetail>();
   readonly jobs = computed(() => (this.data()?.jobs ?? []) as unknown as RelatedJob[]);
+  readonly currentJob = computed(() => this.jobs().find((job) => job.status !== 'completed') ?? this.jobs()[0]);
+  readonly otherJobs = computed(() => this.jobs().filter((job) => job.id !== this.currentJob()?.id));
+  readonly previousCompletion = computed(() => this.otherJobs().find((job) => job.status === 'completed'));
+  readonly job = computed(() => {
+    const job = this.jobDetail.data();
+    return job?.id === this.currentJob()?.id ? job : null;
+  });
+  readonly completion = computed(() => {
+    const records = this.job()?.completions as unknown as Completion[] | undefined;
+    const review = this.data()?.repair_review;
+    return records?.find((record) => record.id === review?.completion_id);
+  });
   readonly changes = computed(() => (this.data()?.history ?? []) as unknown as Change[]);
+  readonly revision = computed(() => this.data()?.recommendations[0]);
+  readonly recommended = computed(() => {
+    const revision = this.revision();
+    return revision?.options.find((option) => option.id === revision.action_option_id);
+  });
+  private readonly evidence = computed(() => this.revision()?.what_changed as AlertEvidence | undefined);
+  readonly remaining = computed(() => {
+    const hours = this.evidence()?.remaining_hours;
+    return hours?.length === 3 && hours.every((value) => Number.isFinite(value) && value >= 0) ? hours : null;
+  });
+  readonly reading = computed(() => {
+    const evidence = this.evidence();
+    const sample = evidence?.signals?.find((signal) => signal.signal_id === evidence.formula?.signal_id);
+    if (!sample || sample.freshness !== 'current' || sample.value === null || sample.low === null || sample.high === null)
+      return null;
+    const direction = sample.value > sample.high ? 'above' : sample.value < sample.low ? 'below' : null;
+    return direction ? { ...sample, direction } : null;
+  });
+  readonly readingParams = computed(() => {
+    const row = this.data();
+    if (!row) return {};
+    const sample = this.reading();
+    return {
+      component: row.component_id,
+      signal: sample?.signal_id,
+      ...around(sample?.observed_at ?? row.first_identified_at),
+    };
+  });
   readonly manageable = computed(
     () => this.data()?.state !== 'closed' && this.can(manage, this.data()?.asset_group_id ?? ''),
   );
@@ -543,6 +670,12 @@ export class AlertDetailPageComponent extends WorkPage<Detail> {
       !this.jobs().some((job) => job.status !== 'completed') &&
       this.can(approve, this.data()?.asset_group_id ?? ''),
   );
+  readonly assignable = computed(() => {
+    const job = this.job();
+    return !!job && this.data()?.state !== 'closed' && job.status === 'planned' &&
+      this.currentJob()?.status === 'planned' && !this.jobDetail.problem() &&
+      this.can(confirmPermission, job.asset_group_id);
+  });
   constructor() {
     super();
     this.watch(
@@ -552,23 +685,60 @@ export class AlertDetailPageComponent extends WorkPage<Detail> {
     );
     this.routeChanged(() => {
       this.id = this.route.snapshot.paramMap.get('id')!;
-      this.equipment.clear();
+      this.jobDetail.clear();
+      this.closureProblem.set(null);
     });
-    this.owner.onDestroy(() => this.equipment.clear());
+    this.owner.onDestroy(() => this.jobDetail.clear());
   }
   override async refresh(background = false) {
     const ok = await super.refresh(background);
-    const row = this.data();
-    if (!row) this.equipment.clear();
-    if (!ok || !row) return false;
-    if (!background || !this.equipment.data())
-      return this.equipment.read((signal) => this.assets.detail(row.asset_id, signal, background));
-    return true;
+    if (!ok) return false;
+    const job = this.currentJob();
+    if (this.jobDetail.data()?.id !== job?.id) this.jobDetail.clear();
+    return job ? this.jobDetail.read((signal) => this.jobService.detail(job.id, { signal, background })) : true;
   }
-  inspect(row: Alert, period: EvidencePeriod) {
-    void this.router.navigate(['/pm/assets', row.asset_id], {
-      queryParams: { component: row.component_id, ...period },
-    });
+  signalName(code: string) {
+    return signalNames[code] ?? code;
+  }
+  async confirmRepair() {
+    const row = this.data();
+    const review = row?.repair_review;
+    if (!row || review?.status !== 'ready_to_close' || !this.manageable() || this.closing()) return;
+    this.closing.set(true);
+    this.closureProblem.set(null);
+    try {
+      await this.service.confirmRepair(row.id, { job_id: review.job_id, completion_id: review.completion_id }, row.version);
+      if (!this.owner.destroyed && this.id === row.id) this.notice.set('Alert closed.');
+    } catch (error) {
+      if (!this.owner.destroyed && this.id === row.id) this.closureProblem.set(this.errors.parse(error));
+    } finally {
+      if (!this.owner.destroyed && this.id === row.id) await this.refresh();
+      this.closing.set(false);
+    }
+  }
+  assignTechnician() {
+    const job = this.job();
+    if (!job || !this.assignable()) return;
+    const data: JobTarget = {
+      technicianOnly: true,
+      permission: confirmPermission,
+      draftId: 'alert-technician' + job.id,
+      job: () => this.job() ?? job,
+      version: () => this.job()?.version,
+      available: () => this.job()?.id === job.id && this.assignable(),
+      refresh: () => this.refresh(),
+    };
+    this.dialog
+      .open<JobAssignmentComponent, JobTarget, JobDetail>(JobAssignmentComponent, { data, width: '32rem' })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved && !this.owner.destroyed && this.currentJob()?.id === saved.id) {
+          this.jobDetail.clear();
+          this.jobDetail.data.set(saved);
+          this.notice.set(saved.technician_name ? 'Assigned to ' + saved.technician_name + '.' : 'Technician assignment cleared.');
+          void this.refresh();
+        }
+      });
   }
   edit(kind: 'assign' | 'close' | 'approve') {
     const isApproval = kind === 'approve';
@@ -594,7 +764,7 @@ export class AlertDetailPageComponent extends WorkPage<Detail> {
       .subscribe((saved) => {
         if (saved && !this.owner.destroyed) {
           this.notice.set(
-            isApproval ? 'Approved. Planned job ' + saved.code + ' created.' : 'Alert updated.',
+            isApproval ? 'Approved. Planned job ' + saved.code + ' created.' : kind === 'close' ? 'Alert closed.' : 'Alert updated.',
           );
           void this.refresh();
         }

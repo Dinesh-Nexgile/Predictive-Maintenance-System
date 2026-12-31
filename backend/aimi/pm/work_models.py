@@ -14,6 +14,7 @@ Outcome = Literal["resolved", "awaiting_evidence", "follow_up_required"]
 Work = Literal["corrective", "inspection"]
 JobStatus = Literal["planned", "in_progress", "completed"]
 SubsystemStatus = Literal["available", "unavailable", "unknown"]
+RepairReviewStatus = Literal["ready_to_close", "awaiting_verification", "follow_up"]
 
 
 class AssignAlert(Input):
@@ -21,6 +22,11 @@ class AssignAlert(Input):
     owner_user_id: Identifier | None = None
     next_action: Text | None = None
     review_date: LocalDate | None = None
+
+
+class ConfirmRepair(Input):
+    job_id: Identifier
+    completion_id: Identifier
 
 
 class CloseAlert(Input):
@@ -109,11 +115,23 @@ class Alert(Output):
     version: int
 
 
+class RankedAlert(Alert):
+    repair_status: RepairReviewStatus | None = None
+
+
+class RepairReview(Output):
+    job_id: str
+    completion_id: str
+    status: RepairReviewStatus
+    explanation: str
+
+
 class AlertDetail(Alert):
     owners: list[Staff]
     jobs: list[dict]
     history: list[dict]
     recommendations: list[Recommendation]
+    repair_review: RepairReview | None = None
 
 
 class StatusCommand(Input):
@@ -197,7 +215,7 @@ class Complete(Input):
     work_performed: Text
     action_kind: Work
     downtime_start_at: Instant
-    downtime_end_at: Instant
+    downtime_end_at: Instant | None = None
     check_evidence: (
         Annotated[Calibration | QualityCheck | SelfTest | Check, Field(discriminator="profile")]
         | None
@@ -206,6 +224,7 @@ class Complete(Input):
 
 
 class Correction(Complete):
+    downtime_end_at: Instant
     supersedes_id: Identifier
     correction_reason: Text
 

@@ -1,0 +1,122 @@
+:host {
+  display: block;
+  container-type: inline-size;
+  --inset: clamp(.9rem, 1.7cqi, 1.4rem);
+  --rule: 1px solid var(--line);
+}
+.panel {
+  padding: 0;
+  overflow: clip;
+  font-variant-numeric: tabular-nums;
+}
+.panel :is(h2, p, ul, li, label) { margin: 0; }
+.panel > ul { list-style: none; padding: 0; }
+app-glyph { display: inline-flex; flex: none; }
+.panel.demand-filters {
+  display: grid;
+  grid-template-columns: minmax(8.5rem, 1fr) minmax(7.25rem, 1fr)
+    repeat(2, minmax(10.1rem, 1.25fr)) repeat(2, minmax(7.5rem, 1.25fr)) auto;
+  align-items: end;
+  gap: .75rem;
+  padding: 1rem var(--inset) 1.1rem;
+}
+.demand-filters :is(label, input, select) { min-inline-size: 0; }
+.demand-filters button { min-height: var(--field-min-height); }
+.section-head, .result, .range, .demand-status, .pager, .controls, .supply-actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.section-head, .demand-status, .supply-actions, .pager, .controls { flex-wrap: wrap; }
+.section-head, .pager {
+  justify-content: space-between;
+  padding: .95rem var(--inset);
+}
+.demand-status, .muted, .pager, .explanation {
+  font-size: var(--text-control-size);
+  color: var(--slate);
+}
+.demand-status { gap: .45rem .85rem; overflow-wrap: anywhere; }
+.range app-glyph { color: var(--teal); transform: scale(.85); }
+.count, .type {
+  background: var(--light);
+  color: var(--control-green-hover);
+  font-size: var(--text-small-size);
+  font-weight: var(--text-semibold);
+  border-radius: .4rem;
+  padding: .18rem .55rem;
+}
+.panel .explanation { margin: -.45rem var(--inset) .95rem; }
+.reviews .section-head { background: linear-gradient(100deg, var(--surface) 32%, #effaf8); }
+.result {
+  color: var(--control-green-hover);
+  font-size: var(--text-control-size);
+  font-weight: var(--text-semibold);
+}
+.flagged .section-head { background: var(--warning-background); }
+.flagged .result { color: var(--warning-color); }
+.panel .no-results {
+  border-top: var(--rule);
+  padding: 1.65rem var(--inset);
+  color: var(--slate);
+  text-align: center;
+}
+.panel li {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr minmax(7rem, 1fr);
+  align-items: center;
+  padding: .7rem var(--inset);
+  gap: .4rem 1rem;
+  border-top: var(--rule);
+  font-size: var(--text-control-size);
+  overflow-wrap: anywhere;
+}
+.panel li:hover { background: var(--surface-muted); }
+.panel li strong { font-weight: var(--text-semibold); }
+.panel li small { display: block; color: var(--slate); font-size: var(--text-small-size); }
+.type { justify-self: start; color: var(--slate); background: var(--surface-muted); }
+li button, .received { justify-self: end; }
+.received { text-align: end; color: var(--teal); }
+.panel :is(li, .pager) button {
+  padding: .25rem .68rem;
+  min-height: 2.1rem;
+  border-color: var(--line);
+}
+.pager {
+  padding-block: .7rem;
+  border-top: var(--rule);
+}
+.controls { gap: .7rem; justify-content: center; }
+.controls span { color: var(--ink); font-weight: var(--text-semibold); }
+
+@container (width < 66rem) {
+  .panel.demand-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .demand-filters button { grid-column: span 2; }
+}
+@container (width < 45rem) {
+  .panel.demand-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (width < 38rem) {
+  .panel li { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel li > :nth-child(2) { justify-self: end; text-align: end; }
+  .section-head, .pager { gap: .7rem; }
+  .supply-actions button { flex: auto; }
+}
+@container (width < 32rem) {
+  .pager { justify-content: center; }
+  .controls { gap: .4rem; }
+}
+@container (width < 24rem) {
+  .panel.demand-filters { gap: .6rem; }
+  .panel li { grid-template-columns: minmax(0, 1fr); }
+  .panel li > :nth-child(n) { justify-self: start; text-align: start; }
+  .controls span { width: 100%; text-align: center; order: -1; }
+  .range { font-size: var(--text-small-size); }
+}
+@container (width < 22rem) {
+  .demand-filters label:has(input[type=date]) { grid-column: 1 / -1; }
+}
+@container (width < 19rem) {
+  .panel.demand-filters { grid-template-columns: minmax(0, 1fr); }
+  .demand-filters button { grid-column: 1; }
+}

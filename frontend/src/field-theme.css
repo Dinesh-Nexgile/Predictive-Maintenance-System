@@ -1,0 +1,286 @@
+/* All form controls share these states, including controls rendered in overlays. */
+:root {
+  --choice-height: var(--action-height);
+  --choice-radius: .4rem;
+  --choice-padding: .75rem;
+  --choice-gap: .25rem;
+  --choice-inset: .375rem;
+  --dropdown-gap: 8px; /* Shared with the fixed-position picker, in pixels. */
+  --choice-hover: #eef7f9;
+  --choice-selected: var(--accent-hover);
+  --picker-shadow: 0 12px 30px #10263c1c, 0 2px 6px #10263c0c;
+}
+
+@media (pointer: coarse) {
+  html:root { --action-height: 44px; --field-min-height: 44px; }
+}
+
+:is(input, textarea, select, mat-select):not([type=checkbox], [type=radio], [type=range]) {
+  border-color: var(--control-border);
+  border-radius: var(--workspace-field-radius);
+  background-color: var(--surface);
+  caret-color: var(--control-green);
+  transition: border-color var(--ui-motion-duration) ease;
+}
+
+:is(input, textarea, select, mat-select):not([type=checkbox], [type=radio], [type=range]):is(:hover, :focus) {
+  border-color: var(--control-green);
+}
+
+:is(input, textarea, select, mat-select):is(.ng-invalid.ng-touched, [aria-invalid=true]) {
+  --field-focus: var(--danger);
+  border-color: var(--danger);
+}
+
+/* One continuous 2px indicator, without a second outline or a layout shift. */
+:is(input, textarea, select, mat-select):not([type=checkbox], [type=radio], [type=range]):is(:focus, .picker-open, [aria-expanded=true]) {
+  border-color: var(--field-focus, var(--control-green));
+  box-shadow: inset 0 0 0 1px var(--field-focus, var(--control-green));
+  outline: none;
+  transition: none;
+}
+:is(input, select, textarea, mat-select):is(:disabled, [aria-disabled=true]) {
+  background-color: var(--surface-muted);
+  color: var(--slate);
+  border-color: var(--line);
+  cursor: not-allowed;
+  opacity: 1;
+}
+:is(input, textarea)::selection { background: #bae9e8; color: var(--ink); }
+:root select:not([multiple]) {
+  appearance: none;
+  cursor: pointer;
+  padding-inline-end: 2.25rem;
+  text-overflow: ellipsis;
+  background-image: url('/field-chevron.svg');
+  background-repeat: no-repeat;
+  background-position: right .65rem center;
+  background-size: 1.2rem;
+}
+:root select.picker-open { background-image: url('/field-chevron-up.svg'); }
+
+input:is([type=date], [type=datetime-local]) {
+  font-variant-numeric: tabular-nums;
+  min-inline-size: 0;
+  color: var(--ink);
+  cursor: pointer;
+}
+@supports selector(input::-webkit-calendar-picker-indicator) {
+  :root input:is([type=date], [type=datetime-local]) {
+    padding-inline-end: 2.45rem;
+    background-image: url('/field-calendar.svg');
+    background-repeat: no-repeat;
+    background-position: right .7rem center;
+    background-size: 1.17rem;
+  }
+  input:is([type=date], [type=datetime-local], [type=time])::-webkit-calendar-picker-indicator { display: none; }
+  input::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+  input::-webkit-datetime-edit-year-field:focus,
+  input::-webkit-datetime-edit-month-field:focus,
+  input::-webkit-datetime-edit-day-field:focus,
+  input::-webkit-datetime-edit-hour-field:focus,
+  input::-webkit-datetime-edit-minute-field:focus,
+  input::-webkit-datetime-edit-second-field:focus,
+  input::-webkit-datetime-edit-ampm-field:focus {
+    background: var(--choice-hover);
+    color: var(--accent-text);
+  }
+}
+
+mat-select.mat-mdc-select {
+  --mat-select-enabled-arrow-color: var(--control-green);
+  --mat-select-placeholder-text-color: var(--slate);
+  display: block;
+  min-inline-size: 0;
+  margin-block-start: .4rem;
+  border: 1px solid var(--control-border);
+  color: var(--ink);
+  font: 430 1rem/1.5 var(--app-font);
+  letter-spacing: normal;
+}
+mat-select .mat-mdc-select-trigger {
+  display: flex;
+  min-block-size: calc(var(--field-min-height) - 2px);
+  padding-inline: .75rem;
+  gap: .6rem;
+}
+mat-select .mat-mdc-select-arrow svg { display: none; }
+mat-select .mat-mdc-select-arrow::after {
+  content: '';
+  position: absolute;
+  inset: -3px 1px auto;
+  width: .45rem;
+  height: .45rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+app-field-popup:popover-open, .cdk-overlay-pane div.mat-mdc-select-panel[role=listbox] {
+  border-radius: var(--workspace-field-radius);
+  box-shadow: var(--picker-shadow);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: var(--choice-inset);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #a7baca transparent;
+  scrollbar-width: thin;
+  font: 500 var(--text-control-size)/1.4 var(--app-font);
+}
+app-field-popup:popover-open {
+  position: fixed;
+  margin: 0;
+  inset: auto;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+}
+app-field-popup:has(.field-options) { padding: 0; }
+.field-options, select[multiple] { padding: var(--choice-inset); }
+.field-options [role=option] + [role=option],
+.mat-mdc-select-panel .mat-mdc-option + .mat-mdc-option,
+select[multiple] option + option {
+  margin-block-start: var(--choice-gap);
+}
+div.mat-mdc-select-panel {
+  --mat-select-panel-background-color: var(--surface);
+  --mat-select-container-elevation-shadow: var(--picker-shadow);
+  --mat-option-label-text-font: var(--app-font);
+  --mat-option-label-text-color: var(--ink);
+  --mat-option-label-text-size: var(--text-control-size);
+  --mat-option-label-text-weight: 500;
+  --mat-option-selected-state-label-text-color: var(--control-green);
+  --mat-option-selected-state-layer-color: var(--choice-selected);
+  --mat-option-hover-state-layer-color: var(--choice-hover);
+  --mat-option-focus-state-layer-color: var(--choice-hover);
+  --mat-pseudo-checkbox-minimal-selected-checkmark-color: var(--control-green);
+  --mat-pseudo-checkbox-full-selected-icon-color: var(--control-green);
+  --mat-pseudo-checkbox-full-selected-checkmark-color: var(--surface);
+  --mat-pseudo-checkbox-full-unselected-icon-color: var(--slate);
+  /* Material positions the panel at the inner edge of the field border. */
+  margin-block: calc(var(--dropdown-gap) + 1px);
+}
+.mat-mdc-select-panel .mat-mdc-option,
+.field-options [role=option],
+select[multiple] option {
+  min-block-size: var(--choice-height);
+  padding: .4rem var(--choice-padding);
+  border-radius: var(--choice-radius);
+  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  cursor: pointer;
+}
+.field-options [role=option] { justify-content: space-between; }
+/* The option's flex gap already separates the label from the checkmark. */
+.mat-mdc-select-panel .mat-mdc-option .mat-mdc-option-pseudo-checkbox {
+  margin-inline: 0;
+}
+.field-options [aria-disabled=true] { color: var(--slate); cursor: not-allowed; }
+.mat-mdc-select-panel .mat-mdc-option[aria-selected=true]:not([aria-disabled=true]),
+.field-options [aria-selected=true], select[multiple] option:checked {
+  background-color: var(--choice-selected);
+  color: var(--control-green);
+  font-weight: 600;
+}
+select[multiple] option:checked { box-shadow: inset 0 0 0 20rem var(--choice-selected); }
+.field-options [aria-selected=true]::after {
+  content: '';
+  flex: none;
+  width: .58rem;
+  height: .3rem;
+  margin-right: .2rem;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-2px) rotate(-45deg);
+}
+.field-options [role=option]:not([aria-disabled=true], [aria-selected=true]):hover,
+select[multiple] option:hover {
+  background: var(--choice-hover);
+  color: var(--accent-text);
+}
+.field-options [role=option]:focus-visible {
+  outline: none;
+}
+.field-options [role=option]:not([aria-selected=true]):focus-visible {
+  background-color: var(--choice-selected);
+  color: var(--control-green);
+}
+
+/* Calendar header, date grid and time controls share the same palette as the menus. */
+app-field-popup:has(.field-calendar) {
+  padding: 0;
+  width: 20rem;
+  border-radius: var(--workspace-panel-radius);
+}
+.field-calendar mat-calendar {
+  --mat-datepicker-calendar-text-font: var(--app-font);
+  --mat-datepicker-calendar-text-size: .9rem;
+  --mat-datepicker-calendar-date-text-color: var(--ink);
+  --mat-datepicker-calendar-date-hover-state-background-color: var(--choice-hover);
+  --mat-datepicker-calendar-date-focus-state-background-color: var(--choice-hover);
+  --mat-datepicker-calendar-date-selected-state-background-color: var(--control-green);
+  --mat-datepicker-calendar-date-selected-state-text-color: white;
+  --mat-datepicker-calendar-date-today-outline-color: var(--control-green);
+  --mat-datepicker-calendar-date-today-selected-state-outline-color: transparent;
+  --mat-datepicker-calendar-header-text-color: var(--slate);
+  --mat-datepicker-calendar-header-text-size: .78rem;
+  --mat-datepicker-calendar-header-text-weight: 600;
+  --mat-datepicker-calendar-header-divider-color: var(--line);
+}
+app-calendar-heading {
+  display: flex;
+  padding: .4rem .6rem;
+  gap: .15rem;
+  color: var(--ink);
+}
+app-calendar-heading button {
+  display: inline-flex;
+  cursor: pointer;
+  justify-content: center;
+  align-items: center;
+  height: var(--action-height);
+  min-width: var(--action-height);
+  padding: 0 .55rem;
+  background: transparent;
+  border: none;
+  border-radius: var(--button-radius);
+  font: 650 .98rem var(--app-font);
+  color: inherit;
+}
+app-calendar-heading .period { margin-right: auto; gap: .35rem; }
+app-calendar-heading app-glyph { display: flex; }
+app-calendar-heading .period app-glyph { color: var(--control-green); }
+app-calendar-heading button:enabled:hover { background: var(--choice-hover); }
+app-calendar-heading button:focus-visible { outline-color: var(--control-green); outline-offset: -3px; }
+.field-calendar .mat-calendar-content { padding: .45rem .65rem; }
+.field-calendar mat-month-view .mat-calendar-body-label { visibility: hidden; }
+.field-calendar mat-month-view tr:has(> .mat-calendar-body-label:only-child) { display: none; }
+.field-calendar .mat-calendar-body-cell { min-height: 0; }
+.field-calendar .mat-calendar-body-cell-content { font-weight: 500; border-radius: .55rem; }
+.field-calendar .mat-calendar-body-selected { font-weight: 700; }
+.field-calendar .mat-calendar-body-label { color: var(--slate); font-size: .75rem; }
+.field-calendar .calendar-actions, .field-calendar .field-time {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .6rem .85rem;
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.field-calendar .field-time { justify-content: space-between; }
+.field-calendar input[type=time] { width: auto; min-height: var(--action-height); margin: 0; }
+.calendar-actions button:first-child { margin-right: auto; }
+.calendar-actions button { padding: var(--action-padding); min-height: var(--action-height); }
+.calendar-actions button:not(.quiet, .primary) { border-color: var(--line); color: var(--teal); }
+
+@media (forced-colors: active) {
+  :is(input, textarea, select, mat-select):not([type=checkbox], [type=radio]):is(:focus, .picker-open, [aria-expanded=true]) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .field-options [aria-selected=true] { color: Highlight; }
+  .field-options [role=option]:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+}

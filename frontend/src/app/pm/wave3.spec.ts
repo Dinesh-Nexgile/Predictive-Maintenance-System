@@ -295,7 +295,7 @@ describe('Anomalies, operating plans and model metadata', () => {
       '14:00:00',
       'Asia/Kolkata',
       'Earlier independent statistical constraint',
-      'Method · model',
+      'Trained model',
       '100 bar',
     ])
       expect(text).toContain(label);
@@ -328,6 +328,22 @@ describe('Anomalies, operating plans and model metadata', () => {
     expect(unavailable).toContain('Too little history');
     expect(unavailable).toContain('Inspect');
     expect(fixture.nativeElement.querySelector('.bounds')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-life-gauge')).toBeNull();
+  });
+  it('renders remaining life against the issued estimate or a labeled late bound', () => {
+    const fixture = TestBed.createComponent(ForecastPanelComponent);
+    const life = (values: Partial<Types['ForecastView']> = {}) => {
+      fixture.componentRef.setInput('record', { ...record, ...values });
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('app-life-gauge');
+    };
+    expect(life().querySelector('.result-value').textContent.trim()).toBe('142 hours');
+    expect(life().querySelector('.life-ring').textContent.trim()).toBe('94.7%');
+    expect(life().textContent).toContain('150 h expected at issue');
+    expect(life({ consumed_usage: null }).textContent).toContain('83.3%');
+    expect(life({ consumed_usage: null }).textContent).toContain('late estimate (180 h)');
+    expect(life({ consumed_usage: 180 }).querySelector('.life-ring').textContent.trim()).toBe('0%');
+    expect(life({ remaining_expected: 0 }).querySelector('.life-ring')).toBeNull();
   });
   it('compares preserved versions with equal hours but different preparation deadlines', () => {
     const fixture = TestBed.createComponent(ForecastHistoryComponent);
@@ -443,7 +459,7 @@ describe('Anomalies, operating plans and model metadata', () => {
     const text = fixture.nativeElement.textContent;
     for (const value of [
       'Classifier',
-      'Method · formula',
+      'Statistical forecast',
       'Unsupported regime',
       '0 h',
       '-0.5',
@@ -468,6 +484,33 @@ describe('Anomalies, operating plans and model metadata', () => {
     expect(fixture.nativeElement.textContent).toContain('Missing bundle');
     expect(fixture.nativeElement.textContent).toContain('Signed effects unavailable');
     expect(fixture.nativeElement.textContent).not.toContain('0 / 0 / 0 h');
+  });
+  it('draws each detector on its own scale with the applicable recorded cutoff', () => {
+    const fixture = TestBed.createComponent(ModelExplanationComponent);
+    const render = (values: Partial<Types['Decision']>) => {
+      fixture.componentRef.setInput('record', { ...decision, ...values });
+      fixture.detectChanges();
+      return [...fixture.nativeElement.querySelectorAll('app-detection-gauge')] as HTMLElement[];
+    };
+    const [novelty, classifier, statistical] = render({
+      inputs: { policy: { novelty_cutoff: 0.35, known_cutoff: 0.7 } },
+      novelty: 0.12,
+      formula: { ...decision.formula, direction: 'below' },
+    });
+    expect(novelty.textContent).toContain('Threshold 0.35');
+    expect(novelty.textContent).toContain('Within threshold');
+    expect(novelty.querySelector('.dial-needle')?.getAttribute('style')).toContain('-68.4deg');
+    expect(classifier.textContent).toContain('Threshold 0.7');
+    expect(classifier.textContent).toContain('Above threshold');
+    expect(statistical.textContent).toContain('Signal limit 8 bar');
+    expect(statistical.textContent).toContain('Limit reached');
+    expect(statistical.querySelector('.dial-arc')?.classList.contains('lower-limit')).toBe(true);
+    const [legacyScore, normalScore] = render({
+      inputs: { policy: { known_cutoff: 0.7 } },
+      problem_class: 'normal',
+    });
+    expect(legacyScore.querySelector('.dial-limit')).toBeNull();
+    expect(normalScore.querySelector('.dial-limit')).toBeNull();
   });
   it('compares method metrics and nested gates without changing missing predictions to zero', () => {
     const fixture = TestBed.createComponent(VersionDetailComponent);
@@ -503,6 +546,55 @@ describe('Anomalies, operating plans and model metadata', () => {
     await current;
     expect(page.detail.data()).toEqual(version);
     expect(page.result.data()?.items[0].code).toBe('L01');
+  });
+  it('shows five model versions per page and keeps selections across pages and refreshes', async () => {
+    store.accept(session('pm.model.read', 'pm.model.activate'));
+    const fixture = TestBed.createComponent(ModelPageComponent);
+    const items = Array.from({ length: 7 }, (_, i) => {
+      const code = 'L0' + (i + 1);
+      return { ...version, code, id: code, profile_id: code };
+    });
+    const catalog = { ...metadata, items, total: items.length };
+    http.expectOne(base + 'models?limit=200').flush(catalog);
+    await settle();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const page = fixture.componentInstance;
+    const buttons = root.querySelectorAll<HTMLButtonElement>('.revision-pagination button');
+    const [previous, next] = buttons;
+    const rows = () => root.querySelectorAll('tbody tr');
+    const checkbox = () => root.querySelector<HTMLInputElement>('tbody input')!;
+
+    expect(rows()).toHaveLength(5);
+    expect(previous.disabled).toBe(true);
+    checkbox().click();
+    next.click();
+    fixture.detectChanges();
+    expect(rows()).toHaveLength(2);
+    expect(rows()[0].textContent).toContain('L06');
+    expect(next.disabled).toBe(true);
+    checkbox().click();
+    expect(page.chosen().map((row) => row.id)).toEqual(['L01', 'L06']);
+
+    const refresh = page.refresh();
+    http.expectOne(base + 'models?limit=200').flush(catalog);
+    await refresh;
+    fixture.detectChanges();
+    expect(page.currentPage()).toBe(2);
+    expect(checkbox().checked).toBe(true);
+    previous.click();
+    fixture.detectChanges();
+    expect(rows()).toHaveLength(5);
+    expect(checkbox().checked).toBe(true);
+    next.click();
+
+    const shrink = page.refresh();
+    http.expectOne(base + 'models?limit=200').flush({ ...catalog, items: items.slice(0, 5), total: 5 });
+    await shrink;
+    fixture.detectChanges();
+    expect(page.currentPage()).toBe(1);
+    expect(rows()).toHaveLength(5);
+    expect(root.querySelector('.revision-pagination')).toBeNull();
   });
   it('blocks failed or mixed releases, preserves drafts and requires a digest review after a conflict', async () => {
     store.accept(session('pm.model.read', 'pm.model.activate'));

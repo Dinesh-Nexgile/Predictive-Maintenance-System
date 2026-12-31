@@ -1,0 +1,154 @@
+<header class="page-header">
+  <h1>Alerts</h1>
+  <div class="page-header-actions">
+    <a class="secondary" routerLink="/pm/live" [queryParams]="{view:'alerts'}">Live alerts</a>
+    <button type="button" appPageRefresh>Refresh</button>
+  </div>
+</header>
+
+<form [formGroup]="filters" (ngSubmit)="apply()">
+  <div class="toolbar">
+    <div class="segments" role="group" aria-label="Alert status">
+      <button class="quiet" type="button" [attr.aria-pressed]="!closed" (click)="switchTab(false)">
+        Active ({{ (closed ? otherTotal() : data()?.total) ?? '–' }})
+      </button>
+      <button class="quiet" type="button" [attr.aria-pressed]="closed" (click)="switchTab(true)">
+        Closed ({{ (closed ? data()?.total : otherTotal()) ?? '–' }})
+      </button>
+    </div>
+    <mat-select class="priority" formControlName="urgency" aria-label="Priority"
+      panelClass="workspace-select-options" disableOptionCentering (selectionChange)="apply()">
+      <mat-option value="">All priorities</mat-option>
+      @for (value of priorities; track value) {
+        <mat-option [value]="value">{{ words(value) }}</mat-option>
+      }
+    </mat-select>
+    <button type="button" [attr.aria-expanded]="expanded()" aria-controls="alert-filters"
+      (click)="expanded.set(!expanded())">
+      <app-glyph path="M3 6h4m4 0h10M3 18h10m4 0h4M9 4a2 2 0 1 0 0 4 2 2 0 1 0 0-4M15 16a2 2 0 1 0 0 4 2 2 0 1 0 0-4M3 12h18" />
+      Filters
+      @if (hasExtraFilters(query)) { <span class="filter-dot"><span class="sr-only">applied</span></span> }
+    </button>
+    @if (!expanded() && (hasExtraFilters(query) || query['urgency'])) {
+      <button type="button" class="quiet" (click)="clearFilters()">Clear filters</button>
+    }
+  </div>
+  <div id="alert-filters" class="panel refinements" [hidden]="!expanded()">
+    <label>Group code<input formControlName="group" maxlength="120" /></label>
+    @for (field of selections; track field.key) {
+      @if (field.key !== 'state' || !closed) {
+        <div class="select-field">
+          <span [id]="'alert-filter-' + field.key">{{ words(field.key) }}</span>
+          <mat-select [formControlName]="field.key" [aria-labelledby]="'alert-filter-' + field.key"
+            panelClass="workspace-select-options" disableOptionCentering>
+            <mat-option value="">{{ field.all }}</mat-option>
+            @for (value of field.options; track value) {
+              <mat-option [value]="value">{{ words(value) }}</mat-option>
+            }
+          </mat-select>
+        </div>
+      }
+    }
+    <div class="filter-actions">
+      <button type="submit" class="primary">Apply filters</button>
+      <button type="button" class="quiet" (click)="clearFilters()">Clear filters</button>
+    </div>
+  </div>
+</form>
+
+@if (data(); as list) {
+  <div class="inbox" [class.empty-list]="!list.items.length">
+    <section class="panel queue" aria-labelledby="queue-heading">
+      <div class="line queue-header">
+        <h2 id="queue-heading">{{ closed ? 'Closed' : 'Active' }} alerts</h2>
+        <span class="tag">{{ list.total }}</span>
+      </div>
+      @for (row of list.items; track row.id) {
+        @let current = selected()?.id === row.id;
+        <div class="entry" [class.current]="current" [class.pm-changed]="updates.changed().has(row.id)">
+          <button type="button" class="quiet entry-select" [attr.aria-pressed]="current"
+            aria-controls="alert-preview" (click)="select(row.id, preview)">
+            <span class="identity">
+              {{ row.tag }}
+              <span class="level" [class]="row.urgency">{{ words(row.urgency) }}</span>
+            </span>
+            <strong>{{ row.component_name }}</strong>
+            <span>{{ row.flags.includes('act_by_passed') && !closed ? 'Maintenance action overdue'
+              : words(row.issue_group || 'unclassified') }}</span>
+          </button>
+          <a class="open" [routerLink]="['/pm/alerts', row.id]" queryParamsHandling="preserve"
+            [attr.aria-label]="'Open ' + row.tag + ' · ' + row.component_name" title="Open alert details">
+            <app-glyph path="m9 6 6 6-6 6" />
+          </a>
+        </div>
+      } @empty {
+        <div class="no-results">
+          <app-glyph path="M5 16V9a7 7 0 0 1 14 0v7l2 2H3zM10 21h4" />
+          <p>{{ hasExtraFilters(query) || query['urgency'] || query['cursor'] ? 'No alerts match these filters.'
+            : closed ? 'No closed alerts yet.' : 'No active alerts.' }}</p>
+        </div>
+      }
+      @if (query['cursor'] || list.next_cursor) {
+        <div class="paging">
+          @if (query['cursor']) { <button (click)="apply()">First page</button> }
+          @if (list.next_cursor) { <button (click)="apply(list.next_cursor)">Next alerts</button> }
+        </div>
+      }
+    </section>
+
+    <section #preview class="panel preview" id="alert-preview" tabindex="-1"
+      aria-labelledby="preview-heading" [hidden]="!list.items.length">
+      @if (selected(); as row) {
+        <div class="line">
+          <div aria-live="polite">
+            <div class="identity">{{ row.tag }} · {{ row.group }} <span class="tag">{{ words(row.state) }}</span></div>
+            <h2 id="preview-heading">{{ row.component_name }}</h2>
+          </div>
+          <a class="full-alert" [routerLink]="['/pm/alerts', row.id]" queryParamsHandling="preserve">
+            Open alert <app-glyph path="M4 12h16m-7-7 7 7-7 7" />
+          </a>
+        </div>
+        <div class="action-summary">
+          <app-glyph path="M8 5H5v16h14V5h-3M8 3h8v4H8zM9 14l2 2 4-5" />
+          <div>
+            @if (row.state === 'closed') {
+              <small>Closure reason</small>
+              <strong>{{ words(row.closure_reason || 'not_recorded') }}</strong>
+              <span>Closed <time [attr.datetime]="row.closed_at">{{ row.closed_at | siteDate }}</time></span>
+            } @else if (row.repair_status; as status) {
+              <small>Next action</small>
+              <a [routerLink]="['/pm/alerts', row.id]" queryParamsHandling="preserve">Review technician report</a>
+              <span>{{ repairLabels[status] }}</span>
+            } @else {
+              <small>Next action</small>
+              <strong>{{ row.next_action || 'Not recorded' }}</strong>
+              @if (row.act_by_date) {
+                <span><app-basis-label basis="projected" /> Act by {{ row.act_by_date | siteDate }}</span>
+              } @else { <span>No deadline recorded</span> }
+            }
+          </div>
+        </div>
+        <dl>
+          <div>
+            <dt><app-glyph path="M4 20a8 6 0 0 1 16 0M12 3a4 4 0 1 0 0 8 4 4 0 1 0 0-8" />Owner</dt>
+            <dd>{{ row.owner_name || 'Unassigned' }}</dd>
+          </div>
+          <div>
+            <dt><app-glyph path="M3 5h18v16H3zM3 10h18M8 3v4m8-4v4" />Review date</dt>
+            <dd>{{ row.review_date | siteDate }}</dd>
+          </div>
+          <div>
+            <dt><app-glyph path="M2 12h5l3-9 4 18 3-9h5" />Detected issue</dt>
+            <dd>{{ words(row.issue_group || 'unclassified') }}</dd>
+          </div>
+          <div>
+            <dt><app-glyph path="M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M12 6v6l4 2" />First detected</dt>
+            <dd><time [attr.datetime]="row.first_identified_at">{{ row.first_identified_at | siteDate }}</time></dd>
+          </div>
+        </dl>
+        <app-urgency-reason [alert]="row" />
+      }
+    </section>
+  </div>
+}
+<app-work-status [page]="this" />

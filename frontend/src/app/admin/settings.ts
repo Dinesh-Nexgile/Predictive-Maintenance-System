@@ -1,3 +1,4 @@
+import { PageRefreshDirective } from '../shared/page-refresh';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators as V } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -34,17 +35,21 @@ const fields = groups.flatMap((g) => g.fields);
 @Component({
   selector: 'app-settings',
   imports: [
+    PageRefreshDirective,
     ReactiveFormsModule,
     LoadStateComponent,
     FieldErrorComponent,
     ProblemPanelComponent,
     AdminResetComponent,
   ],
-  template: ` <p class="eyebrow">Administration</p>
-    <div class="line">
-      <h1>Settings</h1>
-      <button type="button" (click)="refresh()" [disabled]="busy() || result.loading()">Refresh</button>
-    </div>
+  template: `
+    <header class="page-header">
+      <div class="page-header-heading">
+        <p class="eyebrow">Administration</p>
+        <h1>Settings</h1>
+      </div>
+      <button type="button" appPageRefresh [disabled]="busy()">Refresh</button>
+    </header>
     <app-load-state [state]="result" />
     @if (result.data(); as current) {
       <form class="panel" [formGroup]="form" (ngSubmit)="save()">

@@ -1,3 +1,4 @@
+import { PageRefreshDirective } from '../shared/page-refresh';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormRecord, ReactiveFormsModule } from '@angular/forms';
@@ -9,6 +10,7 @@ import {
   ProblemPanelComponent,
 } from '../shared/display';
 import { decide } from '../shared/dialog';
+import { recordLabel } from '../shared/record-label';
 import { AdminPage } from './page';
 
 type Master = Types['MasterPage'];
@@ -42,8 +44,11 @@ function encode(value: unknown) {
       : String(value);
 }
 function describe(row: Row) {
-  const labels = ['tag', 'code', 'name'].map((k) => encode(row.values[k])).filter(Boolean);
-  return labels.length ? [...labels, row.id].join(' · ') : row.id;
+  const labels = ['tag', 'code', 'name'].map((k) => recordLabel(encode(row.values[k]))).filter(Boolean);
+  return [...new Set(labels)].join(' · ') || `Configuration record · Version ${row.version}`;
+}
+function displayValue(value: unknown) {
+  return recordLabel(encode(value)) || 'Empty';
 }
 function decode(field: Field, value: string) {
   const raw = value.trim();
@@ -73,6 +78,7 @@ function validate(field: Field, value: string) {
 @Component({
   selector: 'app-master-data',
   imports: [
+    PageRefreshDirective,
     ReactiveFormsModule,
     LoadStateComponent,
     FieldErrorComponent,
@@ -80,11 +86,13 @@ function validate(field: Field, value: string) {
     ProblemPanelComponent,
   ],
   template: `
-    <p class="eyebrow">Administration</p>
-    <div class="line">
-      <h1>Master data</h1>
-      <button type="button" [disabled]="busy() || result.loading()" (click)="refresh()">Refresh</button>
-    </div>
+    <header class="page-header">
+      <div class="page-header-heading">
+        <p class="eyebrow">Administration</p>
+        <h1>Master data</h1>
+      </div>
+      <button type="button" appPageRefresh [disabled]="busy()">Refresh</button>
+    </header>
     <p>Manage equipment configuration. Records in use are protected.</p>
     <div class="actions">
       <label
@@ -122,8 +130,8 @@ function validate(field: Field, value: string) {
                 @for (field of page.fields; track field.name) {
                   @if (encode(latest.values[field.name]) !== form.controls[field.name].value) {
                     <p>
-                      {{ title(field.name) }} · Server {{ encode(latest.values[field.name]) || 'Empty' }} ·
-                      Draft {{ form.controls[field.name].value || 'Empty' }}
+                      {{ title(field.name) }} · Server {{ displayValue(latest.values[field.name]) }} ·
+                      Draft {{ displayValue(form.controls[field.name].value) }}
                     </p>
                   }
                 }
@@ -217,7 +225,7 @@ function validate(field: Field, value: string) {
                       @for (field of page.fields; track field.name) {
                         <p>
                           <strong>{{ title(field.name) }}</strong> ·
-                          {{ encode(row.values[field.name]) || 'Empty' }}
+                          {{ displayValue(row.values[field.name]) }}
                         </p>
                       }
                     </details>
@@ -269,6 +277,7 @@ export class MasterDataPageComponent extends AdminPage<Master> {
   readonly choices = choices;
   readonly describe = describe;
   readonly encode = encode;
+  readonly displayValue = displayValue;
   readonly form = new FormRecord<FormControl<string>>({});
   readonly editing = signal(false);
   readonly conflict = signal(false);
@@ -450,7 +459,7 @@ export class MasterDataPageComponent extends AdminPage<Master> {
       (row ? describe(row) : 'New record') +
       '\n' +
       Object.entries(values)
-        .map(([key, value]) => title(key) + ' · ' + (encode(value) || 'Empty'))
+        .map(([key, value]) => title(key) + ' · ' + displayValue(value))
         .join('\n');
     if (!(await decide(this.dialog, { action: 'Confirm record', summary }))) return;
     if (this.conflict() || this.baseline !== row || this.destroy.destroyed) return;

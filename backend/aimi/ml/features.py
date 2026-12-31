@@ -5,6 +5,9 @@ import numpy as np
 VERSION = "v3.2-progress-42.1"
 SLOTS = ("primary", "alternate", "context")
 WINDOWS = (5, 24, 72)
+STANDARD_SCORE_HOURS = 8
+PROFILE_SCORE_HOURS = 2
+USAGE_INDEX = 41
 PAIRS = ((0, 1), (0, 2), (1, 2))
 LOAD = {"low": 0.0, "high": 1.0}
 METRICS = (
@@ -23,7 +26,7 @@ SCHEMA = {"version": VERSION, "names": NAMES, "units": UNITS, "dtype": "float64"
 
 
 def eligibility(count, usage, last=None):
-    return count >= 20, count >= 72 and (last is None or usage - last >= 8)
+    return count >= 20, count >= 72 and (last is None or usage - last >= STANDARD_SCORE_HOURS)
 
 
 def indicators(raw, centers, limits):
@@ -86,6 +89,21 @@ def vector(progress, usage, load, ambient):
     return matrix([progress], [usage], [LOAD.get(load, load)], [ambient])[0]
 
 
+def life_inputs(x, *, usage_agnostic=False):
+    if not usage_agnostic:
+        return x
+    masked = np.array(x, copy=True)
+    masked[..., USAGE_INDEX] = 0
+    return masked
+
+
+def outside_life_support(x, policy):
+    outside = (x < policy["minimum"]) | (x > policy["maximum"])
+    if policy.get("rul_usage_agnostic"):
+        outside[..., USAGE_INDEX] = False
+    return outside
+
+
 def unsupported(x, policy):
     x = np.asarray(x, dtype=np.float64)
     if x.shape != (42,) or not np.isfinite(x).all():
@@ -98,7 +116,7 @@ def unsupported(x, policy):
         or np.any(low > high)
     ):
         raise ValueError("invalid feature support")
-    outside = np.flatnonzero((x < low) | (x > high))
+    outside = np.flatnonzero(outside_life_support(x, policy))
     return NAMES[outside[0]] if outside.size else None
 
 

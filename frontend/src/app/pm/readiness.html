@@ -1,0 +1,101 @@
+<header class="page-header">
+  <div class="page-header-heading">
+    <h1>Fleet readiness</h1>
+    @if (data(); as result) {
+      <p>Availability as of <time [attr.datetime]="result.as_of">{{ result.as_of | siteDate }}</time></p>
+    }
+  </div>
+  <button type="button" class="page-refresh" [disabled]="state.loading()" (click)="reload()">Refresh</button>
+</header>
+
+<section class="panel readiness-controls" aria-labelledby="planning-range">
+  <h2 id="planning-range">Planning range</h2>
+  <form class="range-filters" [formGroup]="filters" (ngSubmit)="apply()">
+    <label>
+      Group by
+      <select formControlName="by">
+        <option value="group">Asset group</option>
+        <option value="site">Site</option>
+        <option value="fleet">Fleet</option>
+        <option value="type">Equipment type</option>
+      </select>
+    </label>
+    <label>From<input type="date" formControlName="from" required /></label>
+    <label>Through<input type="date" formControlName="to" required /></label>
+    <button type="submit" class="primary" [disabled]="filters.invalid || state.loading()">
+      <app-glyph path="M3 5h18v16H3zM3 10h18M7 3v4m10-4v4M9 15l2 2 4-4" />Apply range
+    </button>
+  </form>
+</section>
+
+<app-feed-feedback />
+@if (!data() || state.problem() || state.partial()) {
+  <app-load-state [state]="state" />
+}
+
+@if (data()) {
+  @let focused = focusedPopulation();
+  <section class="readiness-results" aria-labelledby="readiness-results">
+    <div class="line results-heading">
+      <h2 id="readiness-results" tabindex="-1" #resultsHeading>
+        @switch (applied.by) {
+          @case ('group') { Readiness by asset group }
+          @case ('site') { Readiness by site }
+          @case ('type') { Readiness by equipment type }
+          @default { Fleet overview }
+        }
+      </h2>
+      <div class="results-actions">
+        @if (populations().length > 1) {
+          <label class="population-picker">
+            Show population
+            <select [ngModel]="focused ? selected() : ''" (ngModelChange)="selectPopulation($event)">
+              <option value="">All with equipment</option>
+              @for (group of populations(); track group.id) {
+                <option [value]="populationKey(group)">{{ group.name }}</option>
+              }
+            </select>
+          </label>
+        }
+        <app-report-action hostPage="readiness" />
+      </div>
+    </div>
+    <div class="population-grid" [class.focused]="!!focused">
+      @for (group of visiblePopulations(); track group.id) {
+        <article class="population">
+          <div class="panel population-overview">
+            <app-availability-summary [group]="group" [compact]="!focused">
+              @if (focused && populations().length > 1) {
+                <button type="button" class="back-to-overview" (click)="selectPopulation(''); resultsHeading.focus()">
+                  <app-glyph path="M19 12H5m6-6-6 6 6 6" />Back to overview
+                </button>
+              }
+            </app-availability-summary>
+            @if (!focused) {
+              <button type="button" class="quiet view-population" [attr.aria-label]="'View details for ' + group.name"
+                (click)="selectPopulation(populationKey(group)); resultsHeading.focus()">
+                View details <app-glyph path="M5 12h14m-6-6 6 6-6 6" />
+              </button>
+            }
+          </div>
+        </article>
+      } @empty {
+        <p class="panel empty">No equipment in this view.</p>
+      }
+    </div>
+    @if (focused && focused.days.length) {
+      <div class="panel readiness-detail">
+        <section class="capacity-panel" aria-label="Daily capacity">
+          <app-capacity-projection-chart [group]="focused" [day]="day()" (pick)="day.set($event)" />
+        </section>
+        <section class="maintenance-outlook" aria-labelledby="maintenance-outlook">
+          <h3 class="outlook-title" id="maintenance-outlook">
+            <app-glyph path="M5 5h14v16H5zM9 3h6v4H9zM8 14l3 3 5-6" />Maintenance outlook
+          </h3>
+          <app-action-needed [group]="focused" [day]="day()" />
+          <app-shortfall-contributors [group]="focused" [day]="day()" />
+        </section>
+      </div>
+    }
+  </section>
+}

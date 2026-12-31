@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import math
 import re
 from functools import lru_cache
 
@@ -59,16 +60,48 @@ def _schema(meta, *, calibrated):
     if (
         cal["regressor_checksum"] != meta["checksums"]["life"]
         or cal["alpha"] != calibration.ALPHA
-        or cal["selection"] != calibration.SELECTION
+        or cal["selection"] != meta["selection"]
+        or cal["selection"] not in (calibration.SELECTION, calibration.PROFILE_SELECTION)
         or cal["n"] != sum(cal["counts"].values())
         or cal["k"] != (4 * (cal["n"] + 1) + 4) // 5
         or set(cal["counts"]) != set(meta["revisions"])
     ):
         raise ValueError("incompatible calibration")
+    profile_mode = cal["selection"] == calibration.PROFILE_SELECTION
+    usage_agnostic = meta["policy"].get("rul_usage_agnostic", False)
+    if type(usage_agnostic) is not bool or (usage_agnostic and not profile_mode):
+        raise ValueError("incompatible lifetime inputs")
+    extended = meta["policy"].get("extended_cohort", False)
+    if type(extended) is not bool or (extended and not profile_mode):
+        raise ValueError("incompatible evaluation cohort")
+    if profile_mode and set(cal.get("profile_q", {})) != set(meta["revisions"]):
+        raise ValueError("incomplete profile calibration")
+    score_hours = meta["policy"].get("score_hours", features.STANDARD_SCORE_HOURS)
+    if score_hours != (
+        features.PROFILE_SCORE_HOURS if profile_mode else features.STANDARD_SCORE_HOURS
+    ):
+        raise ValueError("incompatible scoring cadence")
+    profiles = meta["policy"].get("profile_thresholds", {})
+    if profiles and (
+        not profile_mode
+        or set(profiles) != set(meta["revisions"])
+        or any(
+            set(thresholds) != {"known_cutoff", "novelty_cutoff"}
+            or any(
+                type(cutoff) not in (float, int)
+                or not math.isfinite(cutoff)
+                or not 0 <= cutoff <= 1
+                for cutoff in thresholds.values()
+            )
+            for thresholds in profiles.values()
+        )
+    ):
+        raise ValueError("incompatible profile thresholds")
     if calibrated:
         if min(cal["counts"].values()) < 10:
             raise ValueError("insufficient calibration")
-        calibration.interval(1.0, cal, meta["checksums"]["life"])
+        for code in meta["revisions"]:
+            calibration.radius(cal, meta["checksums"]["life"], code)
 
 
 def _probe(models, meta, points):
@@ -80,6 +113,7 @@ def _probe(models, meta, points):
     )
     from threadpoolctl import threadpool_limits
 
+    from .features import USAGE_INDEX
     from .training import model_checksums
 
     types = {
@@ -95,6 +129,12 @@ def _probe(models, meta, points):
         or model_checksums(models) != meta["checksums"]
     ):
         raise ValueError("unexpected estimator")
+    if meta["policy"].get("rul_usage_agnostic"):
+        for stage in models["life"]._predictors:
+            for tree in stage:
+                nodes = tree.nodes
+                if np.any(nodes["feature_idx"][nodes["is_leaf"] == 0] == USAGE_INDEX):
+                    raise ValueError("usage-dependent lifetime estimator")
     x = np.asarray(points, dtype=np.float64)
     if x.ndim != 2 or not len(x) or x.shape[1] != 42 or not np.isfinite(x).all():
         raise ValueError("invalid probe")
@@ -231,6 +271,8 @@ def verified(home, bundle, pin, sha, report_sha, stamp):
 
 
 def _validate_version(home, version):
+    from .scoring import profile_policy
+
     info = json.loads(version.training_json)
     bundle = info["candidate_digest"]
     if not version.targets_met or version.file_name != FILE or info["format"] != FORMAT:
@@ -267,7 +309,7 @@ def _validate_version(home, version):
                 "revisions",
             )
         )
-        or version.warning_level != meta["policy"]["known_cutoff"]
+        or version.warning_level != profile_policy(meta["policy"], info["code"])["known_cutoff"]
     ):
         raise ValueError("incompatible registration")
     return pins, meta, stamp

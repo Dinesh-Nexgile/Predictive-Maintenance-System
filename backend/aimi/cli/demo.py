@@ -16,7 +16,7 @@ SITE = Path(__file__).resolve().parents[3] / "frontend/dist/aimi/browser"
 
 
 def prepare(home: Path, seed_hook=None):
-    from aimi.core import db
+    from aimi.core import db, history
     from aimi.core.identity import seed_accounts
     from aimi.core.permissions import seed_permissions
     from aimi.pm import fixtures
@@ -62,7 +62,11 @@ def prepare(home: Path, seed_hook=None):
         seed_hook(path)
         return
 
-    db.write(path, lambda c: fixtures.seed(c, "june", str(uuid4())))
+    def seed_demo(c):
+        fixtures.provision_demo_fixtures(c, history.system())
+        fixtures.seed(c, "june", str(uuid4()))
+
+    db.write(path, seed_demo)
 
 
 def read_state(home):
@@ -120,8 +124,8 @@ def stop(home):
         (home / f"{name}.pulse").unlink(missing_ok=True)
 
 
-def ready(port):
-    conn = HTTPConnection("127.0.0.1", port, timeout=1)
+def ready(port, *, timeout=1):
+    conn = HTTPConnection("127.0.0.1", port, timeout=timeout)
     try:
         conn.request("GET", "/health")
         reply = conn.getresponse()
@@ -187,7 +191,12 @@ def start(home: Path, port: int, started: float, site=SITE, seed_hook=None, time
         while time.perf_counter() - started < timeout:
             if any(child.poll() is not None for child in children):
                 raise RuntimeError("Service failed")
-            if ready(port) and all(child.poll() is None for child in children):
+            # A cold health check verifies the installed model release and runs probes.
+            # Give it time to finish before issuing another check for the same release.
+            remaining = timeout - (time.perf_counter() - started)
+            if ready(port, timeout=max(0.1, min(30, remaining))) and all(
+                child.poll() is None for child in children
+            ):
                 for entry in state["children"]:
                     entry["interpreters"] = [
                         {"pid": p.pid, "started": p.create_time()}

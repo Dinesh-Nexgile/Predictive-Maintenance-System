@@ -1,13 +1,18 @@
+import { PageRefreshDirective } from "../shared/page-refresh";
+import { DecimalPipe, NgTemplateOutlet } from "@angular/common";
 import {
+  afterNextRender,
   Component,
   computed,
   inject,
   Injectable,
+  Injector,
   input,
   signal,
 } from "@angular/core";
 import { ReactiveFormsModule, Validators } from "@angular/forms";
 import { MAT_DIALOG_DATA, MatDialogModule } from "@angular/material/dialog";
+import { MatSelectModule } from "@angular/material/select";
 import { RouterLink } from "@angular/router";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ApiClient, HealthStore, ProblemHandler } from "../core/api";
@@ -39,6 +44,7 @@ import {
 
 type Option = Types["OptionView"];
 type Change = Types["PlanInput"]["changes"][number];
+type Commitment = Extract<Change, { kind: "commitment" }>;
 type Group = Types["PlanningGroup"];
 type Library = Types["OptionPage"];
 const permission = "pm.plan.edit";
@@ -89,6 +95,18 @@ export class PmPlanService {
   }
 }
 
+// Plan dates are calendar days. Keep the same dates in every browser time zone.
+const planDates = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function planPeriod({ from_date, to_date }: Pick<Option, "from_date" | "to_date">) {
+  return planDates.formatRange(new Date(from_date), new Date(to_date));
+}
+
 export function explain(
   change: Change,
   group: Group | undefined,
@@ -100,32 +118,25 @@ export function explain(
       const job = group?.jobs.find((j) => j.id === change.job_id);
       return (
         "Move " +
-        (job?.label ?? change.job_id) +
+        (job?.label ?? "maintenance job") +
         " to " +
         (job?.windows.find((w) => w.id === change.candidate_id)?.label ??
-          change.candidate_id)
+          "the proposed service window")
       );
     }
     case "minimum":
-      return (
-        "Minimum " +
-        change.min_available +
-        " assets · " +
-        change.from_date +
-        " to " +
-        change.to_date
-      );
+      return `Minimum ${change.min_available} ${change.min_available === 1 ? "asset" : "assets"} · ${planPeriod(change)}`;
     case "crew":
       return (
         (group?.sites.find((s) => s.id === change.site_id)?.label ??
-          change.site_id) +
+          "Site unavailable") +
         " · " +
         (skills.find((s) => s.id === change.skill_id)?.label ??
-          change.skill_id) +
+          "Skill unavailable") +
         " · " +
         change.capacity_min +
         " min · " +
-        change.capacity_date
+        planDates.format(new Date(change.capacity_date))
       );
     case "commitment":
       return (
@@ -150,6 +161,7 @@ interface Editor extends EditTarget {
   selector: "app-change-editor",
   imports: [
     MatDialogModule,
+    MatSelectModule,
     ReactiveFormsModule,
     EditStatusComponent,
     FieldErrorComponent,
@@ -164,6 +176,9 @@ interface Editor extends EditTarget {
       <app-edit-status [editor]="this" [reviewable]="false"
         >Reopen this option to use the latest version.</app-edit-status
       >
+      @for (issue of problem()?.errors ?? []; track $index) {
+        <p class="field-error">{{ issue.message }}</p>
+      }
       <label
         >Option name<input formControlName="name" required maxlength="500"
       /></label>
@@ -197,28 +212,35 @@ interface Editor extends EditTarget {
         message="Select a valid period of up to 366 days."
       />
       @if (group()?.assumptions?.length) {
-        <label
-          ><app-basis-label basis="assumed"
-            >Cost assumptions · at most one version per equipment
-            type</app-basis-label
-          >
-          <select formControlName="assumption_ids" multiple>
+        <div class="select-field">
+          <app-basis-label id="option-assumptions" basis="assumed">
+            Cost assumptions · at most one version per equipment type
+          </app-basis-label>
+          <mat-select formControlName="assumption_ids" multiple disableOptionCentering
+            aria-labelledby="option-assumptions" placeholder="Choose assumptions">
             @for (a of group()?.assumptions; track a.id) {
-              <option [value]="a.id">{{ a.label }}</option>
+              <mat-option [value]="a.id">{{ a.label }}</mat-option>
             }
-          </select>
-        </label>
+          </mat-select>
+        </div>
       }
       <h3>Proposed changes</h3>
       @for (ch of c.changes.value; track $index) {
         <div class="line">
-          {{ describe(ch) }}
-          <button type="button" (click)="remove($index)">Remove</button>
+          <span [class.time-text]="ch.kind === 'commitment'">{{ describe(ch) }}</span>
+          <div class="actions">
+            @if (ch.kind === "commitment") {
+              <button type="button" (click)="editCommitment($index, ch)">Edit commitment</button>
+            }
+            <button type="button" (click)="remove($index)">Remove</button>
+          </div>
         </div>
+        @if (ch.kind === "commitment" && commitmentPeriodProblem(ch); as issue) {
+          <p class="field-error">{{ issue }}</p>
+        }
       } @empty {
         <p>
-          Add at least one change. No approved dates or planning inputs will be
-          edited.
+          Complete a change to save this option. Use Add change to include more than one.
         </p>
       }
       <app-field-error
@@ -227,13 +249,16 @@ interface Editor extends EditTarget {
       />
       <label
         >Change type
-        <select [formControl]="kind">
-          <option value="job_date">Job date</option>
+        <select [formControl]="kind" (change)="changeKind()">
+          <option value="job_date" [disabled]="!movableJobs().length">Job date</option>
           <option value="minimum">Minimum available</option>
           <option value="commitment">Equipment commitment</option>
           <option value="crew">Crew capacity</option>
         </select>
       </label>
+      @if (group() && !movableJobs().length) {
+        <p>No booked jobs with a different window in this group. Choose another change type.</p>
+      }
       @switch (kind.value) {
         @case ("job_date") {
           <div [formGroup]="move">
@@ -244,7 +269,7 @@ interface Editor extends EditTarget {
                 required
               >
                 <option value="">Choose a job</option>
-                @for (j of group()?.jobs; track j.id) {
+                @for (j of movableJobs(); track j.id) {
                   <option [value]="j.id">
                     {{ j.label }} · {{ j.start_at | siteDate }}
                   </option>
@@ -264,10 +289,10 @@ interface Editor extends EditTarget {
         @case ("minimum") {
           <div [formGroup]="minimum">
             <label
-              >From<input formControlName="from_date" type="date" required
+              >Minimum from<input formControlName="from_date" type="date" required
             /></label>
             <label
-              >Through<input formControlName="to_date" type="date" required
+              >Minimum through<input formControlName="to_date" type="date" required
             /></label>
             <label
               >Minimum assets<input
@@ -310,14 +335,21 @@ interface Editor extends EditTarget {
               >Start · IST<input
                 formControlName="start_at"
                 type="datetime-local"
+                step="1"
                 required
             /></label>
             <label
               >End · IST<input
                 formControlName="end_at"
                 type="datetime-local"
+                step="1"
                 required
+                [attr.aria-invalid]="commitmentError() ? 'true' : null"
+                [attr.aria-describedby]="commitmentError() ? 'commitment-period-error' : null"
             /></label>
+            @if (commitmentError()) {
+              <p id="commitment-period-error" class="field-error" role="alert">{{ commitmentError() }}</p>
+            }
           </div>
         }
         @case ("crew") {
@@ -354,7 +386,12 @@ interface Editor extends EditTarget {
       @if (message()) {
         <p class="notice" role="alert">{{ message() }}</p>
       }
-      <button type="button" (click)="add()">Add change</button>
+      <div class="actions">
+        <button type="button" (click)="add()">{{ editingCommitment() === null ? 'Add change' : 'Update change' }}</button>
+        @if (editingCommitment() !== null) {
+          <button type="button" (click)="cancelCommitmentEdit()">Cancel edit</button>
+        }
+      </div>
     </mat-dialog-content>
     <mat-dialog-actions>
       <button type="button" mat-dialog-close [disabled]="busy()">Cancel</button>
@@ -365,6 +402,7 @@ interface Editor extends EditTarget {
 export class ChangeEditorComponent extends WorkEditor {
   readonly data = inject<Editor>(MAT_DIALOG_DATA);
   private readonly service = inject(PmPlanService);
+  private readonly injector = inject(Injector);
   private readonly today = siteInput(
     inject(HealthStore).status()?.synthetic_at,
   ).slice(0, 10);
@@ -377,7 +415,7 @@ export class ChangeEditorComponent extends WorkEditor {
       required,
     ],
     from_date: [this.data.option?.from_date ?? this.today, required],
-    to_date: [this.data.option?.to_date ?? "", required],
+    to_date: [this.data.option?.to_date ?? this.today, required],
     changes: this.fb.control<Change[]>(
       this.data.option?.changes ?? [],
       Validators.required,
@@ -395,7 +433,7 @@ export class ChangeEditorComponent extends WorkEditor {
   readonly minimum = this.fb.group({
     from_date: ["", required],
     to_date: ["", required],
-    min_available: [0, [Validators.required, Validators.min(0)]],
+    min_available: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
   });
   readonly crew = this.fb.group({
     site_id: ["", required],
@@ -412,9 +450,20 @@ export class ChangeEditorComponent extends WorkEditor {
     end_at: ["", [Validators.required, siteTime]],
   });
   readonly message = signal("");
+  readonly commitmentError = signal("");
+  readonly editingCommitment = signal<number | null>(null);
   constructor() {
     super();
     this.track(this.data, this.form);
+    if (!this.movableJobs().length) this.kind.setValue("minimum");
+    this.syncMinimumPeriod();
+    for (const date of [this.c.from_date, this.c.to_date]) {
+      date.valueChanges.pipe(takeUntilDestroyed(this.owner)).subscribe(() => {
+        this.syncMinimumPeriod();
+        this.commitmentError.set("");
+      });
+    }
+    this.commitment.valueChanges.pipe(takeUntilDestroyed(this.owner)).subscribe(() => this.commitmentError.set(""));
   }
   group() {
     return this.data
@@ -422,43 +471,113 @@ export class ChangeEditorComponent extends WorkEditor {
       ?.groups.find((g) => g.id === this.c.asset_group_id.value);
   }
   job() {
-    return this.group()?.jobs.find(
+    return this.movableJobs().find(
       (j) => j.id === this.move.controls.job_id.value,
     );
+  }
+  movableJobs() {
+    return this.group()?.jobs.filter((job) => job.windows.length) ?? [];
+  }
+  private syncMinimumPeriod() {
+    const { from_date: from, to_date: to } = this.minimum.controls;
+    if (!from.dirty) from.setValue(this.c.from_date.value);
+    if (!to.dirty) to.setValue(this.c.to_date.value);
   }
   clearScope() {
     this.move.reset();
     this.crew.reset();
     this.commitment.reset();
     this.c.assumption_ids.setValue([]);
+    if (this.kind.value === "job_date" && !this.movableJobs().length) this.kind.setValue("minimum");
+    this.message.set("");
   }
   describe(item: Change) {
     return explain(item, this.group(), this.data.library()?.skills ?? []);
   }
+  commitmentPeriodProblem(change: Commitment) {
+    const end = Date.parse(change.end_at);
+    if (end <= Date.parse(change.start_at)) return "Commitment end must be after its start.";
+    const from = this.c.from_date.value;
+    const to = this.c.to_date.value;
+    const firstDay = siteInput(change.start_at).slice(0, 10);
+    const lastDay = siteInput(new Date(end - 1).toISOString()).slice(0, 10);
+    if ((from && firstDay < from) || (to && lastDay > to)) {
+      return "Commitment dates must be within the option’s From and Through dates.";
+    }
+    return "";
+  }
+  private focusCommitmentEnd() {
+    this.host.nativeElement.querySelector<HTMLInputElement>('input[formcontrolname="end_at"]')?.focus();
+  }
+  editCommitment(index: number, change: Commitment) {
+    this.kind.setValue("commitment");
+    this.commitment.reset({
+      commitment_id: change.commitment_id ?? "",
+      asset_id: change.asset_id ?? "",
+      name: change.name,
+      start_at: siteInput(change.start_at),
+      end_at: siteInput(change.end_at),
+      required_assets: change.required_assets,
+    });
+    this.editingCommitment.set(index);
+    this.message.set("");
+    this.problem.set(null);
+    afterNextRender(() => this.focusCommitmentEnd(), { injector: this.injector });
+  }
+  cancelCommitmentEdit() {
+    this.editingCommitment.set(null);
+    this.commitment.reset();
+  }
+  changeKind() {
+    if (this.editingCommitment() !== null) this.cancelCommitmentEdit();
+    this.message.set("");
+  }
   remove(i: number) {
     this.c.changes.setValue(this.c.changes.value.filter((_, n) => n !== i));
+    const editing = this.editingCommitment();
+    if (editing === i) this.cancelCommitmentEdit();
+    else if (editing !== null && editing > i) this.editingCommitment.set(editing - 1);
+    this.problem.set(null);
   }
-  add() {
+  private incomplete(message: string) {
+    this.message.set(message);
+    return false;
+  }
+  add(): boolean {
     let change: Change;
-    this.message.set("Complete all fields for this change.");
+    if (!this.group()) return this.incomplete("Choose an equipment group first.");
+    this.message.set("");
     switch (this.kind.value) {
-      case "job_date":
-        if (this.move.invalid) return;
-        change = { kind: "job_date", ...this.move.getRawValue() };
+      case "job_date": {
+        const move = this.move.getRawValue();
+        if (!this.job()?.windows.some((window) => window.id === move.candidate_id)) {
+          return this.incomplete("Choose a booked job and a proposed window.");
+        }
+        change = { kind: "job_date", ...move };
         this.move.reset();
         break;
-      case "minimum":
-        if (this.minimum.invalid) return;
-        change = { kind: "minimum", ...this.minimum.getRawValue() };
+      }
+      case "minimum": {
+        const minimum = this.minimum.getRawValue();
+        if (this.minimum.invalid || minimum.min_available === null || !Number.isInteger(minimum.min_available)) {
+          return this.incomplete("Enter the minimum asset count and its dates.");
+        }
+        if (minimum.from_date < this.c.from_date.value || minimum.to_date > this.c.to_date.value ||
+            minimum.from_date > minimum.to_date) {
+          return this.incomplete("Choose minimum dates within the option period.");
+        }
+        change = { kind: "minimum", ...minimum, min_available: minimum.min_available };
         this.minimum.reset();
+        this.syncMinimumPeriod();
         break;
+      }
       case "crew":
-        if (this.crew.invalid) return;
+        if (this.crew.invalid) return this.incomplete("Choose a site, skill, date and available minutes.");
         change = { kind: "crew", ...this.crew.getRawValue() };
         this.crew.reset();
         break;
       case "commitment": {
-        if (this.commitment.invalid) return;
+        if (this.commitment.invalid) return this.incomplete("Enter the commitment name, asset count and times.");
         const v = this.commitment.getRawValue();
         change = {
           kind: "commitment",
@@ -468,125 +587,154 @@ export class ChangeEditorComponent extends WorkEditor {
           start_at: toInstant(v.start_at),
           end_at: toInstant(v.end_at),
         };
+        const issue = this.commitmentPeriodProblem(change);
+        this.commitmentError.set(issue);
+        if (issue) {
+          this.focusCommitmentEnd();
+          return false;
+        }
         this.commitment.reset();
       }
     }
-    this.message.set("");
-    this.c.changes.setValue([...this.c.changes.value, change]);
+    const editing = this.editingCommitment();
+    const changes = this.c.changes.value;
+    this.c.changes.setValue(editing === null
+      ? [...changes, change]
+      : changes.map((item, index) => index === editing ? change : item));
+    this.editingCommitment.set(null);
+    this.problem.set(null);
+    return true;
   }
   save() {
-    const v = this.form.getRawValue();
-    const n = Date.parse(v.to_date) - Date.parse(v.from_date);
+    const { from_date, to_date } = this.form.getRawValue();
+    const n = Date.parse(to_date) - Date.parse(from_date);
     if (n < 0 || n >= 366 * 86400000) this.c.to_date.setErrors({ range: true });
+    if (this.blocked() || this.c.name.invalid || this.c.asset_group_id.invalid ||
+        this.c.from_date.invalid || this.c.to_date.invalid) {
+      this.valid();
+      return;
+    }
+    if ((this.editingCommitment() !== null || !this.c.changes.value.length) && !this.add()) return;
     if (!this.valid()) return;
+    const v = this.form.getRawValue();
+    for (const [index, change] of v.changes.entries()) {
+      if (change.kind !== "commitment") continue;
+      const issue = this.commitmentPeriodProblem(change);
+      if (issue) {
+        this.editCommitment(index, change);
+        this.commitmentError.set(issue);
+        return;
+      }
+    }
     void this.commit(v, (key) => this.service.save(v, key, this.data.option));
   }
 }
 
+const costCategories = new Map([
+  ["labour", "Labour"],
+  ["parts", "Parts"],
+  ["downtime", "Downtime"],
+  ["other", "Other costs"],
+]);
+
+function lowestAvailability(side: Types["PlanSide"]) {
+  return side.days.length ? Math.min(...side.days.map(day => day.available)) : null;
+}
+
+export function planBars({ approved, proposed }: Types["Comparison"]) {
+  const widths = (a: number | null, b: number | null) => {
+    if (a == null || b == null || a < 0 || b < 0) return null;
+    const max = Math.max(a, b);
+    return max ? [100 * a / max, 100 * b / max] : [0, 0];
+  };
+  const available = [lowestAvailability(approved), lowestAvailability(proposed)];
+  return {
+    available,
+    readiness: widths(available[0], available[1]),
+    duration: widths(approved.downtime_min, proposed.downtime_min),
+    amount: approved.currency === proposed.currency && !approved.missing.length && !proposed.missing.length
+      ? widths(approved.cost_minor, proposed.cost_minor) : null,
+  };
+}
+
+export function planImpact({approved,proposed}: Types["Comparison"], fleetSize:number) {
+  const matching = approved.days.length > 0 && approved.days.length===proposed.days.length &&
+    approved.days.every((day,i)=>day.date===proposed.days[i].date);
+  const availability = (side:Types["PlanSide"]) => {
+    if (!matching || !Number.isInteger(fleetSize) || fleetSize<=0 ||
+        side.days.some(d=>!Number.isInteger(d.available)||d.available<0||d.available>fleetSize)) return null;
+    return 100*side.days.reduce((sum,d)=>sum+d.available,0)/(side.days.length*fleetSize);
+  };
+  const a=availability(approved), b=availability(proposed);
+  const rates=a!=null && b!=null ? [a,b] : null;
+  const saving=approved.cost_minor!=null && proposed.cost_minor!=null &&
+    approved.currency===proposed.currency && !approved.missing.length && !proposed.missing.length
+    ? approved.cost_minor-proposed.cost_minor : null;
+  return {
+    rates,
+    points:rates ? rates[1]-rates[0] : null,
+    minutes:approved.downtime_min-proposed.downtime_min,
+    saving,
+    percent:saving!=null && approved.cost_minor!=null && approved.cost_minor>0
+      ? Math.abs(saving)*100/approved.cost_minor : null,
+  };
+}
+
 @Component({
   selector: "app-plan-comparison",
-  imports: [
-    BasisLabelComponent,
-    DataTableComponent,
-    DurationPipe,
-    SiteDatePipe,
-    MoneyPipe,
-  ],
-  template: `
-    @if (result(); as r) {
-      <h3>
-        <app-basis-label basis="projected">Daily readiness</app-basis-label>
-      </h3>
-      <app-data-table label="Approved versus proposed readiness">
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Approved available / minimum</th>
-              <th>Proposed available / minimum</th>
-              <th>Shortfall · before → after</th>
-              <th>Committed · before → after</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (day of r.approved.days; track day.date; let i = $index) {
-              @let other = r.proposed.days[i];
-              <tr>
-                <th scope="row">{{ day.date }}</th>
-                <td>{{ day.available }} / {{ day.minimum ?? "Unknown" }}</td>
-                <td>
-                  {{ other.available }} / {{ other.minimum ?? "Unknown" }}
-                </td>
-                <td>
-                  {{ day.shortfall ?? "Unknown" }} →
-                  {{ other.shortfall ?? "Unknown" }}
-                </td>
-                <td>{{ day.commitments }} → {{ other.commitments }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </app-data-table>
-      <div class="grid">
-        @for (side of [r.approved, r.proposed]; track $index) {
-          <section>
-            <h3>{{ $index ? "Proposed" : "Approved" }}</h3>
-            <p>
-              Shortfall days ·
-              {{ side.shortfall_days.join(", ") || "None recorded" }}
-            </p>
-            <p>
-              Late work · {{ side.late_jobs.join(", ") || "None recorded" }}
-            </p>
-            <p>
-              <app-basis-label basis="projected"
-                >Downtime · {{ side.downtime_min | minutes }}</app-basis-label
-              >
-              · {{ side.observed_min | minutes }} recorded
-            </p>
-            <p>
-              <app-basis-label basis="estimated"
-                >Cost ·
-                {{ side.cost_minor | money: side.currency }}</app-basis-label
-              >
-            </p>
-            @if (side.missing.length) {
-              <p>
-                Partial subtotal
-                {{ side.subtotal_minor | money: side.currency }} · Missing
-                {{ side.missing.join(", ") }}
-              </p>
-            }
-            @for (job of side.jobs; track job.job_id) {
-              <p>
-                {{ job.tag }} · {{ job.job_code }} ·
-                {{ job.start_at | siteDate }} · {{ job.status }} · Act by
-                {{ job.act_by ?? "Unknown" }} {{ job.late ? "· Late" : "" }}
-                {{ job.conflicts.join(" ") }} {{ job.unconfirmed.join(" ") }}
-              </p>
-            }
-          </section>
-        }
-      </div>
-      @for (a of r.assumptions; track a.id) {
-        <p>
-          <app-basis-label basis="assumed"
-            >{{ a.name }} · v{{ a.version_no }} ·
-            {{ a.reason }}</app-basis-label
-          >
-        </p>
-      }
-    }
-  `,
+  imports: [BasisLabelComponent, DataTableComponent, DurationPipe, SiteDatePipe, MoneyPipe, DecimalPipe],
+  templateUrl: './plan-comparison.html',
+  styleUrl: './plan-comparison.css',
 })
 export class PlanComparisonComponent {
+  readonly fleetSize=input(0);
+  readonly stale=input(false);
+  readonly magnitude=Math.abs;
+  readonly impact=computed(()=>planImpact(this.result(),this.fleetSize()));
   readonly result = input.required<Types["Comparison"]>();
+  readonly bars = computed(() => planBars(this.result()));
+  readonly sides = computed(() => [
+    { label: "Approved plan", side: this.result().approved },
+    { label: "Proposed plan", side: this.result().proposed },
+  ]);
+  readonly missingCosts = computed(() => {
+    const missing = this.sides().flatMap(({ side }) => side.missing.map((entry) => {
+      const category = entry.split("·").at(-1)?.trim().toLowerCase() ?? "";
+      return costCategories.get(category) ?? "Additional costs";
+    }));
+    return [...new Set(missing)].sort();
+  });
+  readonly hasWorkDetails = computed(() => this.sides().some(({ side }) =>
+    side.jobs.length || side.shortfall_days.length || side.late_jobs.length ||
+    side.observed_min || this.showSubtotal(side),
+  ));
+
+  private count(value: number, hasUnknown: boolean) {
+    if (!hasUnknown) return value;
+    return value ? `${value} known` : "Unknown";
+  }
+
+  shortfallDays(side: Types["PlanSide"]) {
+    return this.count(side.shortfall_days.length, side.days.some((day) => day.shortfall === null));
+  }
+
+  lateJobs(side: Types["PlanSide"]) {
+    return this.count(side.late_jobs.length, side.jobs.some((job) => job.late === null));
+  }
+
+  showSubtotal(side: Types["PlanSide"]) {
+    return side.cost_minor === null && side.missing.length > 0 &&
+      (side.subtotal_minor !== 0 || side.cost_lines?.some((line) => typeof line["amount_minor"] === "number"));
+  }
 }
 
 @Component({
   selector: "app-what-if",
   providers: live,
+  styleUrl: "./whatif.css",
   imports: [
+    NgTemplateOutlet,
+    PageRefreshDirective,
     RouterLink,
     WorkStatusComponent,
     PlanComparisonComponent,
@@ -594,10 +742,9 @@ export class PlanComparisonComponent {
     SiteDatePipe,
   ],
   template: `
-    <div class="line">
+    <header class="page-header">
       <h1>What-if planning</h1>
-      <div class="actions">
-        <button (click)="refresh()">Refresh</button>
+      <div class="page-header-actions">
         <button
           class="primary"
           (click)="edit()"
@@ -605,88 +752,161 @@ export class PlanComparisonComponent {
         >
           New option
         </button>
+        <button type="button" appPageRefresh>Refresh</button>
       </div>
+    </header>
+    <div [class.option-navigation]="selected()">
+      @if (selected()) {
+        <a class="back-link" routerLink="/pm/what-if">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+          Back to options
+        </a>
+      }
+      <app-work-status [page]="this" />
     </div>
-    <app-work-status [page]="this" />
+
+    <ng-template #optionSummary let-option let-index="index">
+      <svg class="option-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 3h6v6H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 6h6M6 9v6a3 3 0 0 0 3 3h6" />
+      </svg>
+      <div class="option-body">
+        <div class="option-title">
+          @if (selected()) {
+            <h2 id="option-name">{{ option.name }}</h2>
+          } @else {
+            <a
+              routerLink="/pm/what-if"
+              [queryParams]="{ option: option.id }"
+              [attr.aria-describedby]="'option-status-' + index + ' option-details-' + index"
+            >{{ option.name }}</a>
+          }
+          <span
+            class="option-status"
+            [id]="'option-status-' + index"
+            [attr.data-status]="option.status"
+          >{{ status(option) }}</span>
+        </div>
+        <div class="option-details" [id]="'option-details-' + index">
+          @if (group(option); as equipment) {
+            <span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m12 3 10 5-10 5L2 8zM2 12.5l10 5 10-5M2 17l10 5 10-5" />
+              </svg>
+              {{ equipment.label }}
+            </span>
+          }
+          <span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18" />
+            </svg>
+            {{ period(option) }}
+          </span>
+          @if (selected()) {
+            <span>Version {{ option.version }}</span>
+            @if (option.evaluated_at) {
+              <span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
+                </svg>
+                Evaluated <time [attr.datetime]="option.evaluated_at">{{ option.evaluated_at | siteDate }}</time>
+              </span>
+            }
+          }
+        </div>
+      </div>
+    </ng-template>
+
     @if (data(); as list) {
       @if (selected(); as option) {
-        <a routerLink="/pm/what-if">Back to options</a>
-        <div class="line">
-          <h2>{{ option.name }}</h2>
-          <strong>{{ status(option) }}</strong>
-        </div>
-        <p>
-          {{ group(option)?.label }} · {{ option.from_date }} through
-          {{ option.to_date }} · v{{ option.version }}
-        </p>
-        @if (option.status === "out_of_date") {
-          <p class="notice" role="alert">
-            Out of date. Evaluate again before applying dates.
-          </p>
-        }
-        @if (option.evaluated_at) {
-          <p>Evaluated {{ option.evaluated_at | siteDate }}</p>
-        }
-        @for (change of option.changes; track $index) {
-          <p>
-            <app-basis-label
-              [basis]="change.kind === 'job_date' ? 'projected' : 'assumed'"
-              >{{ describe(change, option) }}</app-basis-label
-            >
-          </p>
-        }
-        <p>
-          Only job dates can be applied. Use
-          <a routerLink="/pm/planning-inputs">planning inputs</a> for minimums
-          and commitments, or <a routerLink="/pm/resources">resources</a> for
-          crew.
-        </p>
-        @if (option.status !== "applied") {
-          <div class="actions">
-            <button
-              [disabled]="busy() || !canEdit(option)"
-              (click)="edit(option)"
-            >
-              Edit option
-            </button>
-            <button
-              class="primary"
-              [disabled]="busy() || !canEdit(option)"
-              (click)="run(option, false)"
-            >
-              Evaluate
-            </button>
-            @if (moves(option).length) {
-              <button
-                [disabled]="busy() || !canApply(option)"
-                (click)="run(option, true)"
-              >
-                Apply job dates
-              </button>
+        <section class="panel option-overview" aria-labelledby="option-name">
+          <header class="option-header">
+            <div class="option-summary">
+              <ng-container
+                [ngTemplateOutlet]="optionSummary"
+                [ngTemplateOutletContext]="{ $implicit: option, index: 'current' }"
+              />
+            </div>
+            @if (option.status !== "applied") {
+              <div class="actions">
+                <button [disabled]="busy() || !canEdit(option)" (click)="edit(option)">
+                  Edit option
+                </button>
+                <button
+                  class="primary"
+                  [disabled]="busy() || !canEdit(option)"
+                  (click)="run(option, false)"
+                >
+                  Evaluate
+                </button>
+                @if (moves(option).length) {
+                  <button [disabled]="busy() || !canApply(option)" (click)="run(option, true)">
+                    Apply job dates
+                  </button>
+                }
+              </div>
             }
+          </header>
+          @if (option.status === "out_of_date") {
+            <p class="option-warning" role="alert">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v.1" />
+              </svg>
+              @if (moves(option).length) {
+                Evaluate again before applying job dates.
+              } @else {
+                Evaluate again to update the comparison.
+              }
+            </p>
+          }
+          <div class="option-changes">
+            <h3>Proposed changes</h3>
+            <ul role="list">
+              @for (change of option.changes; track $index) {
+                <li>
+                  <app-basis-label [basis]="change.kind === 'job_date' ? 'projected' : 'assumed'">
+                    <span [class.time-text]="change.kind === 'commitment'">{{ describe(change, option) }}</span>
+                  </app-basis-label>
+                </li>
+              }
+            </ul>
           </div>
-        }
+          <p class="option-guidance">
+            Only job dates can be applied. Use
+            <a routerLink="/pm/planning-inputs">planning inputs</a> for minimums
+            and commitments, or <a routerLink="/pm/resources">resources</a> for crew.
+          </p>
+        </section>
         @if (option.result) {
-          <app-plan-comparison [result]="option.result" />
+          <app-plan-comparison [result]="option.result" [fleetSize]="group(option)?.assets?.length ?? 0"
+            [stale]="option.status==='out_of_date'" />
         }
       } @else {
-        <h2>Saved options</h2>
-        @for (option of list.items; track option.id) {
-          <div class="line">
-            <a routerLink="/pm/what-if" [queryParams]="{ option: option.id }">{{
-              option.name
-            }}</a>
-            <span
-              >{{ group(option)?.label }} · {{ option.from_date }} through
-              {{ option.to_date }} · {{ status(option) }}</span
-            >
-          </div>
-        } @empty {
-          <p>
-            Create a scenario to compare dates and assumptions without changing
-            the approved schedule.
-          </p>
-        }
+        <section class="panel saved-options" aria-labelledby="saved-title">
+          <h2 id="saved-title">
+            Saved options
+            <span aria-hidden="true">{{ list.items.length }}</span>
+          </h2>
+          @if (list.items.length) {
+            <ul role="list">
+              @for (option of list.items; track option.id) {
+                <li class="option-row">
+                  <ng-container
+                    [ngTemplateOutlet]="optionSummary"
+                    [ngTemplateOutletContext]="{ $implicit: option, index: $index }"
+                  />
+                  <svg class="option-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m9 5 7 7-7 7" />
+                  </svg>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p>
+              Create a scenario to compare dates and assumptions without changing
+              the approved schedule.
+            </p>
+          }
+        </section>
       }
     }
   `,
@@ -733,6 +953,7 @@ export class WhatIfPageComponent extends WorkPage<Library> {
       applied: "Applied",
     }[option.status];
   }
+  readonly period = planPeriod;
   group(option: Option) {
     return this.data()?.groups.find((g) => g.id === option.asset_group_id);
   }
@@ -814,6 +1035,7 @@ export class WhatIfPageComponent extends WorkPage<Library> {
         });
       const answer = await decide(this.dialog, {
         action: "Confirm job dates",
+        timedSummary: true,
         summary:
           option.name +
           "\n" +

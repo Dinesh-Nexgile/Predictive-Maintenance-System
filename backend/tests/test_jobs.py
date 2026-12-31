@@ -6,9 +6,18 @@ from types import SimpleNamespace
 import pytest
 import test_alerts as cases
 from aimi.core import db, history
-from aimi.core.clock import iso
+from aimi.core.clock import iso, now_ms
 from aimi.feed.simulation import HOUR, service_timeline
-from aimi.pm import alerts, fixtures, ledger, pipeline, verification
+from aimi.pm import (
+    alerts,
+    fixtures,
+    ledger,
+    pipeline,
+    playback_repair,
+    quick_assessment,
+    runs,
+    verification,
+)
 from fastapi.testclient import TestClient
 from test_alerts import ALERTS, AT, JOBS, PM, TECH, decide, driver, get, send, setup, staff, tick
 from test_identity import ADMIN, PLANNER, REVIEWER, issue, problem, scalar, signed
@@ -31,7 +40,7 @@ DONE = {
 }
 
 
-def start(env, pump, *, override=False):
+def start(env, pump, *, override=False, advance=True):
     _m, planner, a = pump
     path = env[1]
     decision = decide(planner, path, a["recommendations"][0], override=override)
@@ -51,7 +60,8 @@ def start(env, pump, *, override=False):
     problem(
         issue(tech, "POST", url + "/start", body, started["version"]), 422, "INVALID_TRANSITION"
     )
-    tick(path, END)
+    if advance:
+        tick(path, END)
     return url, tech, started
 
 
@@ -130,6 +140,103 @@ def test_pm_f07_a1_assignment_effective_interval_replay_and_costs(env, pump):
         assert epochs == {m["component_id"]: [END]}
         assert [item["observed_at"] for item in statuses] == [AT, END]
     problem(issue(planner, "POST", url + "/complete", body, v), 403, "PERMISSION_DENIED")
+
+
+@pytest.mark.parametrize("advance", [False, True])
+def test_completion_uses_demo_clock_when_finish_time_is_omitted(env, pump, advance):
+    url, tech, job = start(env, pump, advance=advance)
+    body = {key: value for key, value in DONE.items() if key not in {"downtime_end_at", "check_evidence"}}
+    finished = send(tech, "POST", url + "/complete", body, job["version"], key="clock-finish")
+    assert finished == send(tech, "POST", url + "/complete", body, job["version"], key="clock-finish")
+    assert finished["status"] == "completed" and finished["outcome"] == "awaiting_evidence"
+    record = finished["completions"][0]
+    end = iso(END if advance else AT)
+    assert record["downtime_start_at"] == iso(AT)
+    assert record["downtime_end_at"] == finished["completed_at"] == end
+    correction = dict(body, downtime_end_at=end, supersedes_id=record["id"], correction_reason="Add note")
+    updated = send(tech, "POST", url + "/completion-corrections", correction, finished["version"])
+    assert updated["completions"][0]["downtime_end_at"] == end
+
+
+@pytest.mark.parametrize("healthy", [True, False])
+def test_playback_lists_completed_jobs_and_requires_verification_before_closure(env, pump, healthy):
+    path = env[1]
+    component, planner, job_alert = pump
+    with db.connect(path) as c:
+        other = next(m for m in fixtures.load_manifest(c)["components"]
+                     if m["code"] == component["code"] and m["asset_id"] != component["asset_id"])
+    driver(path, other, [1.5, 2.3, 2.3, 2.3, 2.3])
+    main_alert = next(item for item in get(planner, ALERTS)["items"] if item["asset_id"] == other["asset_id"])
+    url, tech, started = start(env, pump)
+    job = send(tech, "POST", url + "/complete", DONE, started["version"])
+    completion_url = PM + "/feed/alert-completion"
+    alert_url = ALERTS + "/" + job_alert["id"]
+    close_url = alert_url + "/confirm-repair"
+    closure = {"job_id": job["id"], "completion_id": job["completions"][0]["id"]}
+    pending = get(planner, completion_url)
+    assert pending["completed"][0]["status"] == "awaiting_verification"
+    assert not pending["closed"]
+    review = get(planner, alert_url)["repair_review"]
+    assert review["status"] == "awaiting_verification" and review["completion_id"] == closure["completion_id"]
+    problem(issue(planner, "POST", close_url, closure, job["alert"]["version"]), 422, "INVALID_TRANSITION")
+
+    def set_assessment(c):
+        cp = runs.checkpoint(runs.current(c))
+        cp["quick_assessment"] = {
+            "domain": "land", "manual_repair": True, "finished_at": END, "started_at": AT,
+            "status": "complete", "signal": "Vibration", "group_id": main_alert["asset_group_id"],
+            "component_id": main_alert["component_id"], "asset_id": main_alert["asset_id"],
+            "tag": main_alert["tag"], "component": main_alert["component_name"], "alert_id": main_alert["id"],
+        }
+        playback_repair._save(c, cp)
+
+    db.write(path, set_assessment)
+    feed = get(planner, PM + "/feed")
+    assert feed["quick_assessment"]["repair"]["phase"] == "planning"
+    record = feed["quick_assessment"]["dataset_repairs"][0]
+    assert record["job_id"] == job["id"] and record["phase"] == "review" and record["notes"] == DONE["work_performed"]
+    response = send(planner, "POST", PM + "/feed/quick-assessment/repair", {
+        "run_id": feed["run_id"], "expected_version": feed["version"], "action": "verify", "job_id": job["id"],
+    })
+    assert response["quick_assessment"]["dataset_repairs"][0]["phase"] == "verifying"
+    assert get(planner, ALERTS + "/" + job_alert["id"])["state"] != "closed"
+    n = 5 if healthy else 1
+    for i in range(1, n + 1):
+        driver(path, component, [1.5 if healthy else 2.4], at=END + i * HOUR, epoch=2)
+
+    worker = history.Actor(staff(path, "ingest_service"), ("INGEST_SERVICE",), now_ms(), "repair-test", None)
+
+    def advance_repair(c):
+        cp = runs.checkpoint(runs.current(c))
+        assert quick_assessment.selected_assets(cp) == [component["asset_id"]]
+        assert playback_repair.advance(c, cp["quick_assessment"], END + n * HOUR, worker)
+        playback_repair._save(c, cp)
+
+    db.write(path, advance_repair)
+    summary = get(planner, PM + "/feed")["quick_assessment"]
+    assert summary["repair"]["phase"] == "planning"
+    assert summary["dataset_repairs"][0]["phase"] == ("verified" if healthy else "follow_up")
+    completion = get(planner, completion_url)
+    assert completion["completed"][0]["status"] == ("ready_to_close" if healthy else "follow_up")
+    assert not completion["closed"]
+    alert = get(planner, alert_url)
+    assert alert["state"] != "closed"
+    assert alert["repair_review"]["status"] == ("ready_to_close" if healthy else "follow_up")
+    active_row = next(item for item in get(planner, ALERTS)["items"] if item["id"] == job_alert["id"])
+    assert active_row["repair_status"] == alert["repair_review"]["status"]
+    if healthy:
+        wrong_record = dict(closure, completion_id="superseded")
+        problem(issue(planner, "POST", close_url, wrong_record, alert["version"]), 422, "INVALID_TRANSITION")
+        result = send(planner, "POST", close_url, closure, alert["version"])
+        assert result["state"] == "closed" and result["closure_reason"] == "confirmed_resolution"
+        closed_list = get(planner, completion_url)
+        assert not closed_list["completed"]
+        assert [row["alert_id"] for row in closed_list["closed"]] == [job_alert["id"]]
+    else:
+        problem(issue(planner, "POST", close_url, closure, alert["version"]), 422, "INVALID_TRANSITION")
+    active = {item["id"] for item in get(planner, ALERTS)["items"]}
+    assert main_alert["id"] in active
+    assert (job_alert["id"] not in active) == healthy
 
 
 def test_pm_f07_a2_inspection_keeps_epoch_and_routes_first_abnormal_sample_to_follow_up(env, pump):

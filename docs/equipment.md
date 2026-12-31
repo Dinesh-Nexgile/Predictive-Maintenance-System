@@ -128,3 +128,18 @@ commands, JSON and CSV boundaries, reserved publication, evidence timestamps,
 dense and sparse channels, alert placement, stale adverse state, epoch changes,
 recorded availability and projection repair. Hypothesis checks freshness and
 driver order. Live anomaly confirmation and clearance remain P4 integration checks.
+
+## Demo inference mode
+
+In Equipment simulation or Supervised playback, pause the run and choose
+**Synthetic fallback** or **Trained models**. The switch reassesses the current equipment
+readings without resetting the simulation. The choice carries across dataset resets.
+
+- **Synthetic fallback** uses statistical detection and trend forecasts on the simulated readings.
+- **Trained models** uses the active, verified release for each equipment profile and
+  revision. Decision evidence identifies the model version. If a model is unavailable
+  or the readings do not support a forecast, the corresponding result is unavailable.
+  Directly observed limit crossings remain visible, and scheduling still considers the
+  earlier independent boundary.
+
+Both modes use the selected synthetic simulation dataset. Earlier assessments retain their original source.

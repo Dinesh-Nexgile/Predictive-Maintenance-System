@@ -153,6 +153,7 @@ def search(
     asset: str | None = None,
     job: str | None = None,
     related_objects: dict | None = None,
+    decisions_only: bool = False,
 ) -> AuditPage:
     if scope.permission == "pm.history.read":
         clauses = ["e.asset_group_id IN (SELECT value FROM json_each(?))"]
@@ -161,6 +162,10 @@ def search(
         clauses, values = ["1"], []
     else:
         raise Problem(403, "PERMISSION_DENIED")
+    if decisions_only:
+        clauses.append("""e.object_type NOT IN ('feed', 'scenario', 'report')
+            AND e.action NOT IN ('assessment.publish', 'forecast.issue', 'equipment.import',
+                'recommendation.issue', 'alert.reassessed')""")
     if actor:
         clauses.append("(e.actor_user_id=? OR u.username=?)")
         values.extend([actor, actor])

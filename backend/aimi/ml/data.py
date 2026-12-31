@@ -18,6 +18,7 @@ from . import features
 
 DEFAULT_SEED = 731904
 PARTITIONS = {"train": 240, "validation": 40, "calibration": 40, "test": 80, "stress": 40}
+EXTENDED_PARTITIONS = {**PARTITIONS, "calibration": 240, "test": 320}
 DRIVERS = ("normal", "primary_drift", "alternate_drift")
 STREAMS = ("equipment", "noise", "load", "wear", "stress", "sampling")
 CACHE_VERSION = "v3.2.2"
@@ -89,15 +90,32 @@ def _perturbations(seed, prefix, p, s, groups):
     return assigned
 
 
-def plan(seed=DEFAULT_SEED, *, sample=False):
+def plan(
+    seed=DEFAULT_SEED,
+    *,
+    sample=False,
+    novelty_validation=False,
+    profile_campaign=False,
+    extended_cohort=False,
+    robust_campaign=False,
+):
     if type(seed) is not int or not 0 <= seed < 2**32 or seed in PRESENTATION_SEEDS:
         raise ValueError("exclude presentation seeds and use uint32")
     # Development parents must remain disjoint even when given the same seed.
-    prefix = (2**31,) if sample else ()
+    cohort, prefix = "lab", ()
+    if sample:
+        cohort, prefix = "development", (2**31,)
+    if novelty_validation:
+        cohort, prefix = "novelty-validation", (2**31 + 1,)
+    if robust_campaign:
+        cohort, prefix = cohort + "-robust", (*prefix, 2**31 + 2)
     for p, profile in enumerate(PROFILES):
         if sample and profile not in ("L01", "L03"):
             continue
-        for s, (split, n) in enumerate(PARTITIONS.items()):
+        partitions = EXTENDED_PARTITIONS if extended_cohort else PARTITIONS
+        for s, (split, n) in enumerate(partitions.items()):
+            if novelty_validation and split != "stress":
+                continue
             groups = [_classes(20 if sample else n, d) for d in range(len(DAYS))]
             events = {} if split == "stress" else _perturbations(seed, prefix, p, s, groups)
             for d, days in enumerate(DAYS):
@@ -107,7 +125,6 @@ def plan(seed=DEFAULT_SEED, *, sample=False):
                         k: int(r.generate_state(1, dtype=np.uint64)[0])
                         for k, r in zip(STREAMS, stream.spawn(len(STREAMS)), strict=True)
                     }
-                    cohort = "development" if sample else "lab"
                     parent = f"{cohort}-{seed}-{profile}-{s}-{d}-{i}"
                     # Unseen combinations and shifted rates never enter supervised labels.
                     perturbation = events.get((d, i), "none")
@@ -122,6 +139,8 @@ def plan(seed=DEFAULT_SEED, *, sample=False):
                             "noise",
                             "fast",
                         )[i]
+                        if novelty_validation and perturbation not in ("joint", "control", "noise"):
+                            continue
                         role = {
                             "joint": 3,
                             "control": 0,
@@ -131,7 +150,7 @@ def plan(seed=DEFAULT_SEED, *, sample=False):
                             "fast": 1,
                         }[perturbation]
                     short = _short(p, s, d, i, role)
-                    yield {
+                    parent_plan = {
                         "parent": parent,
                         "variant": parent + "-epoch1",
                         "profile": profile,
@@ -144,6 +163,11 @@ def plan(seed=DEFAULT_SEED, *, sample=False):
                         "short": short,
                         "perturbation": perturbation,
                     }
+                    if profile_campaign:
+                        parent_plan["score_hours"] = features.PROFILE_SCORE_HOURS
+                    if robust_campaign:
+                        parent_plan["robust_history"] = True
+                    yield parent_plan
 
 
 def verify_splits(parents, *, generated=True):
@@ -200,6 +224,25 @@ def _statistics(outside, valid):
     return np.maximum.accumulate(np.where(on, t, -1)) > np.maximum.accumulate(np.where(off, t, -1))
 
 
+def _sensor_nuisance(raw, valid, changed, width, rng):
+    """Alter measurements while the physical threshold and failure clock stay fixed."""
+    from scipy.signal import lfilter
+
+    if rng.random() < 0.60:
+        lag = rng.uniform(0.60, 0.93)
+        noise = lfilter([np.sqrt(1 - lag**2)], [1, -lag], rng.normal(size=raw.shape), axis=0)
+        raw = raw + rng.uniform(0.008, 0.032) * width * noise
+        channel = int(rng.integers(raw.shape[1]))
+        begin = int(rng.integers(24, max(25, len(raw) // 2)))
+        ramp = np.clip((np.arange(len(raw)) - begin) / rng.integers(12, 55), 0, 1)
+        raw[:, channel] += rng.choice((-1, 1)) * rng.uniform(0.018, 0.078) * width[channel] * ramp
+        changed[:] = True
+    if rng.random() < 0.24:
+        gap = int(rng.integers(24, max(25, len(raw) - 4)))
+        valid[gap : gap + int(rng.integers(2, 5))] = False
+    return raw
+
+
 def history(item):
     """Batched equivalent of the feed's hourly baseline, ramp and keyed noise.
 
@@ -215,6 +258,13 @@ def history(item):
     altitude = p["code"] == "L03" and bool(streams["equipment"] % 2)
     warmup = math.ceil(72 / (hours - 1)) * hours
     start = warmup + int(wear.integers(3, 22))
+    variation = (
+        np.random.default_rng(np.random.SeedSequence(streams["stress"], spawn_key=(13,)))
+        if item.get("robust_history")
+        else None
+    )
+    if variation is not None:
+        start += int(variation.integers(0, 241))
     perturb = item["perturbation"]
     severity = 2 if perturb == "fast" else float(wear.uniform(0.78, 1.24))
     duration = hours * item["days"]
@@ -224,6 +274,8 @@ def history(item):
     t = np.arange(end)
     day, h = t // hours, t % hours
     high = (day + int(load.integers(2))) % 2
+    if variation is not None:
+        high = variation.integers(0, 2, size=day[-1] + 1)[day]
     ambient = load.uniform(20, 35, size=day[-1] + 1)[day]
     steady = h > 0
     fields = np.array(
@@ -252,6 +304,8 @@ def history(item):
     raw = baseline + noise
     role = item["role"]
     progress = np.clip((t - start) * severity / duration, 0, 1)
+    if variation is not None:
+        progress **= variation.choice((0.58, 0.76, 1.0, 1.28, 1.65, 2.0))
     if role in (1, 2) or perturb == "both":
         for j in (0, 1) if perturb == "both" else (role - 1,):
             raw[:, j] = (
@@ -295,6 +349,8 @@ def history(item):
     found = np.flatnonzero(crossed)
     crossing = int(found[0]) if found.size else None
     stop = crossing if crossing is not None else end
+    if variation is not None:
+        raw = _sensor_nuisance(raw, valid, changed, width, variation)
     idx = np.flatnonzero(steady & (t < stop))
     observed = raw[: stop + 1].copy()
     observed[~valid[: len(observed)]] = np.nan
@@ -332,7 +388,7 @@ def checkpoints(item, h):
     eligible = []
     last = -math.inf
     for i in idx:
-        if u[i] - last >= 8:
+        if u[i] - last >= item.get("score_hours", features.STANDARD_SCORE_HOURS):
             eligible.append(i)
             last = u[i]
     indices = np.array(eligible, dtype=int)
@@ -362,7 +418,7 @@ def checkpoints(item, h):
     return rows, len(eligible)
 
 
-def _group(path, parents):
+def _pack(parents):
     start = 0
     chunks = []
     for item in parents:
@@ -394,7 +450,26 @@ def _group(path, parents):
             episodes=[int(t) for t in h["usage"][transitions]],
         )
         start += len(rows)
-    packed = np.concatenate(chunks)
+    return np.concatenate(chunks)
+
+
+def novelty_validation(dataset):
+    parents = list(
+        plan(
+            dataset["seed"],
+            sample=dataset["sample"],
+            novelty_validation=True,
+            profile_campaign=dataset.get("profile_campaign", False),
+            robust_campaign=dataset.get("robust_campaign", False),
+        )
+    )
+    packed = _pack(parents)
+    verify_splits(dataset["parents"] + parents)
+    return parents, packed
+
+
+def _group(path, parents):
+    packed = _pack(parents)
     checksum = hashlib.sha256(packed.tobytes()).hexdigest()
     with path.with_suffix(".tmp").open("wb") as file:
         np.save(file, packed, allow_pickle=False)
@@ -402,10 +477,18 @@ def _group(path, parents):
     return checksum
 
 
-def _generate(root, seed, sample):
+def _generate(root, seed, sample, profile_campaign, extended_cohort, robust_campaign):
     started = time.perf_counter()
     process = psutil.Process()
-    parents = list(plan(seed, sample=sample))
+    parents = list(
+        plan(
+            seed,
+            sample=sample,
+            profile_campaign=profile_campaign,
+            extended_cohort=extended_cohort,
+            robust_campaign=robust_campaign,
+        )
+    )
     verify_splits(parents, generated=False)
     groups = defaultdict(list)
     for item in parents:
@@ -438,6 +521,12 @@ def _generate(root, seed, sample):
         "files": files,
         "parents": parents,
     }
+    if profile_campaign:
+        frozen["profile_campaign"] = True
+    if extended_cohort:
+        frozen["extended_cohort"] = True
+    if robust_campaign:
+        frozen["robust_campaign"] = True
     meta = {
         **frozen,
         "data_sha256": digest(frozen),
@@ -453,13 +542,29 @@ def _generate(root, seed, sample):
     return meta
 
 
-def generate(path, seed=DEFAULT_SEED, *, sample=False):
+def generate(
+    path,
+    seed=DEFAULT_SEED,
+    *,
+    sample=False,
+    profile_campaign=False,
+    extended_cohort=False,
+    robust_campaign=False,
+):
+    if (extended_cohort or robust_campaign) and not profile_campaign:
+        raise ValueError("extended and robust evaluation require the profile campaign")
     root = Path(path)
     root.mkdir(parents=True, exist_ok=True)
     with FileLock(str(root / "generation.lock"), timeout=0):
         if (root / "dataset.json").exists():
             stored = read(root)
-            if stored["seed"] != seed or stored["sample"] != sample:
+            if (
+                stored["seed"] != seed
+                or stored["sample"] != sample
+                or stored.get("profile_campaign", False) != profile_campaign
+                or stored.get("extended_cohort", False) != extended_cohort
+                or stored.get("robust_campaign", False) != robust_campaign
+            ):
                 raise ValueError("use a separate directory for an independent cohort")
             return stored
         if any(
@@ -474,7 +579,7 @@ def generate(path, seed=DEFAULT_SEED, *, sample=False):
             raise ValueError(
                 "existing cohort has no dataset manifest, use a fresh seed and directory"
             )
-        return _generate(root, seed, sample)
+        return _generate(root, seed, sample, profile_campaign, extended_cohort, robust_campaign)
 
 
 def read(path):
@@ -488,6 +593,23 @@ def read(path):
     ):
         raise ValueError("dataset checksum or schema mismatch")
     verify_splits(manifest["parents"])
+    experimental = manifest.get("profile_campaign", False)
+    extended = manifest.get("extended_cohort", False)
+    robust = manifest.get("robust_campaign", False)
+    if (
+        type(robust) is not bool
+        or (robust and not experimental)
+        or any(parent.get("robust_history", False) is not robust for parent in manifest["parents"])
+    ):
+        raise ValueError("incompatible robust simulation protocol")
+    if type(extended) is not bool or (extended and not experimental):
+        raise ValueError("incompatible cohort size")
+    expected_hours = features.PROFILE_SCORE_HOURS if experimental else features.STANDARD_SCORE_HOURS
+    if type(experimental) is not bool or any(
+        p.get("score_hours", features.STANDARD_SCORE_HOURS) != expected_hours
+        for p in manifest["parents"]
+    ):
+        raise ValueError("incompatible scoring cadence")
     if manifest["sample"] and any(
         not p["parent"].startswith("development-") for p in manifest["parents"]
     ):

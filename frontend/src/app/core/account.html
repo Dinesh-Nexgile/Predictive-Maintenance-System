@@ -1,0 +1,75 @@
+@if (session.current(); as account) {
+  @let user = account.user;
+  <header class="page-header">
+    <h1>My account</h1>
+    <button type="button" appPageRefresh>Refresh</button>
+  </header>
+  <section class="panel identity" aria-labelledby="user-name">
+    <div class="account-person">
+      <span class="avatar" aria-hidden="true">{{ session.initials() }}</span>
+      <div>
+        <div class="name">
+          <h2 id="user-name">{{ user.display_name }}</h2>
+          <span class="state" [class.offline]="user.status === 'disabled'">{{ user.status }}</span>
+        </div>
+        <span class="handle">&#64;{{ user.username }}</span>
+      </div>
+    </div>
+    <div class="roles">
+      <h3>Assigned roles</h3>
+      <div class="chips">
+        @for (role of roles(); track role) {
+          <span class="tag">{{ role.replaceAll('_', ' ') }}</span>
+        } @empty {
+          <span>No roles assigned. Contact an administrator for access.</span>
+        }
+      </div>
+    </div>
+  </section>
+
+  <div class="account-grid">
+    <section class="panel" aria-labelledby="account-access">
+      <h2 id="account-access">
+        <app-glyph path="M9.5 10.5 18 2h4v5h-3v3h-3v2l-2.5 2.5a6 6 0 1 1-4-4ZM7 17h.01" />
+        Account access
+      </h2>
+      <dl class="account-info">
+        <div><dt>Access scope</dt><dd>{{ scope() }}</dd></div>
+        <div><dt>Permissions</dt><dd>{{ permissions().length }} granted</dd></div>
+      </dl>
+      @if (permissions().length) {
+        <details>
+          <summary>View permissions</summary>
+          <ul class="permissions" aria-label="Granted permissions">
+            @for (permission of permissions(); track permission.code) {
+              <li>
+                <span [title]="permission.code">{{ permission.name }}</span>
+                @if (permission.scope && permission.scope !== scope()) {
+                  <small>{{ permission.scope }}</small>
+                }
+              </li>
+            }
+          </ul>
+        </details>
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="account-security">
+      <h2 id="account-security"><app-glyph path="M12 2 3 6v6q0 6 9 10 9-4 9-10V6zM8 12l3 3 5-6" />Security</h2>
+      <dl class="account-info">
+        <div>
+          <dt>Session expires</dt>
+          <dd><time [attr.datetime]="account.expires_at">{{ account.expires_at | date:'d MMM yyyy, HH:mm':'+0530' }} IST</time></dd>
+        </div>
+        <div>
+          <dt>Sign-out if idle</dt>
+          <dd><time [attr.datetime]="account.idle_expires_at">{{ account.idle_expires_at | date:'d MMM yyyy, HH:mm':'+0530' }} IST</time></dd>
+        </div>
+      </dl>
+      <details #password (toggle)="passwordOpen.set(password.open)">
+        <summary>Change password</summary>
+        @if (passwordOpen()) { <app-password-form /> }
+      </details>
+    </section>
+  </div>
+}

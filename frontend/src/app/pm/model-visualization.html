@@ -1,0 +1,293 @@
+@if (!embedded()) {
+<header class="page-header">
+  <div class="page-header-heading">
+    <a routerLink="/pm/playback"><span aria-hidden="true">←</span> Back to Playback</a>
+    <h1>Model visualization</h1>
+  </div>
+</header>
+}
+
+<div class="visualization">
+  @if (!embedded()) {
+  <div class="viz-panel toolbar">
+    <div class="segments domains" role="group" aria-label="Dataset category">
+      @for (item of domains; track item.code) {
+        <button
+          type="button"
+          [attr.aria-pressed]="domain() === item.code"
+          (click)="selectDomain(item.code)"
+        >
+          {{ item.name }}
+        </button>
+      }
+    </div>
+    <div class="run-controls">
+      <div class="segments modes" role="group" aria-label="Inference mode" aria-describedby="mode-note">
+        @for (mode of modes; track mode.id) {
+          <button
+            type="button"
+            [attr.aria-pressed]="feed.view()?.demo_mode === mode.id"
+            [disabled]="feed.blocked() || !feed.control() || feed.view()?.state !== 'paused'"
+            (click)="feed.command('demo-mode', mode.id)"
+          >
+            {{ mode.label }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+  <span class="visually-hidden" id="mode-note"
+    >Switch modes while the demo is paused. Mode availability varies by component.</span
+  >
+  @if (feed.problem() || feed.commandError() || feed.pending() || feed.view()?.pending) {
+    <app-feed-feedback />
+  }
+  @if (feed.view()?.fixture === combinedFixture) {
+    <app-quick-assessment />
+  }
+  }
+  @if (selected(); as target) {
+    <section class="viz-panel machine-grid" aria-label="Machine and model monitor">
+      <div class="scene-header">
+        @if (!embedded() && targets().length > 1) {
+          <label class="component-picker">
+            <span class="visually-hidden">Component to monitor</span>
+            <select #component [value]="target.part.id" (change)="selectComponent(component.value)">
+              @for (item of targets(); track item.part.id) {
+                <option [value]="item.part.id" [selected]="target.part.id === item.part.id">
+                  {{ item.asset.tag }} · {{ item.part.name }}
+                </option>
+              }
+            </select>
+          </label>
+        } @else {
+          <span class="asset-tag">{{ target.asset.tag }} · {{ target.asset.name }}</span>
+        }
+        <span class="demo-label"><i aria-hidden="true"></i> Demo data</span>
+      </div>
+      <div class="scene-labels">
+        <span>{{ domainName() }} equipment</span>
+        <strong>{{ target.part.name }}</strong>
+        <strong>Model monitor</strong>
+      </div>
+      <app-model-scene
+        [domain]="domain()"
+        [part]="target.part.name"
+        [tone]="monitor().tone"
+        [active]="running() && progress() >= 0"
+        [turning]="turning()"
+      />
+      <div class="scene-footer">
+        <span>{{ datasetName(feed.view()?.fixture) }} dataset</span>
+        <span>Illustrative equipment</span>
+      </div>
+    </section>
+
+    @if (asset.problem() || history.problem() || assessment.problem()) {
+      <div class="viz-panel evidence-error">
+        <p role="status">
+          Some evidence could not refresh. Existing readings and results retain their recorded times.
+        </p>
+        <button type="button" class="secondary" (click)="refresh()">Retry</button>
+      </div>
+    }
+
+    <div class="instrument-cards">
+      <section class="viz-panel instrument" aria-labelledby="viz-readings">
+        <h2 id="viz-readings">Live readings</h2>
+        <ul class="reading-list">
+          @for (item of samples(); track item.sensor.id) {
+            <li class="reading" [class.outside]="item.outside">
+              <span class="reading-name"
+                ><span class="pulse-icon" aria-hidden="true">∿</span>{{ words(item.sensor.name) }}</span
+              >
+              <strong>{{
+                item.sensor.value === null
+                  ? 'Waiting'
+                  : (item.sensor.value | number: '1.0-4') + ' ' + item.sensor.unit
+              }}</strong>
+              @if (item.fill !== null) {
+                <span class="reading-meter" aria-hidden="true"><i [style.width.%]="item.fill"></i></span>
+              } @else if (item.sensor.value !== null && item.sensor.freshness !== 'current') {
+                <small>{{ words(item.sensor.freshness) }}</small>
+              }
+            </li>
+          } @empty {
+            <li class="quiet">
+              {{
+                asset.loading()
+                  ? 'Loading readings…'
+                  : 'No sensor readings
+          available.'
+              }}
+            </li>
+          }
+        </ul>
+        @if (monitored()?.observed_at; as time) {
+          <p class="instrument-note">
+            Selected signal read <span class="time-text">{{ time | date: 'd MMM, HH:mm:ss' : '+0530' }} IST</span>
+          </p>
+        }
+      </section>
+
+      <section class="viz-panel instrument" aria-labelledby="viz-anomaly">
+        <h2 id="viz-anomaly">Anomaly detection</h2>
+        @if (monitored(); as signal) {
+          <p class="trace-label">{{ words(signal.name) }} · {{ signal.unit }}</p>
+        }
+        @if (hasTrace()) {
+          <app-model-trace [points]="tracePoints()" />
+        } @else {
+          <p class="trace-empty">
+            {{
+              history.loading()
+                ? 'Loading readings…'
+                : 'Waiting for signal
+        history.'
+            }}
+          </p>
+        }
+        @let status = monitor();
+        <p class="finding" [attr.data-tone]="status.tone">
+          <i aria-hidden="true"></i>{{ status.label }}
+        </p>
+        @if (status.detail || status.method) {
+          <p class="instrument-note">
+            {{ status.detail }}{{ status.detail && status.method ? ' · ' : '' }}{{ status.method }}
+          </p>
+        }
+      </section>
+
+      <section class="viz-panel instrument" aria-labelledby="viz-life">
+        <h2 id="viz-life">Remaining useful life</h2>
+        @if (remaining(); as result) {
+          <div class="life-display">
+            <div
+              class="life-ring"
+              [class.has-ratio]="result.ratio !== null"
+              [style.--remaining]="(result.ratio ?? 0) * 100 + '%'"
+            >
+              <strong>{{ result.hours | number: '1.0-1' }} h</strong>
+            </div>
+            <div class="life-explanation">
+              <app-basis-label [basis]="life()?.observed_limit ? 'recorded' : 'projected'" />
+              <strong>{{ life()?.observed_limit ? 'Limit reached' : 'Operating hours' }}</strong>
+              @if (result.atIssue) {
+                <small>At issue</small>
+              }
+              @if (!life()?.observed_limit) {
+                @if (sourceName(life()?.method); as source) {
+                  <small>{{ source }}</small>
+                }
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="life-display">
+            <div class="life-ring" aria-hidden="true"><strong>—</strong></div>
+            <p class="life-explanation">
+              {{ assessment.loading() ? 'Loading estimate…' : lifeNote() }}
+            </p>
+          </div>
+        }
+      </section>
+    </div>
+
+    <section class="viz-panel instrument maintenance" aria-labelledby="viz-maintenance">
+      <h2 id="viz-maintenance">Maintenance forecast</h2>
+      @let row = life();
+      <ol class="milestones">
+        <li class="now">
+          <strong>Now</strong>
+          <span class="time-text"
+            >{{
+              (feed.view()?.clock | date: 'd MMM, HH:mm' : '+0530') ||
+                'Waiting
+          for demo clock'
+            }}{{ feed.view()?.clock ? ' IST' : '' }}</span
+          >
+        </li>
+        <li class="inspect">
+          <strong>Inspect</strong>
+          <span>{{
+            words(
+              row?.next_review_action ||
+                (detected()
+                  ? 'Review detected
+          change'
+                  : 'No inspection date recorded')
+            )
+          }}</span>
+        </li>
+        <li class="service" [class.unset]="!serviceDate()">
+          <strong>Service by</strong>
+          @if (serviceDate(); as date) {
+            <span
+              >{{ date | date: 'd MMM yyyy'
+              }}{{ row?.overdue ? ' · Overdue' : row?.unconfirmed ? ' · Unconfirmed' : '' }}</span
+            >
+          } @else {
+            <span>No date available</span>
+          }
+        </li>
+        <li class="limit" [class.unset]="!row?.expected_date && !row?.observed_limit">
+          <strong>{{ row?.observed_limit ? 'Observed limit' : 'Estimated limit' }}</strong>
+          @if (row?.observed_limit) {
+            <span>Reached</span>
+          } @else if (row?.expected_date; as date) {
+            <span
+              >{{ date | date: 'd MMM yyyy' }}
+              @if (days(date); as count) {
+                @if (count > 0) {
+                  · {{ count }} d
+                }
+              }
+            </span>
+          } @else {
+            <span>No date available</span>
+          }
+        </li>
+      </ol>
+    </section>
+
+    <section class="viz-panel run-progress" aria-labelledby="viz-run-progress">
+      <h2 id="viz-run-progress">Run progress</h2>
+      <ol class="progress-stops">
+        <li [class.complete]="progress() >= 0">Sensor readings</li>
+        <li [class.complete]="progress() >= 1" [class.detected]="detected()">
+          {{ detected() ? 'Anomaly detected' : 'Assessment' }}
+        </li>
+        <li [class.complete]="progress() >= 2">
+          {{ life()?.observed_limit ? 'Limit reached' : 'Life estimate' }}
+        </li>
+      </ol>
+      <p class="run-state" [class.active]="running()">
+        <i aria-hidden="true"></i
+        >{{
+          running() ? 'Running' : feed.lost() || feed.problem() ? 'Connection interrupted' : 'Paused'
+        }}
+      </p>
+    </section>
+  } @else {
+    <section class="viz-panel empty-state">
+      @if (feed.loading() || catalogue.loading()) {
+        <h2>Loading equipment…</h2>
+      } @else if (catalogue.problem() || !feed.view()) {
+        <h2>Couldn’t load the current dataset</h2>
+        <button type="button" class="secondary" (click)="refresh()">Retry</button>
+      } @else if (playbackTarget(); as target) {
+        <h2>No equipment readings for {{ target }}</h2>
+      } @else {
+        <h2>No {{ domainName() | lowercase }} readings in this run</h2>
+        <p>Current dataset: {{ datasetName(feed.view()?.fixture) }}.</p>
+        @if (feed.reset() && running()) {
+          <p>Pause the run in <a routerLink="/pm/playback">Playback</a> to switch datasets.</p>
+        } @else if (feed.reset()) {
+          <p>Choose a dataset in Playback to view its equipment.</p>
+        } @else {
+          <p>Select a category in the current dataset, or ask a platform administrator to switch datasets.</p>
+        }
+      }
+    </section>
+  }
+</div>

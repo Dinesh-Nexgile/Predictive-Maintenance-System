@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
 import { SessionStore } from './core/session';
+import { workspaceHome } from './core/home';
 
 export const signedIn: CanActivateFn = (route, state) => {
   const store = inject(SessionStore),
@@ -12,10 +13,13 @@ export const signedIn: CanActivateFn = (route, state) => {
   return !permission || store.can(permission) || router.createUrlTree(['/denied']);
 };
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'account' },
+  { path: '', pathMatch: 'full', redirectTo: () => workspaceHome(inject(SessionStore).current()) },
   {
     path: 'login',
-    canActivate: [() => (inject(SessionStore).current() ? inject(Router).createUrlTree(['/account']) : true)],
+    canActivate: [() => {
+      const session = inject(SessionStore).current();
+      return session ? inject(Router).parseUrl(workspaceHome(session)) : true;
+    }],
     loadComponent: () => import('./core/account').then((m) => m.LoginPageComponent),
   },
   {

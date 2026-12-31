@@ -1,0 +1,181 @@
+@let sample = dataset();
+@let canSwitch = sample.sample_at && feed.reset() && feed.view()?.fixtures?.includes(sample.fixture);
+<section #section class="panel catalogue" [class.show-readings]="showReadings()"
+  [attr.aria-labelledby]="'catalogue-' + sample.fixture">
+  <div class="line catalogue-header">
+    <div>
+      <div class="title">
+        <h2 [id]="'catalogue-' + sample.fixture">{{ heading() }}</h2>
+        <span class="tag">{{ sample.items.length }} demo {{ sample.items.length === 1 ? 'asset' : 'assets' }}</span>
+      </div>
+      <div class="sample-time">
+        <app-glyph path="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2" />
+        Simulated sample · <time [attr.datetime]="sample.sample_at">{{ sample.sample_at | siteDate }}</time>
+      </div>
+    </div>
+    <div class="tools">
+      <button type="button" class="quiet readings-toggle" [attr.aria-pressed]="showReadings()"
+        (click)="showReadings.set(!showReadings())">
+        <app-glyph path="M2 12h5l3-9 4 18 3-9h5" /> Compare readings
+      </button>
+      @if (showReadings()) {
+        <button type="button" class="precision" [attr.aria-pressed]="precise()" (click)="precise.set(!precise())">
+          <span aria-hidden="true"></span> Full precision
+        </button>
+      }
+      @if (canSwitch) {
+        <a routerLink="/pm/playback" fragment="simulation-settings">Switch dataset in Playback
+          <app-glyph path="M4 12h16m-6-6 6 6-6 6" />
+        </a>
+      }
+    </div>
+  </div>
+  @if (sample.sample_at && !canSwitch && feed.control()) {
+    <p class="hint">A platform administrator can load this dataset from Settings.</p>
+  }
+
+  <ng-template #value let-reading>
+    @if (reading.value !== null) {
+      <span class="value" [title]="reading.value + ' ' + reading.unit">
+        {{ reading.value | number: digits(reading) }} <small>{{ reading.unit }}</small>
+      </span>
+    } @else {
+      <small>Not recorded</small>
+    }
+  </ng-template>
+
+  @if (showReadings()) {
+    @if (comparison(); as view) {
+      <div class="comparison">
+        <div class="table-frame">
+          <table [class.mixed]="view.mixed" [class.precise]="precise()"
+            [attr.aria-label]="heading() + ' sample readings'">
+            <thead>
+              <tr class="groups">
+                <th [attr.scope]="view.mixed ? 'colgroup' : 'col'" [attr.colspan]="view.mixed ? 2 : 1">
+                  <div class="group-title">{{ view.name }}</div>
+                </th>
+                @for (group of view.groups; track $index) {
+                  <th scope="colgroup" [attr.colspan]="group.columns.length" [class.alt]="$odd">
+                    <div class="group-title">
+                      <app-glyph path="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10M8 5l9 5" />
+                      {{ group.name }}
+                      @if (group.profile) { <small>{{ group.profile }} · Rev {{ group.revision }}</small> }
+                    </div>
+                  </th>
+                }
+              </tr>
+              <tr class="labels">
+                <th scope="col" [attr.aria-sort]="sort().column === null ? sort().direction : null">
+                  <button type="button" (click)="orderBy(null)">Asset tag</button>
+                </th>
+                @if (view.mixed) { <th scope="col">Component</th> }
+                @for (group of view.groups; track $index) {
+                  @for (field of group.columns; track field.key) {
+                    <th scope="col" [class.start]="$first"
+                      [attr.aria-sort]="sort().column === field.key ? sort().direction : null">
+                      @let unit = view.repeated.has(field.channel.name) ? ' (' + field.channel.unit + ')' : '';
+                      <button type="button" (click)="orderBy(field.key)"
+                        [attr.aria-label]="'Sort by ' + group.name + ' ' + field.channel.name + unit">
+                        {{ words(field.channel.name) }}{{ unit }}
+                      </button>
+                    </th>
+                  }
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of visibleRows(); track item.tag) {
+                @for (part of view.mixed && item.components.length ? item.components : [undefined]; track $index) {
+                  <tr>
+                    @if ($first) {
+                      <th scope="row" [attr.rowspan]="$count">
+                        {{ item.tag }}
+                        @if (view.mixed) { <small class="asset-name">{{ item.name }}</small> }
+                      </th>
+                    }
+                    @if (view.mixed) {
+                      <td class="component">
+                        {{ part?.name ?? '—' }}
+                        @if (part?.profile) { <small>{{ part?.profile }} · Rev {{ part?.revision }}</small> }
+                      </td>
+                    }
+                    @for (group of view.groups; track $index; let alt = $odd) {
+                      @for (field of group.columns; track field.key) {
+                        <td [class.start]="$first" [class.alt]="alt">
+                          @if (field.read(item, part); as reading) {
+                            <ng-container *ngTemplateOutlet="value; context: { $implicit: reading }" />
+                            @if (reading.value !== null && field.peak > 0) {
+                              <span class="track" aria-hidden="true">
+                                <span [style.width.%]="reading.value / field.peak * 100"></span>
+                              </span>
+                            }
+                          } @else {
+                            <span class="absent" aria-hidden="true">—</span><span class="sr-only">Not applicable</span>
+                          }
+                        </td>
+                      }
+                    }
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    <ul class="catalogue-grid" [class.compact]="comparison()">
+      @for (item of visibleRows(); track item.tag) {
+        <li class="catalogue-item">
+          <h3><span>{{ item.tag }}</span> {{ item.name }}</h3>
+          @for (part of item.components; track $index) {
+            <div class="part">
+              <div class="part-heading">
+                <strong>{{ part.name }}</strong>
+                @if (part.profile) { <small>{{ part.profile }} · Rev {{ part.revision }}</small> }
+              </div>
+              <dl class="catalogue-values" [class.precise]="precise()" [attr.aria-label]="part.name + ' readings'">
+                @for (reading of part.signals; track reading.code) {
+                  <div>
+                    <dt>
+                      <app-glyph [path]="icons[reading.code] || 'M3 3v18h18M6 15l5-6 4 3 6-7'" />
+                      {{ words(reading.name) }}
+                    </dt>
+                    <dd><ng-container *ngTemplateOutlet="value; context: { $implicit: reading }" /></dd>
+                  </div>
+                }
+              </dl>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <app-equipment-table [label]="heading()" [rows]="visibleRows()" [sample]="sampleContext()" />
+  }
+  @if (showReadings() || pages().length > 1) {
+    <div class="catalogue-footer">
+      @if (showReadings() && comparison()) {
+        <small class="scale">Bars compare readings with the highest value in each column{{ pages().length > 1 ? ' across all pages' : '' }}.</small>
+      }
+      @if (pages().length > 1) {
+        <div class="pager" role="group" [attr.aria-label]="heading() + ' pagination'">
+          <span role="status">{{ offset() + 1 }}–{{ offset() + visibleRows().length }} of {{ rows().length }} assets</span>
+          <div class="page-buttons">
+            <button type="button" aria-label="Previous page" [disabled]="page() === 1" (click)="goToPage(page() - 1, section)">
+              <app-glyph path="m15 6-6 6 6 6" />
+            </button>
+            @for (number of pages(); track number) {
+              <button type="button" [attr.aria-label]="'Page ' + number"
+                [attr.aria-current]="page() === number ? 'page' : null" (click)="goToPage(number, section)">{{ number }}</button>
+            }
+            <button type="button" aria-label="Next page" [disabled]="page() === pages().length" (click)="goToPage(page() + 1, section)">
+              <app-glyph path="m9 6 6 6-6 6" />
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>

@@ -1,58 +1,125 @@
-import { Component, effect, inject } from '@angular/core';
+import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { SyntheticBannerComponent, ClockComponent } from '../shared/display';
+import { AlertCountStore } from '../pm/alert-count';
+import { FieldPickersDirective } from '../shared/field-pickers';
 import { SessionStore } from './session';
 import { AuthService, HealthStore } from './api';
+import { workspaceHome } from './home';
+import { workspaceSections } from './navigation';
+
+const accountIcon = 'M12 13a5 5 0 1 0 0-10a5 5 0 1 0 0 10M3 21q1-6 9-6t9 6';
+
+function measureSidebarMode() {
+  if (window.matchMedia?.('(min-width: 560px)').matches ?? window.innerWidth >= 560) return 'docked';
+  // A zoomed desktop tab can have a phone-sized viewport inside a wide window.
+  return window.outerWidth >= 560 && window.matchMedia?.('(any-pointer: fine)').matches
+    ? 'rail' : 'drawer';
+}
+
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, SyntheticBannerComponent, ClockComponent],
+  hostDirectives: [FieldPickersDirective],
+  styleUrl: './workspace.css',
+  host: {
+    '(document:pointerdown)': 'closeProfileOnOutsidePress($event)',
+    '(window:resize)': 'updateSidebarMode()',
+  },
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgTemplateOutlet, CdkTrapFocus],
   template: `
-    <a href="#content" class="skip" (click)="$event.preventDefault(); content.focus()">Skip to content</a>
-    <app-synthetic-banner />
+    <a href="#content" class="skip" (click)="$event.preventDefault(); skipToContent(content)">Skip to content</a>
     @if (session.user(); as me) {
       <div class="workspace">
-        <aside>
-          <a class="brand" routerLink="/account"><img src="aimi.svg" alt="" width="40" height="40" />AIMI</a>
-          <nav aria-label="Workspace">
-            @for (link of links; track link.path) {
-              @if (
-                (!link.permission || session.can(link.permission)) &&
-                (!me.must_change_password || link.path === '/account/password')
-              ) {
+        <div class="body" [attr.inert]="drawerOpen() ? '' : null">
+          <header class="topline">
+            <div class="topline-context">
+              <a class="brand" [routerLink]="homeRoute()" [class.compact-brand]="sidebarCollapsed()"
+                [attr.title]="sidebarCollapsed() ? 'Predictive Maintenance · AIMI Labs' : null">
+                <span class="brand-icon" aria-hidden="true">
+                  <svg viewBox="0 0 44 48" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 18v-5L22 3l18 10v5M4 30v5l18 10 18-10v-5" />
+                    <path d="M2 25h11l5-11 7 20 5-12 2 3h10" />
+                  </svg>
+                </span>
+                <span class="brand-wordmark" [class.sr-only]="sidebarCollapsed()">
+                  <strong>Predictive Maintenance</strong>
+                  <span>AIMI Labs</span>
+                </span>
+                <span class="sr-only">Home</span>
+              </a>
+              @if (sections().length) {
+                <button
+                  #menu
+                  type="button"
+                  class="menu-toggle"
+                  aria-label="Menu"
+                  aria-controls="workspace-menu"
+                  [attr.aria-expanded]="sidebarOpen()"
+                  [title]="sidebarToggleTitle()"
+                  (click)="toggleMenu()"
+                  (keydown.escape)="dismissMenu()"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <path d="M9 4v16" />
+                    <path [attr.d]="sidebarOpen() ? 'm16 9-3 3 3 3' : 'm13 9 3 3-3 3'" />
+                  </svg>
+                </button>
+              }
+              <p class="topline-purpose">Monitor equipment health and plan service</p>
+            </div>
+            <div
+              #profile
+              class="profile-disclosure"
+              (focusout)="leaveProfileFocus($event, profile)"
+              (keydown.escape)="dismissProfile(profileButton)"
+            >
+              <ng-template #profileName>
+                <strong>{{ me.display_name }}</strong>
+                <small><span aria-hidden="true">&#64;</span>{{ me.username }}</small>
+              </ng-template>
+              <button
+                #profileButton
+                type="button"
+                class="profile-trigger"
+                aria-controls="profile-actions"
+                [attr.aria-expanded]="profileOpen()"
+                (click)="toggleProfile()"
+              >
+                <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+                <span class="sr-only">Account menu for</span>
+                <span class="profile-name">
+                  <ng-container [ngTemplateOutlet]="profileName" />
+                </span>
+                <svg class="profile-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+              <div id="profile-actions" class="profile-menu" [hidden]="!profileOpen()">
+                <div class="profile-summary" aria-hidden="true">
+                  <ng-container [ngTemplateOutlet]="profileName" />
+                </div>
                 <a
-                  [routerLink]="link.path"
+                  [routerLink]="me.must_change_password ? '/account/password' : '/account'"
                   routerLinkActive="current"
                   ariaCurrentWhenActive="page"
-                  [routerLinkActiveOptions]="{ exact: !link.path.startsWith('/pm/') }"
+                  (click)="openAccount(content)"
                 >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.7"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path [attr.d]="link.icon" />
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                    <path [attr.d]="accountIcon" />
                   </svg>
-                  {{ link.label }}</a
-                >
-              }
-            }
-          </nav>
-          <section class="profile">
-            <strong>{{ me.display_name }}</strong><span>{{ me.username }}</span>
-            <button type="button" class="outline" (click)="logout()">Sign out</button>
-          </section>
-        </aside>
-        <div class="body">
-          <header class="topline">
-            <span>Predictive maintenance</span>
-            @if (!router.lastSuccessfulNavigation()?.finalUrl?.toString()?.startsWith('/pm/assets')) {
-              <app-clock [clock]="health.status()?.synthetic_at ?? null" />
-            }
+                  My account
+                </a>
+                <button type="button" (click)="logout()">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M16 7l5 5-5 5m5-5H9" />
+                  </svg>
+                  Sign out
+                </button>
+              </div>
+            </div>
           </header>
           @if (session.phase() === 'expiring') {
             <div role="alert" class="warning">
@@ -64,145 +131,216 @@ import { AuthService, HealthStore } from './api';
             <p role="alert" class="problem">{{ session.message() }}</p>
           }
         </div>
+        @if (sections().length) {
+          <div class="sidebar-backdrop" aria-hidden="true" [class.open]="drawerOpen()" (click)="dismissMenu()"></div>
+          <aside
+            id="workspace-menu"
+            class="workspace-sidebar"
+            [class.open]="sidebarVisible()"
+            [class.collapsed]="sidebarCollapsed()"
+            [attr.role]="drawerOpen() ? 'dialog' : null"
+            [attr.aria-modal]="drawerOpen() ? 'true' : null"
+            [attr.aria-labelledby]="drawerOpen() ? 'workspace-menu-title' : null"
+            [attr.inert]="sidebarVisible() ? null : ''"
+            [attr.aria-hidden]="sidebarVisible() ? null : 'true'"
+            [cdkTrapFocus]="drawerOpen()"
+            (keydown.escape)="dismissMenu()"
+          >
+            <div class="sidebar-header">
+              <p id="workspace-menu-title">Navigation</p>
+              <button
+                #drawerClose
+                type="button"
+                class="drawer-close quiet"
+                aria-label="Close sidebar"
+                (click)="dismissMenu()"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+            <div class="sidebar-menu">
+              <nav aria-label="Workspace">
+                @if (featureSections().length) {
+                  <div class="feature-links">
+                    @for (section of featureSections(); track section.label) {
+                      <ng-container [ngTemplateOutlet]="navGroup" [ngTemplateOutletContext]="{ $implicit: section }" />
+                    }
+                  </div>
+                }
+                @if (demoSection(); as demo) {
+                  <div class="demo-dock">
+                    <ng-container [ngTemplateOutlet]="navGroup" [ngTemplateOutletContext]="{ $implicit: demo }" />
+                  </div>
+                }
+                <ng-template #navGroup let-section>
+                  <div class="nav-section" role="group" [attr.aria-label]="section.label">
+                    <p class="nav-label" aria-hidden="true">{{ section.label }}</p>
+                    @for (link of section.links; track link.path) {
+                      @let isAlerts = link.path === '/pm/alerts';
+                      @let count = isAlerts ? alerts.count() : null;
+                      <div class="nav-item">
+                        <a
+                          class="nav-link"
+                          [class.has-alert-count]="count !== null && count > 0"
+                          [routerLink]="link.path"
+                          routerLinkActive="current"
+                          ariaCurrentWhenActive="page"
+                          [routerLinkActiveOptions]="{ exact: !link.path.startsWith('/pm/') }"
+                          [attr.aria-label]="link.label"
+                          [attr.aria-description]="isAlerts ? alerts.label() : null"
+                          [attr.title]="sidebarCollapsed() ? (isAlerts && alerts.label() ? alerts.label() : link.label) : null"
+                          (click)="closeMenu(content)"
+                        >
+                          <span class="nav-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                              <path [attr.d]="link.icon" />
+                            </svg>
+                          </span>
+                          <span class="nav-text">{{ link.label }}</span>
+                          @if (section.label === 'Demo') {
+                            <span class="nav-arrow" aria-hidden="true">›</span>
+                          }
+                        </a>
+                        <!-- The changing count describes the link and is separate from its stable name. -->
+                        @if (count !== null && count > 0) {
+                          <span class="nav-alert-count" aria-hidden="true">{{ count > 99 ? '99+' : count }}</span>
+                        }
+                      </div>
+                    }
+                  </div>
+                </ng-template>
+              </nav>
+            </div>
+          </aside>
+        }
       </div>
     }
-    <main #content id="content" tabindex="-1" [class.signed-in]="session.user()"><router-outlet /></main>
+    <main
+      #content id="content" tabindex="-1"
+      [class.signed-in]="session.user()" [class.has-sidebar]="sidebarDocked()"
+      [class.sidebar-collapsed]="sidebarCollapsed() || sidebarMode() === 'rail'" [attr.inert]="drawerOpen() ? '' : null"
+    >
+      <router-outlet />
+    </main>
   `,
 })
 export class ShellComponent {
   readonly session = inject(SessionStore);
   readonly auth = inject(AuthService);
   readonly health = inject(HealthStore);
+  readonly alerts = inject(AlertCountStore);
   readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
-  readonly links = [
-    { path: '/account', label: 'My account', icon: 'M12 13a5 5 0 1 0 0-10a5 5 0 1 0 0 10M3 21q1-6 9-6t9 6' },
-    {
-      path: '/pm/assets',
-      label: 'Equipment',
-      permission: 'pm.asset.read',
-      icon: 'M4 3h16v18H4zM7 8h3l2-3 2 6 1-3h2M7 15h10m-10 3h6',
-    },
-    {
-      path: '/pm/alerts',
-      label: 'Alerts',
-      permission: 'pm.asset.read',
-      icon: 'M5 16h14l-1-3V9a6 6 0 0 0-12 0v4zM10 20q2 2 4 0M12 7v3m0 3v.1',
-    },
-    {
-      path: '/pm/schedule',
-      label: 'Schedule',
-      permission: 'pm.asset.read',
-      icon: 'M3 5h18v16H3zM3 10h18M7 3v4m10-4v4M7 14h3m3 3h3',
-    },
-    {
-      path: '/pm/planning-inputs',
-      label: 'Planning inputs',
-      permission: 'pm.planning.manage',
-      icon: 'M3 5h18v16H3zM3 10h18M7 3v4m10-4v4M12 13v5m-2.5-2.5h5',
-    },
-    {
-      path: '/pm/jobs',
-      label: 'My jobs',
-      permission: 'pm.asset.read',
-      icon: 'M8 4H4v17h16V4h-4M8 2h8v5H8zM8 14l3 3 5-6',
-    },
-    {
-      path: '/pm/readiness',
-      label: 'Readiness',
-      permission: 'pm.asset.read',
-      icon: 'M3 18a10 10 0 1 1 18 0zM12 15l4-6M6 12h1m5-6v1m6 5h1',
-    },
-    {
-      path: '/pm/costs',
-      label: 'Cost impact',
-      permission: 'pm.asset.read',
-      icon: 'M6 4h12M6 8h12M8 4h2a4 4 0 0 1 0 8H7l8 8',
-    },
-    {
-      path: '/pm/decisions',
-      label: 'Decision history',
-      permission: 'pm.history.read',
-      icon: 'M3 10a9 9 0 1 1 1 7M3 5v5h5M12 7v5l3 2',
-    },
-    {
-      path: '/pm/what-if',
-      label: 'What-if planning',
-      permission: 'pm.plan.edit',
-      icon: 'M4 5h4v4H4zM8 7h5m0 0v11h4M13 7h4m1-2h3v4h-3zm0 11h3v4h-3z',
-    },
-    {
-      path: '/pm/resources',
-      label: 'Resources',
-      permission: 'pm.asset.read',
-      icon: 'M3 3h18v18H3zM3 10h18M10 10v11M7 6h3',
-    },
-    {
-      path: '/pm/recurring',
-      label: 'Recurring issues',
-      permission: 'pm.asset.read',
-      icon: 'M5 6a9 9 0 0 1 16 5M3 13a9 9 0 0 0 16 5M5 2v5h5m9 15v-5h-5',
-    },
-    {
-      path: '/pm/forecast-review',
-      label: 'Forecast review',
-      permission: 'pm.asset.read',
-      icon: 'M3 4v16h18M6 13l5-6 4 4 6-7M13 16l2 2 6-6',
-    },
-    {
-      path: '/pm/continuity',
-      label: 'Continuity',
-      permission: 'pm.asset.read',
-      icon: 'M3 12h4l3-8 4 16 3-8h4',
-    },
-    {
-      path: '/pm/playback',
-      label: 'Playback',
-      permission: 'pm.feed.control',
-      icon: 'M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M10 8l6 4-6 4z',
-    },
-    {
-      path: '/pm/models',
-      label: 'Models',
-      permission: 'pm.model.read',
-      icon: 'M3 19h18M5 16V9h3v7zM11 16V4h3v12zM17 16v-5h3v5z',
-    },
-    {
-      path: '/admin/master-data',
-      label: 'Master data',
-      permission: 'pm.master.manage',
-      icon: 'M3 6q9-6 18 0v12q-9 6-18 0zM3 6q9 6 18 0M3 12q9 6 18 0',
-    },
-    {
-      path: '/admin/users',
-      label: 'Users & roles',
-      permission: 'core.user.manage',
-      icon: 'M8 13a4 4 0 1 0 0-8a4 4 0 1 0 0 8M1 21q1-6 7-6t7 6m0-16a4 4 0 0 1 0 8m2 2q5 1 6 6',
-    },
-    {
-      path: '/admin/settings',
-      label: 'Settings',
-      permission: 'core.config.manage',
-      icon: 'M3 6h7m4 0h7M3 12h12m4 0h2M3 18h3m4 0h11M10 4v4M15 10v4M6 16v4',
-    },
-    {
-      path: '/admin/audit',
-      label: 'Audit trail',
-      permission: 'core.audit.read',
-      icon: 'M5 2h14v20H5ZM8 7h8M8 12h8M8 17h5',
-    },
-    {
-      path: '/account/password',
-      label: 'Change password',
-      icon: 'M5 10h14v11H5ZM8 10V6a4 4 0 1 1 8 0v4M12 14v3',
-    },
-  ];
+  private readonly injector = inject(Injector);
+  readonly sidebarMode = signal(measureSidebarMode());
+  private readonly compactSidebar = computed(() => this.sidebarMode() !== 'docked');
+  private readonly menu = viewChild<ElementRef<HTMLButtonElement>>('menu');
+  private readonly drawerClose = viewChild<ElementRef<HTMLButtonElement>>('drawerClose');
+  private readonly desktopMenuOpen = signal(true);
+  private readonly mobileMenuOpen = signal(false);
+  readonly accountIcon = accountIcon;
+  readonly homeRoute = computed(() => workspaceHome(this.session.current()));
+  readonly profileOpen = signal(false);
+  readonly initials = this.session.initials;
+  readonly sections = computed(() => workspaceSections(this.session.current()));
+  private readonly hasAlerts = computed(() => this.sections().some(({ links }) => links.some(({ path }) => path === '/pm/alerts')));
+  readonly drawerOpen = computed(() => this.compactSidebar() && this.mobileMenuOpen() && this.sections().length > 0);
+  readonly sidebarOpen = computed(() => this.compactSidebar() ? this.drawerOpen() : this.desktopMenuOpen());
+  readonly sidebarDocked = computed(() => this.sidebarMode() !== 'drawer' && this.sections().length > 0);
+  readonly sidebarCollapsed = computed(() => this.sidebarDocked() && !this.sidebarOpen());
+  readonly sidebarVisible = computed(() => this.sidebarDocked() || this.drawerOpen());
+  readonly sidebarToggleTitle = computed(() => {
+    if (this.compactSidebar()) return this.drawerOpen() ? 'Close sidebar' : 'Open sidebar';
+    return this.desktopMenuOpen() ? 'Collapse sidebar' : 'Expand sidebar';
+  });
+  readonly featureSections = computed(() => this.sections().filter((section) => section.label !== 'Demo'));
+  readonly demoSection = computed(() => this.sections().find((section) => section.label === 'Demo'));
+
+  updateSidebarMode() {
+    this.sidebarMode.set(measureSidebarMode());
+  }
+
+  leaveProfileFocus(event: FocusEvent, profile: HTMLElement) {
+    if (!(event.relatedTarget instanceof Node) || !profile.contains(event.relatedTarget))
+      this.closeProfile();
+  }
+
+  toggleProfile() {
+    this.mobileMenuOpen.set(false);
+    this.profileOpen.update((open) => !open);
+  }
+
+  dismissProfile(trigger: HTMLButtonElement) {
+    if (!this.profileOpen()) return;
+    this.closeProfile();
+    trigger.focus();
+  }
+
+  closeProfileOnOutsidePress(event: PointerEvent) {
+    if (this.profileOpen() && event.target instanceof Element && !event.target.closest('.profile-disclosure'))
+      this.closeProfile();
+  }
+
+  openAccount(content: HTMLElement) {
+    this.closeProfile();
+    if (this.drawerOpen()) this.closeMenu(content);
+    else content.focus({ preventScroll: true });
+  }
+
+  private closeProfile() {
+    this.profileOpen.set(false);
+  }
+
+  toggleMenu() {
+    this.closeProfile();
+    if (!this.compactSidebar()) {
+      this.desktopMenuOpen.update((open) => !open);
+    } else if (this.drawerOpen()) {
+      this.dismissMenu();
+    } else {
+      this.mobileMenuOpen.set(true);
+      afterNextRender(() => {
+        if (this.drawerOpen()) this.drawerClose()?.nativeElement.focus({ preventScroll: true });
+      }, { injector: this.injector });
+    }
+  }
+
+  dismissMenu() {
+    if (!this.sidebarOpen()) return;
+    this.closeProfile();
+    if (this.compactSidebar()) this.mobileMenuOpen.set(false);
+    else this.desktopMenuOpen.set(false);
+    afterNextRender(() => this.menu()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
+  }
+
+  closeMenu(content: HTMLElement) {
+    if (!this.drawerOpen()) return;
+    this.mobileMenuOpen.set(false);
+    afterNextRender(() => content.focus({ preventScroll: true }), { injector: this.injector });
+  }
+
+  skipToContent(content: HTMLElement) {
+    if (this.drawerOpen()) this.closeMenu(content);
+    else content.focus();
+  }
+
   constructor() {
+    effect((onCleanup) => {
+      if (this.hasAlerts()) onCleanup(this.alerts.watch());
+    });
+    effect(() => {
+      if (!this.compactSidebar()) this.mobileMenuOpen.set(false);
+    });
     effect(() => {
       if (this.session.user()?.id && !this.health.status()) void this.health.read().catch(() => {});
     });
     effect(() => {
       if (this.session.phase() === 'expired') {
+        this.closeProfile();
+        this.mobileMenuOpen.set(false);
+        this.desktopMenuOpen.set(true);
         this.dialog.closeAll();
         void this.router.navigateByUrl('/login', { replaceUrl: true });
       }
@@ -211,6 +349,9 @@ export class ShellComponent {
   async logout() {
     await this.auth.signOut();
     if (!this.session.current()) {
+      this.closeProfile();
+      this.mobileMenuOpen.set(false);
+      this.desktopMenuOpen.set(true);
       this.dialog.closeAll();
       await this.router.navigateByUrl('/login', { replaceUrl: true });
     }

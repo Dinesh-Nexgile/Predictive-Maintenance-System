@@ -1,243 +1,343 @@
-<div class="line">
+<header class="page-header">
   <h1>Supervised playback</h1>
-  <button
-    type="button"
-    (click)="refresh()"
-    [disabled]="state.loading() || busy()"
-  >
-    Refresh status
-  </button>
+  <div class="page-header-actions supervised-heading-actions">
+    <a class="secondary" routerLink="/pm/playback">Equipment simulation</a>
+    <button type="button" [disabled]="busy() || !!feed.pending()" appPageRefresh>Refresh</button>
+  </div>
+</header>
+<div class="clocks">
+  <app-load-state [state]="state" />
+  @if (data(); as run) { <app-clock [clock]="run.clock" /> }
 </div>
-<app-load-state [state]="state" />
-<app-problem [problem]="feed.problem()" />
+<app-feed-feedback />
 <app-problem [problem]="failure()" />
 @if (data(); as run) {
-<section class="panel brief">
-  <div class="line">
-    <h2>
-      {{ run.journey ?? 'No journey' }} · {{ run.fixture }} · {{ run.target ??
-      'No target' }}
-    </h2>
-    <app-clock [clock]="run.clock" />
-  </div>
-  <ol class="progress" aria-label="Playback progress">
-    @for (step of phases; track step) {
-    <li [attr.aria-current]="step === run.phase ? 'step' : null">{{ step }}</li>
+@let hasResults = run.outcome || run.verification_samples != null || run.actual_minutes != null || run.stop_readiness || run.report_id;
+@if (run.fixture === combinedFixture) {
+  <app-quick-assessment />
+}
+@if (!feed.view()?.quick_assessment) {
+    <app-playback-results [run]="run" [recording]="visualization()?.data() ?? null">
+    <ng-container run-panel [ngTemplateOutlet]="brief" />
+    <ng-container [ngTemplateOutlet]="monitor" />
+  </app-playback-results>
+} @else {
+  <ng-container [ngTemplateOutlet]="brief" />
+  <ng-container [ngTemplateOutlet]="monitor" />
+}
+
+<ng-template #brief>
+<section class="panel brief" aria-label="Supervised run">
+  <div class="run-head">
+    <div class="run-identity">
+      <h2>{{ datasetName(run.fixture) }} @if (run.target) { · {{ run.target }} }</h2>
+      @if (feed.view()?.demo_mode; as demoMode) {
+        <span>{{ words(demoMode) }}</span>
+      }
+    </div>
+    @if (run.state !== 'unavailable') {
+      <app-playback-timeline [run]="run">
+        @if (run.state === 'done' && hasResults) {
+          <button type="button" playback-controls (click)="showResults()">View results</button>
+        }
+        @if (feed.control() && (run.state === 'running' || run.state === 'paused')) {
+          <div class="actions" playback-controls>
+            @if (run.state === 'running') {
+              <button type="button" class="primary" [disabled]="busy() || !ready()" (click)="send('pause')">
+                Pause playback
+              </button>
+            }
+            <button type="button" class="danger" [disabled]="busy() || !ready()" (click)="send('stop')">
+              Stop playback
+            </button>
+          </div>
+        }
+      </app-playback-timeline>
+    } @else if (run.fixture === combinedFixture) {
+      <p>All equipment uses the equipment simulation. Guided maintenance journeys use an individual dataset.</p>
+    } @else {
+      <p role="status"><strong>Playback unavailable</strong> — {{ run.message }}</p>
     }
-  </ol>
-  <p role="status">
-    <strong>{{ run.state }} · {{ run.phase }}</strong> — {{ run.message }}
-  </p>
-  <p>
-    Processed interval {{ run.processed_seq }} · Active {{
-    seconds(run.elapsed_ms) }} s · Held {{ seconds(run.held_ms) }} s
-  </p>
-  @if (run.state !== 'ready' && run.state !== 'unavailable') {
-  <p>
-    {{ run.mode }} · {{ run.speed }}× @if (run.target_seconds) { · Target {{
-    run.target_seconds }} s }
-  </p>
-  } @if (run.state === 'unavailable') { @if (feed.reset()) {
-  <app-reset-action /> } } @else {
-  <details [open]="run.state === 'ready'">
-    <summary>Run, signed script and named actors</summary>
-    <p>Run · <code>{{ run.run_id }}</code> · Version {{ run.version }}</p>
-    @if (run.fixture_digest) {
-    <p>Fixture SHA-256 · <code>{{ run.fixture_digest }}</code></p>
-    }
-    @if (run.profile_revision != null) {
-    <p>Profile revision · {{ run.profile_revision }}</p>
-    }
-    <p>Script SHA-256 · <code>{{ run.script_digest }}</code></p>
-    <p>Planner · pm_planner · <code>{{ run.planner_id }}</code></p>
-    <p>Technician · pm_technician · <code>{{ run.technician_id }}</code></p>
-  </details>
-  }
-</section>
-@if (feed.control()) { @if (run.state === 'ready' || run.state === 'paused') {
-<form
-  class="panel prompt"
-  (ngSubmit)="send(run.state === 'ready' ? 'start' : 'resume')"
->
-  @if (run.state === 'ready') { @if (run.journey === 'J1' && !run.replay_requested) {
-  <label
-    >Presentation
-    <select [formControl]="mode">
-      <option value="quick">Quick · 4× · 180 s · Action summaries</option>
-      <option value="standard">Standard · 2× · 300 s · Compare windows</option>
-      <option value="technical">
-        Technical · 1× · 900 s · Checks and history
-      </option>
-    </select>
-  </label>
-  } @else {
-  <strong>{{ run.mode }} · {{ run.speed }}× · Elapsed time recorded for {{ run.journey }}</strong>
-  } }
-  <label
-    >Technician password
-    <input
-      [formControl]="password"
-      type="password"
-      autocomplete="off"
-      maxlength="256"
-      required
-    />
-    @if (password.touched && password.invalid) {
-    <span role="alert">Sign in the named technician.</span> }
-  </label>
-  <label>
-    <input type="checkbox" [formControl]="consent" />
-    I authorize this script and both named synthetic actors for this run,
-    including approval, booking, service, closure and the scoped report. @if
-    (consent.touched && consent.invalid) {
-    <span role="alert">Consent is required to continue.</span> }
-  </label>
-  <div class="actions">
-    <button type="submit" class="primary" [disabled]="busy() || !ready()">
-      {{ run.state === 'ready' ? 'Start playback' : 'Resume playback' }}
+    <button type="button" class="settings-toggle" aria-controls="run-settings"
+      [attr.aria-expanded]="settingsOpen()" (click)="settingsOpen.set(!settingsOpen())">
+      <app-glyph path="M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0m6 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0" />
+      Run settings
     </button>
   </div>
-</form>
-} @if (run.state === 'running' || run.state === 'paused') {
-<div class="actions">
-  @if (run.state === 'running') {
-  <button type="button" [disabled]="busy() || !ready()" (click)="send('pause')">
-    Pause playback
-  </button>
+  <div id="run-settings" [hidden]="!settingsOpen()">
+    <app-demo-mode [locked]="run.state === 'running'" />
+    @if (feed.reset() && run.state !== 'running' && run.state !== 'paused') {
+      <details [open]="run.state === 'unavailable'">
+        <summary>Switch or reset demo dataset</summary>
+        <p>Switching loads a fresh demo. You can also reset this dataset to replay it from the beginning.</p>
+        <app-reset-action [presenter]="true" />
+        @if ((feed.view()?.fixtures?.length ?? 0) < 2) {
+          <p>For other datasets, have a platform administrator switch from Settings.</p>
+        }
+      </details>
+    }
+    @if (run.state === 'unavailable' && run.fixture !== combinedFixture) {
+      <p><a routerLink="/pm/playback">Open Playback</a></p>
+    }
+    @if (run.state !== 'unavailable') {
+      <details>
+        <summary>Run details</summary>
+        <p>{{ run.message }}</p>
+        <p>{{ run.journey }} · Version {{ run.version }}</p>
+        <p>Processed interval {{ run.processed_seq }} · Active {{ seconds(run.elapsed_ms) }} s · Held {{ seconds(run.held_ms) }} s</p>
+        <p>{{ run.mode }} · {{ run.speed }}× @if (run.target_seconds) { · Target {{ run.target_seconds }} s }</p>
+        @if (run.profile_revision != null) {
+          <p>Profile revision · {{ run.profile_revision }}</p>
+        }
+        <p>Planner · pm_planner</p>
+        <p>Technician · pm_technician</p>
+      </details>
+    }
+  </div>
+  @if (feed.control() && (run.state === 'ready' || run.state === 'paused')) {
+    <form class="prompt" (ngSubmit)="send(run.state === 'ready' ? 'start' : 'resume')">
+      <div class="setup-fields">
+        @if (run.state === 'ready' && run.journey === 'J1' && !run.replay_requested) {
+          <label>
+            Presentation
+            <select [formControl]="mode">
+              <option value="quick">Quick · 4× · 180 s · Action summaries</option>
+              <option value="standard">Standard · 2× · 300 s · Compare windows</option>
+              <option value="technical">Technical · 1× · 900 s · Checks and history</option>
+            </select>
+          </label>
+        }
+        <label>
+          Technician password
+          <input
+            [formControl]="password"
+            type="password"
+            autocomplete="off"
+            maxlength="256"
+            required
+            aria-describedby="technician-password-help"
+          />
+          <small id="technician-password-help">Use the password for pm_technician from this demo.</small>
+          @if (password.touched && password.invalid) {
+            <span role="alert">Sign in the named technician.</span>
+          }
+        </label>
+      </div>
+      <label class="consent">
+        <input type="checkbox" [formControl]="consent" />
+        <span>I authorize this script to approve, book, record service, close the alert, and create a report using the named demo accounts.</span>
+        @if (consent.touched && consent.invalid) {
+          <span role="alert">Consent is required to continue.</span>
+        }
+      </label>
+      <div class="actions">
+        <button type="submit" class="primary" [disabled]="busy() || !ready()">
+          {{ run.state === 'ready' ? 'Start playback' : 'Resume playback' }}
+        </button>
+      </div>
+    </form>
   }
-  <button type="button" [disabled]="busy() || !ready()" (click)="send('stop')">
-    Stop playback
-  </button>
-</div>
-} } @if (run.state !== 'unavailable') {
-<div class="inspect">
-  <section class="panel">
-    <h2>Evidence</h2>
-    <p>First warning · {{ run.first_warning | siteDate }}</p>
-    <p>
-      {{ run.first_warning ? 'First detector' : 'Current method' }} ·
-      {{ run.method ?? 'Awaiting evidence' }}
-    </p>
-    @if (run.detectors?.length) {
-    <p>Evidence at approval · {{ run.detectors?.join(', ') }}</p>
-    }
-    <p>
-      <app-basis-label basis="projected">
-        Selected forecast · {{ run.forecast_method ?? 'Awaiting evidence' }}
-      </app-basis-label>
-    </p>
-    @if (run.fallback || run.mode === 'technical') {
-    <p>Fallback · {{ run.fallback ?? 'None recorded' }}</p>
-    }
-    @if (run.alert_id) {
-    <a [routerLink]="['/pm/alerts', run.alert_id]"
-      >Review alert and inspection options</a
-    >
-    }
-    <p>
-      <app-basis-label basis="projected"
-        >Act by {{ run.deadline ?? 'Unknown' }}</app-basis-label
-      >
-    </p>
-    @if (run.mode !== 'quick') {
-    <app-basis-label basis="projected">
-      <ul class="proof">
-        @for (point of run.forecasts; track $index) {
-        <li>{{ point }}</li>
-        }
-      </ul>
-    </app-basis-label>
-    }
-  </section>
-  <section class="panel">
-    <h2>Service window</h2>
-    <p>{{ run.window_start | siteDate }} — {{ run.window_end | siteDate }}</p>
-    @if (run.job_id) {
-    <a [routerLink]="['/pm/jobs', run.job_id]">Open assigned work</a> } @if
-    (run.mode !== 'quick' && run.windows.length) {
-    <details>
-      <summary>Compare candidate windows · UTC</summary>
-      <ul class="proof">
-        @for (window of run.windows; track $index) {
-        <li>{{ window }}</li>
-        }
-      </ul>
-    </details>
-    } @if (run.mode === 'technical' && run.checks.length) {
-    <h3>Constraint checks</h3>
-    <ul class="proof">
-      @for (check of run.checks; track check) {
-      <li>{{ check }}</li>
+</section>
+</ng-template>
+<ng-template #monitor>
+  @if (run.target || selectedPart() || feed.view()?.quick_assessment) {
+    <app-playback-monitor [guided]="run" [focusId]="selectedPart()" />
+  }
+</ng-template>
+@if (run.state !== 'unavailable') {
+@let hasServiceWindow = run.job_id || run.window_start || run.windows.length;
+@if (showEvidence() || hasServiceWindow || hasResults) {
+<section class="panel inspect" aria-labelledby="journey-title" #journey tabindex="-1">
+  <header class="journey-head">
+    <h2 id="journey-title">Maintenance journey</h2>
+    <span>{{ datasetName(run.fixture) }} @if (run.target) { · {{ run.target }} }</span>
+  </header>
+  <div class="journey">
+    @if (showEvidence()) {
+    <section>
+      <h3><app-glyph path="M18 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 5 6M7 11h2l1-3 2 5 1-3h2" /> Evidence</h3>
+      <p>First warning</p>
+      <strong><time [attr.datetime]="run.first_warning">{{ run.first_warning ? (run.first_warning | date:'d MMM yyyy, HH:mm:ss':'+0530') + ' IST' : 'Pending' }}</time></strong>
+      <p>{{ run.first_warning ? 'First detector' : 'Current method' }} · {{ run.method ?? 'Awaiting evidence' }}</p>
+      @if (run.detectors?.length) {
+        <p>Evidence at approval · {{ run.detectors?.join(', ') }}</p>
       }
-    </ul>
+      <p><app-basis-label basis="projected" [badge]="false">
+        Selected forecast · @if (run.forecast_method) {
+          <app-method-label [method]="run.forecast_method" />
+        } @else { Awaiting evidence }
+      </app-basis-label></p>
+      @if (run.fallback || run.mode === 'technical') {
+        <p>{{ feed.view()?.demo_mode === 'trained_models' ? 'Assessment note' : 'Fallback' }} · {{ run.fallback ?? 'None recorded' }}</p>
+      }
+      <p><app-basis-label basis="projected">Act by {{ run.deadline ?? 'Unknown' }}</app-basis-label></p>
+      @if (run.alert_id) {
+        <a [routerLink]="['/pm/alerts', run.alert_id]">Review alert and inspection options</a>
+      }
+      @if (run.mode !== 'quick' && run.forecasts.length) {
+        <details [open]="run.mode === 'technical'">
+          <summary>Forecast history</summary>
+          <app-basis-label basis="projected" [badge]="false">
+            <ul class="proof">
+              @for (point of run.forecasts; track $index) { <li>{{ point }}</li> }
+            </ul>
+          </app-basis-label>
+        </details>
+      }
+    </section>
     }
-  </section>
-  <section class="panel">
-    <h2>Verified results</h2>
-    <p>Parent readiness · {{ run.readiness ?? 'Unknown' }}</p>
-    <p>During service · {{ run.stop_readiness ?? 'Unknown' }}</p>
-    <p>Outcome · {{ run.outcome ?? 'Pending verification' }}</p>
-    @if (run.verification_samples != null) {
-    <p>Comparable healthy readings · {{ run.verification_samples }}</p>
+    @if (hasServiceWindow) {
+    <section>
+      <h3><app-glyph path="M3 5h18v16H3zM3 10h18M7 3v4m10-4v4m-9 8 3 3 5-5" /> Service window</h3>
+      @if (run.window_start) {
+        <dl class="window">
+          <div><dt>Start</dt><dd><time [attr.datetime]="run.window_start">{{ run.window_start | date:'d MMM yyyy, HH:mm:ss':'+0530' }} IST</time></dd></div>
+          <div><dt>End</dt><dd><time [attr.datetime]="run.window_end">{{ run.window_end ? (run.window_end | date:'d MMM yyyy, HH:mm:ss':'+0530') + ' IST' : 'Pending' }}</time></dd></div>
+        </dl>
+      } @else { <p>Booking pending</p> }
+      @if (run.job_id) {
+        <a [routerLink]="['/pm/jobs', run.job_id]">Open assigned work</a>
+      }
+      @if (run.mode !== 'quick' && run.windows.length) {
+        <details>
+          <summary>Compare candidate windows · UTC</summary>
+          <ul class="proof">
+            @for (window of run.windows; track $index) { <li>{{ window }}</li> }
+          </ul>
+        </details>
+      }
+      @if (run.mode === 'technical' && run.checks.length) {
+        <h4>Constraint checks</h4>
+        <ul class="proof">
+          @for (check of run.checks; track check) { <li>{{ check }}</li> }
+        </ul>
+      }
+    </section>
     }
-    <p>
-      <app-basis-label basis="recorded"
-        >Downtime · {{ run.actual_minutes ?? 'Unknown' }} min</app-basis-label
-      >
-    </p>
-    <p>
-      <app-basis-label basis="assumed"
-        >Breakdown comparison · {{ run.assumed_minutes ?? 'Unknown' }} min</app-basis-label
-      >
-    </p>
-    <p>
-      <app-basis-label basis="estimated"
-        >Time saved · {{ run.estimated_minutes ?? 'Unknown' }}
-        min</app-basis-label
-      >
-    </p>
+    @if (hasResults) {
+    <section class="verified">
+      <h3><app-glyph path="M12 2 3 6v6c0 5 5 9 9 10 4-1 9-5 9-10V6zM8 12l3 3 5-6" /> Verified results</h3>
+      <p>Outcome · <strong>{{ run.outcome ? words(run.outcome) : 'Pending verification' }}</strong></p>
+      <p>Parent readiness · {{ run.readiness ?? 'Unknown' }}</p>
+      <p>During service · {{ run.stop_readiness ?? 'Unknown' }}</p>
+      @if (run.verification_samples != null) {
+        <p>Comparable healthy readings · {{ run.verification_samples }}</p>
+      }
+      @if (run.matches_previous != null) {
+        <p>{{ run.matches_previous ? 'Replay matches the previous business results.' : 'The business results changed. Review before continuing.' }}</p>
+      }
+    </section>
+    }
+  </div>
+  @if (hasResults) {
+    <div class="comparison">
+      <div>
+        <app-basis-label basis="recorded">Downtime</app-basis-label>
+        <strong>{{ run.actual_minutes == null ? 'Unknown' : run.actual_minutes + ' min' }}</strong>
+        @if (run.actual_minutes != null) {
+          <span class="track" aria-hidden="true"><span [style.width.%]="100 * run.actual_minutes / comparisonScale()"></span></span>
+        }
+      </div>
+      <div>
+        <app-basis-label basis="assumed">Breakdown comparison</app-basis-label>
+        <strong>{{ run.assumed_minutes == null ? 'Unknown' : run.assumed_minutes + ' min' }}</strong>
+        @if (run.assumed_minutes != null) {
+          <span class="track assumed" aria-hidden="true"><span [style.width.%]="100 * run.assumed_minutes / comparisonScale()"></span></span>
+        }
+      </div>
+      <div class="saving">
+        <app-basis-label basis="estimated">Time saved</app-basis-label>
+        <strong>{{ run.estimated_minutes == null ? 'Unknown' : run.estimated_minutes + ' min' }}</strong>
+      </div>
+    </div>
     @if (run.report_id) {
-    <app-report-download [reportId]="run.report_id" (denied)="state.clear()" />
-    } @if (run.result_digest) {
-    <small>Result SHA-256 · {{ run.result_digest }}</small> } @if
-    (run.matches_previous != null) {
-    <p>
-      {{ run.matches_previous ? 'Replay matches the previous business results.'
-      : 'The business results changed. Review before continuing.' }}
-    </p>
+      <app-report-download [reportId]="run.report_id" (denied)="state.clear()" />
     }
-  </section>
-</div>
+  }
+</section>
+}
 @if (run.steps.length) {
-<details class="panel" [open]="run.mode === 'technical'">
-  <summary>Recorded actions · latest {{ run.steps.length }}</summary>
-  <ol class="proof">
-    @for (step of run.steps; track step.seq) {
-    <li>
-      {{ step.seq }} · {{ step.phase }} · {{ step.action }} · {{ step.actor ===
-      run.planner_id ? 'Planner' : 'Technician' }} <br />Synthetic {{
-      step.synthetic_at | siteDate }} · Recorded {{ step.real_at | siteDate }}
-    </li>
+<details #log class="panel log" [open]="run.mode === 'technical'">
+  <summary>Recorded actions <span class="tag">Latest {{ run.steps.length }}</span></summary>
+  <div class="filters">
+    <div class="actions" role="group" aria-label="Filter by actor">
+      @for (name of ['All', 'Planner', 'Technician']; track name) {
+        <button type="button" [attr.aria-pressed]="actorFilter() === name" (click)="actorFilter.set(name)">{{ name }}</button>
+      }
+    </div>
+    <label class="log-search">
+      <app-glyph path="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6" />
+      <input type="search" aria-label="Search recorded actions" placeholder="Search actions or phases" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </label>
+    @if (run.steps.length > 5) {
+      <label class="page-size">Rows per page
+        <select [ngModel]="actionPageSize()" (ngModelChange)="actionPageSize.set($event)">
+          @for (size of [5, 10, 20]; track size) { <option [ngValue]="size">{{ size }}</option> }
+        </select>
+      </label>
+    }
+  </div>
+  @if (actions().length) {
+    <div class="log-head" aria-hidden="true">
+      <span>Action</span><span>Phase</span><span>Role</span><span>Synthetic time</span><span>Recorded time</span>
+    </div>
+  }
+  <ol [attr.start]="actionStart() + 1">
+    @for (step of visibleActions(); track step.seq) {
+      <li [attr.value]="step.seq">
+        <span class="sequence">{{ step.seq }}</span>
+        <strong>{{ step.label }}</strong>
+        <span class="phase"><span class="sr-only">Phase </span>{{ step.phase }}</span>
+        <span class="actor" [class.technician]="step.actorName === 'Technician'">{{ step.actorName }}</span>
+        <time [attr.datetime]="step.synthetic_at"><small>Synthetic time</small>{{ step.synthetic_at | date:'dd MMM yyyy, HH:mm:ss':'+0530' }}</time>
+        <time [attr.datetime]="step.real_at"><small>Recorded time</small>{{ step.real_at | date:'dd MMM yyyy, HH:mm:ss':'+0530' }}</time>
+      </li>
+    } @empty {
+      <li class="no-matches">No actions match these filters.</li>
     }
   </ol>
-  <a routerLink="/pm/history">Open decision history</a>
+  <div class="log-footer">
+    <span role="status">
+      @if (actions().length) { {{ actionStart() + 1 }}–{{ actionStart() + visibleActions().length }} of }
+      {{ actions().length }} {{ actions().length === 1 ? 'action' : 'actions' }}
+    </span>
+    @if (actionPages() > 1) {
+      <div class="pagination" role="group" aria-label="Recorded actions pagination">
+        <button type="button" aria-label="Previous page" [disabled]="actionPage() === 1" (click)="goToActionPage(actionPage() - 1, log)">
+          <app-glyph path="m15 6-6 6 6 6" />
+        </button>
+        @for (page of pageNumbers(); track $index) {
+          @if (page !== null) {
+            <button type="button" class="number" [attr.aria-label]="'Page ' + page"
+              [attr.aria-current]="actionPage() === page ? 'page' : null" (click)="goToActionPage(page, log)">{{ page }}</button>
+          } @else { <span class="gap" aria-hidden="true">…</span> }
+        }
+        <span class="current-page">Page {{ actionPage() }} of {{ actionPages() }}</span>
+        <button type="button" aria-label="Next page" [disabled]="actionPage() === actionPages()" (click)="goToActionPage(actionPage() + 1, log)">
+          <app-glyph path="m9 6 6 6-6 6" />
+        </button>
+      </div>
+    }
+  </div>
+  <div class="log-meta">
+    <a routerLink="/pm/history">Open decision history <app-glyph path="M5 12h14m-6-6 6 6-6 6" /></a>
+    <small>All times in {{ siteZone }}</small>
+  </div>
 </details>
-} } @if ((run.state === 'stopped' || run.state === 'done') && feed.control()) {
-<section class="panel">
-  <h2>Replay on a fresh run</h2>
-  <label
-    >Reason for replay
-    <input type="text" [formControl]="reason" maxlength="500" required />
-    @if (reason.touched && reason.invalid) {
-    <span role="alert">Enter a reason before archiving.</span> }
-  </label>
-  <button
-    type="button"
-    class="danger"
-    [disabled]="busy() || !ready()"
-    (click)="send('replay')"
-  >
-    Replay…
-  </button>
-</section>
-} }
+}
+}
+@if ((run.state === 'stopped' || run.state === 'done') && feed.control()) {
+<details class="panel replay">
+  <summary>Replay on a fresh run</summary>
+  <div class="replay-controls">
+    <label>Reason for replay
+      <input type="text" [formControl]="reason" maxlength="500" required />
+      @if (reason.touched && reason.invalid) {
+        <span role="alert">Enter a reason before archiving.</span>
+      }
+    </label>
+    <button type="button" class="danger" [disabled]="busy() || !ready()" (click)="send('replay')">Replay…</button>
+  </div>
+</details>
+}
+}

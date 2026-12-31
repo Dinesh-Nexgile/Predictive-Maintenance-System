@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import type { Types } from "../src/app/core/session";
 import {
   accessibility,
   expect,
@@ -13,35 +14,99 @@ import {
 test("playback is absent for a reviewer", async ({ page }) => {
   await signIn(page, "pm_reviewer");
   await expect(page.getByRole("link", { name: /playback/i })).toHaveCount(0);
-  await page.goto("/pm/playback");
-  await expect(
-    page.getByRole("heading", { name: "Supervised playback" }),
-  ).toHaveCount(0);
+  for (const path of ["/pm/playback", "/pm/playback/supervised", "/pm/playback/visualization"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: "Access denied" })).toBeVisible();
+  }
 });
 
-test("a planner can retry cold and failed refreshes with the keyboard", async ({
+test("a planner can reload the supervised playback page with the keyboard", async ({
   page,
 }) => {
   await signIn(page, "pm_planner");
+  const currentRun = async () => {
+    const response = await page.request.get("/api/v1/pm/feed");
+    expect(response.ok()).toBe(true);
+    return ((await response.json()) as Types["FeedView"]).run_id;
+  };
+  const runId = await currentRun();
+  await page.goto("/pm/playback");
   const route = "**/api/v1/pm/runs/*/playback";
   await page.route(route, (r) => r.abort("failed"));
-  await page.goto("/pm/playback");
-  await expect(page.getByRole("alert").first()).toBeVisible();
-  await expect(
-    page.getByText("Run, signed script and named actors"),
-  ).toHaveCount(0);
+  await page.getByRole("link", { name: "Supervised playback", exact: true }).press("Enter");
+  await expect(page).toHaveURL(/\/pm\/playback\/supervised$/);
+  const error = page.getByText(/Cannot reach the local service/);
+  const run = page.getByRole("region", { name: "Supervised run", exact: true });
+  const refresh = page.getByRole("button", { name: "Refresh", exact: true });
+  const reload = async () => {
+    const document = page.waitForResponse((response) =>
+      response.request().resourceType() === "document" &&
+      new URL(response.url()).pathname === "/pm/playback/supervised",
+    );
+    await refresh.press("Enter");
+    expect((await document).ok()).toBe(true);
+    await page.waitForLoadState("domcontentloaded");
+    await expect.poll(() => page.evaluate(() =>
+      (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming)?.type,
+    )).toBe("reload");
+  };
+  await expect(error).toBeVisible();
+  await expect(run).toHaveCount(0);
   await page.unroute(route);
-  const refresh = page.getByRole("button", { name: "Refresh status" });
-  await refresh.press("Enter");
-  await expect(page.getByText(/Processed interval/)).toBeVisible();
+  await reload();
+  await expect(run).toBeVisible();
   await page.route(route, (r) => r.abort("failed"));
-  await refresh.press("Enter");
-  await expect(page.getByText(/Showing previous data/)).toBeVisible();
+  await reload();
+  await expect(error).toBeVisible();
+  await expect(run).toHaveCount(0);
   await page.unroute(route);
-  await refresh.press("Enter");
-  await expect(page.getByText(/Showing previous data/)).toHaveCount(0);
+  await reload();
+  await expect(run).toBeVisible();
+  expect(await currentRun()).toBe(runId);
   await layout(page);
   await accessibility(page);
+  await page.getByRole("link", { name: "Equipment simulation", exact: true }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Equipment simulation" })).toBeVisible();
+});
+
+test("a paused assessment cannot resume before the worker finishes its interval", async ({ page }) => {
+  await signIn(page, "pm_planner");
+  const pm = "/api/v1/pm";
+  const feed = await (await page.request.get(pm + "/feed")).json() as Types["FeedView"];
+  const assets = await (await page.request.get(pm + "/assets?tag=LV-07")).json() as Types["AssetPage"];
+  const asset = assets.items[0];
+  let current: Types["FeedView"] = {
+    ...feed, state: "paused", committed_seq: 1, processed_seq: 0,
+    demo_mode: "trained_models", loaded_dataset: "land",
+    quick_assessment: {
+      tag: asset.tag, component: asset.components[0].name, asset_id: asset.id,
+      component_id: asset.components[0].id, domain: "land", status: "paused",
+      signal: "Vibration", started_at: new Date().toISOString(),
+    },
+  };
+  let resumes = 0;
+  await page.route((url) => url.pathname === pm + "/feed", (route) => route.fulfill({ json: current }));
+  await page.route((url) => url.pathname === pm + "/updates", (route) =>
+    route.fulfill({ json: { data_origin: "synthetic", items: [], run_id: feed.run_id, after: "seq", feed: current } }),
+  );
+  await page.route((url) => url.pathname === pm + "/feed/quick-assessment", (route) => {
+    resumes++;
+    expect(route.request().postDataJSON()).toMatchObject({ expected_version: current.version });
+    current = { ...current, version: current.version + 1, state: "running", quick_assessment: { ...current.quick_assessment!, status: "running" } };
+    return route.fulfill({ json: current });
+  });
+  await page.goto("/pm/playback");
+  const resume = page.getByRole("button", { name: "Resume simulation", exact: true });
+  const waiting = page.getByText("Waiting for the current interval to finish processing.", { exact: true });
+  await expect(resume).toBeDisabled();
+  await expect(waiting).toBeVisible();
+  expect(resumes).toBe(0);
+  current = { ...current, version: current.version + 1, processed_seq: 1 };
+  await expect(resume).toBeEnabled();
+  await expect(waiting).toHaveCount(0);
+  await resume.press("Enter");
+  await expect(page.getByRole("button", { name: "Pause simulation", exact: true })).toBeVisible();
+  expect(resumes).toBe(1);
 });
 
 // This opt-in suite consumes a complete disposable instance with its feed and
@@ -89,7 +154,7 @@ if (timed)
             expect(reset.ok()).toBeTruthy();
             expect(resetSeconds).toBeLessThanOrEqual(20);
             await signIn(page, "pm_planner");
-            await page.goto("/pm/playback");
+            await page.goto("/pm/playback/supervised");
             const account = readFileSync(
               resolve(process.env["AIMI_TEST_HOME"]!, "demo-accounts.txt"),
               "utf8",
@@ -108,8 +173,10 @@ if (timed)
               .press("Enter");
             await expect(
               page
-                .locator("app-playback-page")
-                .getByText(/done · Summary|paused · |stopped · /),
+                .locator("app-playback-timeline")
+                .getByRole("heading", {
+                  name: /^(Equipment returned to service|Playback paused|Playback stopped)$/,
+                }),
             ).toBeVisible({
               timeout: seconds * 1400,
             });

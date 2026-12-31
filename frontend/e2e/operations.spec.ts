@@ -1,24 +1,31 @@
 import { randomUUID } from "node:crypto";
-import { test, expect, signIn, layout, accessibility } from "./fixture";
+import { test, expect, signIn, signOut, layout, accessibility } from "./fixture";
 
-test("leader traces parent readiness, stale refresh and operational history without changing inputs", async ({
+test("leader reloads readiness and costs while reviewer retains decision history filters", async ({
   page,
 }) => {
   await signIn(page, "pm_leader");
   const route = "**/api/v1/pm/readiness/projection?*";
   await page.route(route, (r) => r.abort("failed"));
-  await page
-    .getByRole("link", { name: "Readiness", exact: true })
-    .press("Enter");
+  await page.goto("/pm/readiness");
   await expect(page.getByText(/Cannot reach the local service/)).toBeVisible();
   await page.unroute(route);
   const reload = page.getByRole("button", { name: "Refresh", exact: true });
   await reload.press("Enter");
   const groups = page.locator("app-availability-summary");
   await expect(groups.first()).toBeVisible();
-  await expect(groups.first().getByRole("heading")).toContainText("available");
+  await expect(groups.first().getByRole("heading", { name: "Recorded availability" })).toBeVisible();
   await page.getByLabel("Group by").selectOption("site");
+  const siteProjection = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return response.ok() && url.pathname === "/api/v1/pm/readiness/projection" && url.searchParams.get("by") === "site";
+  });
   await page.getByRole("button", { name: "Apply range" }).press("Enter");
+  const { items } = await (await siteProjection).json();
+  const sites = items.filter((site: { total: number }) => site.total > 0);
+  await expect(groups.first().getByRole("heading", { name: sites[0].name, exact: true })).toBeVisible();
+  if (sites.length > 1)
+    await page.getByRole("button", { name: `View details for ${sites[0].name}`, exact: true }).first().press("Enter");
   const chart = page.locator("app-capacity-projection-chart").first();
   await expect(chart.getByRole("table")).toBeVisible();
   await expect(chart.getByRole("rowheader").first()).toContainText(
@@ -29,15 +36,22 @@ test("leader traces parent readiness, stale refresh and operational history with
   await expect(date).toHaveAttribute("aria-pressed", "true");
   await expect(
     page
-      .getByRole("heading", { name: "Intervention through 2026-06-01" })
+      .getByRole("heading", { name: "Maintenance through 2026-06-01" })
       .first(),
   ).toBeVisible();
+  if (sites.length > 1) {
+    await groups.first().getByRole("button", { name: "Back to overview", exact: true }).press("Enter");
+    await expect(groups).toHaveCount(sites.length);
+    await expect(page.getByLabel("Group by")).toHaveValue("site");
+    const details = page.getByRole("button", { name: `View details for ${sites[0].name}`, exact: true }).first();
+    await details.press("Enter");
+    await expect(chart.getByRole("button", { name: "2026-06-01", exact: true })).toHaveAttribute("aria-pressed", "false");
+  }
   await layout(page);
   await page.route(route, (r) => r.abort("failed"));
   await reload.press("Enter");
-  await expect(page.getByText(/Showing previous data/)).toBeVisible();
-  await expect(chart).toBeVisible();
-  await expect(date).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(/Cannot reach the local service/)).toBeVisible();
+  await expect(chart).toHaveCount(0);
   await page.unroute(route);
   const costs = "**/api/v1/pm/cost-assumptions";
   await page.route(costs, (r) => r.abort("failed"));
@@ -62,8 +76,12 @@ test("leader traces parent readiness, stale refresh and operational history with
   ).toBeVisible();
   await page.route(costs, (r) => r.abort("failed"));
   await reload.press("Enter");
-  await expect(page.getByText(/Showing previous data/)).toBeVisible();
+  await expect(page.getByText(/Cannot reach the local service/)).toBeVisible();
   await page.unroute(costs);
+  await expect(page.getByRole("link", { name: "Decision history", exact: true })).toHaveCount(0);
+  await signOut(page);
+  await expect(page).toHaveURL(/\/login$/);
+  await signIn(page, "pm_reviewer");
   const audit = "**/api/v1/pm/history*";
   await page.route(audit, (r) => r.abort("failed"));
   await page
@@ -73,7 +91,7 @@ test("leader traces parent readiness, stale refresh and operational history with
   await page.unroute(audit);
   await reload.press("Enter");
   await expect(
-    page.getByText(/authorized records/, { exact: false }).first(),
+    page.getByText(/^\d+ entr(?:y|ies) shown$/),
   ).toBeVisible();
   await page.getByLabel("Action contains").fill("no_matching_action");
   await page.getByRole("button", { name: "Apply filters" }).press("Enter");
@@ -82,12 +100,16 @@ test("leader traces parent readiness, stale refresh and operational history with
   ).toBeVisible();
   await page.route(audit, (r) => r.abort("failed"));
   await reload.click();
-  await expect(page.getByText(/Showing previous data/)).toBeVisible();
+  await expect(page.getByText(/Cannot reach the local service/)).toBeVisible();
   await page.unroute(audit);
   await expect(page.getByLabel("Action contains")).toHaveValue(
     "no_matching_action",
   );
   await page.getByRole("button", { name: "Clear filters" }).click();
+  await page.getByRole("list", { name: "Maintenance decisions" })
+    .locator("li > details > summary")
+    .first()
+    .press("Enter");
   await page
     .getByText("Compare previous and new values")
     .first()

@@ -1,3 +1,4 @@
+import { OverlayContainer } from "@angular/cdk/overlay";
 import {
   HttpHeaders,
   HttpResponse,
@@ -84,7 +85,7 @@ describe("Scoped reports", () => {
     const f = TestBed.createComponent(ReportActionComponent);
     f.componentRef.setInput("hostPage", "assets");
     f.detectChanges();
-    expect(f.nativeElement.querySelector("summary")).toBeNull();
+    expect(f.nativeElement.querySelector('button[aria-haspopup="dialog"]')).toBeNull();
   });
 
   it("restricts history groups, freezes bounds and pairs from the original selection", async () => {
@@ -132,6 +133,36 @@ describe("Scoped reports", () => {
     expect(ui.scheduled()?.ids).toEqual(["rid", "paired"]);
     ui.dismiss();
     expect(ui.scheduled()).toBeNull();
+  });
+
+  it("lets the user select permitted report groups individually or together", async () => {
+    const fixture = TestBed.createComponent(ReportActionComponent);
+    fixture.componentRef.setInput("hostPage", "assets");
+    fixture.componentRef.setInput("groupId", "g");
+    const ui = fixture.componentInstance;
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('button[aria-haspopup="dialog"]').click();
+    http.expectOne("/api/v1/pm/readiness").flush({
+      items: [
+        { id: "g", name: "Fleet North" },
+        { id: "h", name: "Fleet South" },
+        { id: "outside", name: "Outside scope" },
+      ],
+      as_of: ready.as_of,
+    });
+    await fixture.whenStable();
+    const dialog = TestBed.inject(OverlayContainer).getContainerElement();
+    const choices = dialog.querySelectorAll<HTMLInputElement>(
+      ".scope-options input",
+    );
+    expect(Array.from(choices, (choice) => choice.checked)).toEqual([true, false]);
+    choices[1].click();
+    expect(ui.form.controls.scope_ids.value).toEqual(["g", "h"]);
+    ui.toggleGroups();
+    ui.submit();
+    http.expectNone(base);
+    ui.toggleGroups();
+    expect(ui.form.controls.scope_ids.value).toEqual(["g", "h"]);
   });
 
   it("aborts in-flight status reads when a component is dismissed or the session changes", () => {

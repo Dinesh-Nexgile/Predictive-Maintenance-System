@@ -74,6 +74,7 @@ def reset(home, port, report):
 def live_pages(home, port, version):
     visible = {name: [] for name in PAGES}
     ready = threading.Event()
+    errors = []
     process = subprocess.Popen(
         script(home, port, "observe"),
         stdin=subprocess.PIPE,
@@ -91,11 +92,17 @@ def live_pages(home, port, version):
                 visible[event["name"]].append((event["end"], clock()))
             if event["type"] == "ready" and matched:
                 ready.set()
+            if event["type"] == "error":
+                errors.append(f"{event.get('stage', 'observer')} ({event.get('error', 'failed')})")
+                ready.set()
 
     thread = threading.Thread(target=read, daemon=True)
     thread.start()
+    observing = False
     try:
         require(ready.wait(90), "Live pages unavailable")
+        require(not errors, "Browser observation failed at " + ", ".join(errors))
+        observing = True
         yield visible, psutil.Process(process.pid)
     finally:
         if process.poll() is None:
@@ -107,7 +114,12 @@ def live_pages(home, port, version):
                 process.wait(timeout=10)
         thread.join(timeout=5)
         process.stdout.close()
-        require(process.returncode == 0 and not thread.is_alive(), "Browser observation failed")
+        if observing:
+            detail = " at " + ", ".join(errors) if errors else ""
+            require(
+                process.returncode == 0 and not thread.is_alive(),
+                "Browser observation failed" + detail,
+            )
 
 
 def rss(services, browser_host):

@@ -1,0 +1,452 @@
+@let asset = result.data();
+<header class="page-header">
+  <div class="page-header-heading">
+    <a routerLink="/pm/assets" [queryParams]="equipmentDomainQuery"><span aria-hidden="true">←</span> Back to equipment</a>
+    @if (asset) {
+      <div class="asset-title">
+        <h1>{{ asset.tag }}</h1>
+        @if (asset.data_origin === 'synthetic') {
+          <span class="data-source">Simulated data</span>
+        }
+      </div>
+      <p>{{ asset.name === asset.tag ? asset.equipment_type.name : asset.name }}</p>
+    } @else {
+      <h1>Equipment details</h1>
+    }
+  </div>
+  <div class="page-header-actions asset-header-actions">
+    <div>
+      @if (asset) {
+        <p class="asset-location">
+          {{ asset.group.name }} <span aria-hidden="true">·</span> {{ asset.site.name }}
+        </p>
+      }
+      <app-simulation-status />
+    </div>
+    <button type="button" appPageRefresh>Refresh</button>
+  </div>
+</header>
+
+@if (!asset || result.problem() || result.partial()) {
+  <app-load-state [state]="result" />
+}
+@if (asset) {
+  @if (asset.reassessment_status) {
+    <p class="warning" role="status">
+      {{ asset.reassessment_status }}. Showing the last completed assessment.
+    </p>
+  }
+  <ng-content select="[exportActions]" />
+
+  @if (component(); as part) {
+    <div class="view-bar">
+      <div class="view-tabs" role="tablist" aria-label="Equipment views" (keydown)="navigateTabs($event)">
+        @for (tab of views; track tab.id) {
+          <button
+            class="quiet"
+            type="button"
+            role="tab"
+            [id]="'asset-tab-' + tab.id"
+            [attr.aria-controls]="'asset-' + tab.id"
+            [attr.aria-selected]="view() === tab.id"
+            [tabIndex]="view() === tab.id ? 0 : -1"
+            (click)="view.set(tab.id)"
+          >
+            {{ tab.label }}
+          </button>
+        }
+      </div>
+      <div class="component-picker" role="group" aria-label="Choose a component">
+        <span>Component</span>
+        @for (item of asset.components; track item.id) {
+          <button
+            type="button"
+            [attr.aria-label]="item.profile ? item.name + ' · ' + item.profile : item.name"
+            [attr.aria-pressed]="item.id === selected()"
+            (click)="select(item.id)"
+          >
+            {{ item.name }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div
+      id="asset-overview"
+      role="tabpanel"
+      aria-labelledby="asset-tab-overview"
+      tabindex="0"
+      [hidden]="view() !== 'overview'"
+    >
+      <section
+        class="panel briefing"
+        aria-labelledby="briefing-title"
+        [class.asset-updated]="updates.changed().has(asset.id)"
+      >
+        <div class="briefing-head">
+          <h2 id="briefing-title">Equipment briefing</h2>
+          <div class="copy-actions">
+            @if (copyState() === 'copied') {
+              <span role="status">Summary copied</span>
+            }
+            <button type="button" (click)="copyBrief()">Copy summary</button>
+          </div>
+        </div>
+
+        <div class="briefing-grid">
+          @if (view() === 'overview') {
+            <app-playback-viewer [part]="part" [tone]="health().tone" [status]="health().label"
+              [readings]="modelReadings()"
+              [frame]="0" [turning]="false" [inspectable]="true" [inspected]="inspected()"
+              (inspect)="inspected.set(!inspected())" />
+          }
+          <div class="condition-story" [attr.data-state]="asset.condition">
+            <p class="brief-label" [attr.data-state]="asset.condition">
+              <span class="state-dot" aria-hidden="true"></span> Current condition
+            </p>
+            <h3>{{ conditionHeadline(asset) }}</h3>
+            <p>{{ availabilityNote(asset) }}</p>
+            @if (conditionNote(asset); as note) {
+              <p>{{ note }}</p>
+            }
+            @if (asset.driving_component_id) {
+              <p>
+                <strong>{{ driver(asset) }}</strong> contributed most to the overall rating.
+              </p>
+            }
+            @if (asset.assessed_at) {
+              <p class="brief-time">
+                Checked <time [attr.datetime]="asset.assessed_at">{{ asset.assessed_at | date: 'd MMM yyyy, HH:mm' : '+0530' }} IST</time>
+              </p>
+            }
+          </div>
+
+          @let assessment = outlook();
+          <div class="action-story" [attr.data-tone]="assessment.tone">
+            <p class="brief-label">Maintenance for {{ part.name }}</p>
+            <h3>{{ assessment.action || assessment.title }}</h3>
+            @if (assessment.hours != null) {
+              <p>
+                <strong>{{ assessment.hours | number: '1.0-1' }}</strong> estimated operating hours left
+              </p>
+            }
+            @if (assessment.detail) {
+              <p>{{ assessment.detail }}</p>
+            }
+            @if (assessment.cutoff) {
+              <p><strong>Act by</strong> {{ assessment.cutoff | date: 'd MMM yyyy' : '+0530' }}</p>
+            }
+            <button
+              class="quiet text-action"
+              type="button"
+              (click)="openView('maintenance', 'asset-life-estimate')"
+            >
+              View maintenance details <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+        @if (inspected()) {
+          <section aria-label="Component details" class="component-details">
+            <div>
+              <h3>{{ part.name }}</h3>
+              @for (reading of readings(); track reading.sensor.id) {
+                <button type="button" class="quiet" (click)="viewTrend(reading.sensor.id)">
+                  {{ words(reading.sensor.name) }}
+                  {{ reading.sensor.value == null ? 'Unavailable' : (reading.sensor.value | number:'1.0-2') + ' ' + reading.sensor.unit }}
+                </button>
+              }
+            </div>
+            <div>
+              <h3>Prediction</h3>
+              <p>{{ outlook().title }}</p>
+              @if (outlook().hours != null) { <strong>{{ outlook().hours | number:'1.0-1' }} operating hours</strong> }
+              @if (outlook().detail) { <p>{{ outlook().detail }}</p> }
+            </div>
+            <div>
+              <h3>Maintenance history</h3>
+              @if (repairs.isLoading()) {
+                <p role="status">Checking recent work…</p>
+              } @else if (repairs.error()) {
+                <p>Recent work could not be loaded.</p>
+                <button type="button" class="quiet" (click)="repairs.reload()">Try again</button>
+              } @else {
+                @for (event of recentEvents(); track $index) {
+                  <p>{{ event.label }} · <time [attr.datetime]="event.at">{{ event.at | siteDate }}</time></p>
+                } @empty {
+                  <p>No recorded repair or inspection {{ repairs.hasValue() ? 'in the last seven days' : 'in the selected sensor history' }}.</p>
+                }
+              }
+              <button type="button" class="quiet" (click)="openView('maintenance', 'asset-life-estimate')">Review estimates →</button>
+            </div>
+          </section>
+        }
+        @if (copyState() === 'manual') {
+          <label class="manual-copy"
+            >Text to copy
+            <textarea readonly rows="5" [value]="briefText()"></textarea>
+          </label>
+        }
+      </section>
+
+      <section class="panel overview-readings" aria-labelledby="latest-readings-title">
+        <div class="section-head">
+          <div>
+            <h2 id="latest-readings-title">Latest sensor readings</h2>
+            <p>{{ part.name }}</p>
+          </div>
+          @if (part.signals.length) {
+            <button class="quiet text-action" type="button" (click)="viewTrend('')">
+              View sensor history <span aria-hidden="true">→</span>
+            </button>
+          }
+        </div>
+        @if (readings().length) {
+          <app-data-table label="Current evidence">
+            <table class="snapshot-table">
+              <thead>
+                <tr>
+                  <th scope="col">Sensor</th>
+                  <th scope="col">Reading</th>
+                  <th scope="col">What it means</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (reading of readings(); track reading.sensor.id) {
+                  <tr>
+                    <th scope="row">
+                      <button type="button" class="quiet text-action" (click)="viewTrend(reading.sensor.id)">
+                        {{ words(reading.sensor.name) }}
+                      </button>
+                    </th>
+                    <td>
+                      @if (reading.sensor.value !== null) {
+                        <strong class="sensor-value">{{ reading.sensor.value | number: '1.0-2' }}</strong>
+                        <small class="sensor-unit">{{ reading.sensor.unit }}</small>
+                      } @else {
+                        <small>Not recorded</small>
+                      }
+                    </td>
+                    <td>
+                      <span class="reading-meaning" [attr.data-tone]="reading.tone">{{ reading.label }}</span>
+                      @if (reading.band; as band) {
+                        <small
+                          >{{ band.low | number: '1.0-2' }}–{{ band.high | number: '1.0-2' }}
+                          {{ reading.sensor.unit }} expected</small
+                        >
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </app-data-table>
+        } @else {
+          <p>No sensors are configured for this component.</p>
+        }
+      </section>
+    </div>
+
+    <div
+      id="asset-readings"
+      role="tabpanel"
+      aria-labelledby="asset-tab-readings"
+      tabindex="0"
+      [hidden]="view() !== 'readings'"
+    >
+      <section class="panel history-panel" aria-labelledby="asset-observations">
+        <div class="section-head">
+          <div>
+            <h2 id="asset-observations" tabindex="-1">Observations</h2>
+            <p>See how the sensor readings for {{ part.name }} changed over time. Times are in IST.</p>
+          </div>
+          @if (previousEstimate()) {
+            <button type="button" [attr.aria-pressed]="showPrevious()" (click)="showPrevious.set(!showPrevious())">
+              {{ showPrevious() ? 'Back to current readings' : 'View previous prediction' }}
+            </button>
+          }
+          <button type="button" (click)="showPrevious.set(false); range.reset(); applyRange()">Latest 24 hours</button>
+        </div>
+
+        @if (showPrevious() && previousEstimate(); as earlier) {
+          <p><strong>Archived prediction · Version {{ earlier.version_no }}</strong> · <time [attr.datetime]="earlier.revised_at">{{ earlier.revised_at | siteDate }}</time></p>
+          @if(pastTrend.error()) {
+            <p role="alert">The archived readings could not be loaded.</p>
+            <button type="button" (click)="pastTrend.reload()">Retry</button>
+          } @else if (pastTrend.value(); as past) {
+            <app-signal-history [data]="past" [prediction]="earlier" [clock]="earlier.revised_at" [archived]="true" />
+          } @else { <p role="status">Loading archived readings…</p> }
+        } @else {
+        <details class="history-period">
+          <summary>Change date range</summary>
+          <form [formGroup]="range" (ngSubmit)="applyRange()">
+            <div class="range-fields">
+              <div>
+                <label>From<input type="datetime-local" step="1" formControlName="from" /></label>
+                <app-field-error [control]="range.controls.from" />
+              </div>
+              <div>
+                <label>To<input type="datetime-local" step="1" formControlName="to" /></label>
+                <app-field-error [control]="range.controls.to" />
+              </div>
+              <button class="primary" type="submit">Show period</button>
+            </div>
+            @if (range.hasError('date')) {
+              <p role="alert" class="field-error">Use valid local dates with four-digit years.</p>
+            }
+            @if (range.hasError('order')) {
+              <p role="alert" class="field-error">From must be earlier than To.</p>
+            }
+          </form>
+        </details>
+
+        @if (!history.data() || history.problem() || history.partial()) {
+          <app-load-state [state]="history" />
+        }
+        @if (series(); as observationsSeries) {
+          <div class="history-signals" role="group" aria-label="Choose a signal to display">
+            <button type="button" [attr.aria-pressed]="!activeSignal()" (click)="channel.set('')">
+              Show all signals
+            </button>
+            @for (sensor of part.signals; track sensor.id) {
+              <button
+                type="button"
+                [attr.aria-pressed]="sensor.id === channel()"
+                (click)="channel.set(sensor.id)"
+              >
+                {{ words(sensor.name) }} <small>{{ sensor.unit }}</small>
+              </button>
+            }
+          </div>
+          <app-signal-history
+            [data]="observationsSeries"
+            [prediction]="latest()"
+            [clock]="feed.view()?.clock"
+            [methodEvidence]="methodEvidence()"
+            [paginateTrend]="!!activeSignal()"
+            (inspect)="inspect($event)"
+          />
+        }
+        }
+      </section>
+    </div>
+
+    @for (active of [part]; track active.id) {
+      <app-equipment-evidence
+        [part]="active"
+        [history]="history.data()"
+        [assetId]="asset.id"
+        [groupId]="asset.group.id"
+        [label]="asset.tag"
+        [assetView]="view()"
+        (inspect)="showEvidence($event)"
+      >
+        <div technicalTools>
+          <details class="panel metadata">
+            <summary>Equipment and component information</summary>
+            <dl>
+              <div>
+                <dt>Equipment type</dt>
+                <dd>{{ asset.equipment_type.name }}</dd>
+              </div>
+              <div>
+                <dt>Category</dt>
+                <dd>{{ domainName(asset.asset_class) }}</dd>
+              </div>
+              <div>
+                <dt>Recorded availability</dt>
+                <dd>{{ available(asset.availability) }}</dd>
+              </div>
+              <div>
+                <dt>Availability check</dt>
+                <dd><time [attr.datetime]="asset.availability_observed_at">{{ asset.availability_observed_at | siteDate }}</time></dd>
+              </div>
+              <div>
+                <dt>Component condition</dt>
+                <dd><app-condition-badge [item]="active" /></dd>
+              </div>
+              <div>
+                <dt>Profile</dt>
+                <dd>{{ active.profile || 'Unknown' }}</dd>
+              </div>
+              <div>
+                <dt>Profile revision</dt>
+                <dd>{{ active.revision ?? 'Unknown' }}</dd>
+              </div>
+              <div>
+                <dt>Component assessment</dt>
+                <dd><time [attr.datetime]="active.assessed_at">{{ active.assessed_at | siteDate }}</time></dd>
+              </div>
+            </dl>
+          </details>
+
+          @if (active.signals.length || active.is_incomplete) {
+            <details class="panel exact-readings">
+              <summary>Exact readings and data coverage</summary>
+              <app-coverage-notice [item]="active" />
+              @if (active.signals.length) {
+                <app-data-table label="Detailed sensor readings">
+                  <table class="pm-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Sensor</th>
+                        <th scope="col">Exact reading</th>
+                        <th scope="col">Timestamps</th>
+                        <th scope="col">Operating context</th>
+                        <th scope="col">Assessment</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (sensor of active.signals; track sensor.id) {
+                        <tr>
+                          <th scope="row">
+                            {{ words(sensor.name) }}<small>{{ sensor.code }}</small>
+                          </th>
+                          <td>{{ sensor.value | quantity: sensor.unit }}</td>
+                          <td>
+                            <app-time-pair [observed]="sensor.observed_at" [received]="sensor.received_at" />
+                          </td>
+                          <td>{{ context(sensor.context) }}</td>
+                          <td>
+                            {{ sensor.assessable ? 'Supported' : 'Not assessable' }}
+                            @if (sensor.reason) {
+                              <small>{{ sensor.reason }}</small>
+                            }
+                            <small>Reading age · {{ sensor.age_min | minutes }}</small>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </app-data-table>
+              }
+            </details>
+          }
+          @if (hasSubsystem(active.profile)) {
+            <app-subsystem [componentId]="active.id" [group]="asset.group.id" />
+          }
+          @if (feed.control() && active.revision !== null && active.signals.length > 0) {
+            <details
+              class="panel scenario-tools"
+              #scenarioDetails
+              (toggle)="scenarioOpen.set(scenarioDetails.open)"
+            >
+              <summary>Simulate a sensor scenario</summary>
+              @if (scenarioOpen()) {
+                <app-scenario-control [part]="active" />
+              }
+            </details>
+          }
+        </div>
+      </app-equipment-evidence>
+    }
+  } @else {
+    <section class="panel" aria-label="Equipment briefing">
+      <h2>{{ conditionHeadline(asset) }}</h2>
+      <p>{{ availabilityNote(asset) }}</p>
+      @if (conditionNote(asset); as note) {
+        <p>{{ note }}</p>
+      }
+    </section>
+    <app-empty-state title="No components">This equipment has no configured sensors.</app-empty-state>
+  }
+}

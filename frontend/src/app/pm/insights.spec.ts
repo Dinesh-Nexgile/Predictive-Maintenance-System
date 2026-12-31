@@ -59,6 +59,8 @@ function setup<T>(
         provide: ActivatedRoute,
         useValue: {
           url: of([]),
+          paramMap: of(convertToParamMap({})),
+          queryParamMap: of(convertToParamMap({ group })),
           snapshot: {
             queryParamMap: convertToParamMap({ group }),
             paramMap: convertToParamMap({}),
@@ -76,6 +78,7 @@ function setup<T>(
             problem: noop,
             commandError: noop,
             pending: noop,
+            resetStatus: noop,
           },
         },
         { provide: PmUpdateService, useValue: { subscribe: noop } },
@@ -97,14 +100,14 @@ describe("Scoped operational analysis", () => {
       RecurringPageComponent,
       {
         "comparison-groups": {
-          items: [],
+          items: [{ id: "group", name: "Pumps" }],
           groups: [],
           types: [],
           conditions: [],
         },
         "shared-findings": { items: [] },
         patterns: {
-          group: { name: "Pumps", group_ids: ["a"] },
+          group: { id: "group", name: "Pumps", group_ids: ["a"] },
           assets: [],
           as_of: date,
           total: 10,
@@ -127,7 +130,7 @@ describe("Scoped operational analysis", () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(text()).toContain("3 affected out of 8 assessed");
-    expect(text()).toContain("Unassessed");
+    expect(text()).toContain("2 unassessed");
     expect(text()).not.toContain("Save shared finding");
     expect(text()).not.toContain("Define comparison");
   });
@@ -171,6 +174,36 @@ describe("Scoped operational analysis", () => {
       "/api/v1/pm/reviews/warnings",
       expect.objectContaining({ query: { method: "model" } }),
     );
+  });
+  it("keeps the issue and crossing times distinct from measured operating hours", async () => {
+    const observed = "2026-06-03T00:30:00Z";
+    const item = {
+      alert_id: "warning",
+      tag: "A-04",
+      component: "Avionics",
+      issued_at: date,
+      crossing_observed_at: observed,
+      forecast_result: "within",
+      forecast_version: 6,
+      expected: 42,
+      early: 36,
+      late: 58,
+      usage: 48,
+      warning_result: "confirmed",
+    };
+    const { fixture, text } = setup(ReviewsPageComponent, {
+      warnings: empty,
+      forecasts: { ...empty, eligible: 1, counts: { within: 1 }, percentage: 100, excluded: 0, items: [item] },
+      missed: empty,
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const times = fixture.nativeElement.querySelectorAll("article time");
+    expect([...times].map((time) => time.dateTime)).toEqual([date, observed]);
+    expect(text()).toContain("100% within range");
+    expect(text()).toContain("6 operating hours later");
+    expect(text()).toContain("48 operating hours since issue");
+    expect(fixture.nativeElement.querySelector("app-life-gauge")).toBeNull();
   });
   it("keeps last-known coverage through a failed refresh with no upload for readers", async () => {
     const { fixture, vm, text, api } = setup(
@@ -216,6 +249,38 @@ describe("Scoped operational analysis", () => {
     expect(text()).toContain("South");
     expect(vm.selected).toBe("g");
     expect(text()).toContain("Refresh failed");
+  });
+  it("separates current coverage from watch condition and distinguishes an unknown age from zero", async () => {
+    const { fixture, vm, text } = setup(ContinuityPageComponent, {
+      "reporting-groups": {
+        as_of: date,
+        items: [{
+          name: "North", code: "north", site: "AIR", affected: 0, missing: 0, stale: 0,
+          assessments: [{
+            tag: "A-04", component_id: "c", component: "Avionics", last_known: "watch",
+            affected: false, age_minutes: 540, assessed_at: date,
+            signals: [
+              { channel: "D", status: "current", age_minutes: 0, limit_minutes: 120 },
+              { channel: "H", status: "missing", age_minutes: null, limit_minutes: 65 },
+            ],
+          }],
+        }],
+      },
+    }, false);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const row = fixture.nativeElement.querySelector(".assessment");
+    expect(row.querySelector(".coverage").textContent).toContain("Current");
+    expect(row.querySelector(".condition").textContent).toContain("watch");
+    expect(row.querySelector(".age").textContent).toContain("9 h");
+    const signals = row.querySelectorAll("dl.signal-grid");
+    expect(signals[0].textContent).toContain("0 min");
+    expect(signals[1].textContent).toContain("Unknown");
+    expect(signals[1].textContent).toContain("1 h 5 min");
+    vm.setCoverage("affected");
+    fixture.detectChanges();
+    expect(text()).toContain("No affected assessments in this group.");
+    expect(fixture.nativeElement.querySelector(".assessment")).toBeNull();
   });
   it("hashes exact UTF-8 bytes and rejects empty, large, malformed and non-JSON files", async () => {
     const valid = JSON.stringify({

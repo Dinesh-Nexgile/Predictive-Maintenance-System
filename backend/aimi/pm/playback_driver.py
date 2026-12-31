@@ -6,6 +6,7 @@ rendering. No credentials or session capabilities are persisted by this driver.
 
 import asyncio
 import hashlib
+import json
 import threading
 import time
 from dataclasses import dataclass
@@ -61,6 +62,29 @@ def pending_confirmation(result, warning, clock, cutoff, speed):
         and clock - interval < parse_instant(warning["visible_at"]) <= clock
         and next_batch < cutoff
         and warning["act_by_date"]
+        and warning["act_by_date"] > iso(next_batch + 3 * fixtures.DAY)[:10]
+    )
+
+
+def awaiting_corroboration(selected, warning, recommendation, next_batch, cutoff):
+    """Keep a supported model warning open while collecting directional evidence."""
+    evidence = recommendation["what_changed"]
+    classification = evidence.get("explanation", {})
+    return bool(
+        selected
+        and selected["status"] == "available"
+        and selected["method"] == "model"
+        and "model" in warning["urgency_reasons"].get("methods", [])
+        and classification.get("decision") == "provisional_known"
+        and classification.get("problem_class") == warning["issue_group"]
+        and classification.get("reason") is None
+        and not recommendation["evidence_gaps"]
+        and not evidence.get("conflicts")
+        and warning["urgency"] in {"low", "medium", "high"}
+        and warning["severity"] != "critical"
+        and not warning["first_overdue_act_by_date"]
+        and not warning["urgency_reasons"].get("gap")
+        and next_batch < cutoff
         and warning["act_by_date"] > iso(next_batch + 3 * fixtures.DAY)[:10]
     )
 
@@ -322,11 +346,36 @@ class Driver:
     async def wait(self):
         self.refresh()
         deadline, last = time.monotonic() + TIMEOUT, self.seq
+        extended = False
         while self.running or self.pending:
             if self.seq > last:
                 last, deadline = self.seq, time.monotonic() + TIMEOUT
+                extended = False
             if time.monotonic() >= deadline:
-                raise Held("No processed interval for 30 seconds. Check the feed and worker.")
+                with db.connect(self.path) as c:
+                    c.exec_driver_sql("BEGIN")
+                    _, cp, _ = self.live(c)
+                    if cp.get("processed_seq", 0) != last:
+                        self.refresh()
+                        continue
+                    task = c.exec_driver_sql(
+                        """SELECT status,lease_until_at FROM core_task
+                           WHERE dedupe_key=? ORDER BY rowid DESC LIMIT 1""",
+                        (json.dumps([self.run_id, "pm.batch", str(last + 1)]),),
+                    ).first()
+                if not extended and task and task.status == "running" and task.lease_until_at:
+                    remaining = (task.lease_until_at - now_ms()) / 1000
+                    if remaining > 0:
+                        # Honor the current attempt once, even if it is retried.
+                        deadline = time.monotonic() + remaining + 1
+                        extended = True
+                        continue
+                detail = {
+                    "queued": "The next batch is queued. Check that the worker is running.",
+                    "running": "The worker did not publish the next batch within its allowed time.",
+                    "failed": "The worker failed to process the next batch. Check the worker log.",
+                }.get(task.status if task else None, "Check that the simulator is publishing.")
+                raise Held(f"No processed interval within the playback timeout. {detail}")
             await asyncio.sleep(POLL)
             self.refresh()
 
@@ -450,6 +499,16 @@ class Driver:
             forecasts = (await self.read(f"/components/{cid}/forecasts?limit=10"))["items"]
             selected = next((f for f in forecasts if f["id"] == warning["forecast_id"]), None)
             if not rec["failure_mode_id"] or not options:
+                next_batch = self.clock + 2 * self.speed * fixtures.HOUR
+                # A forecast can remain current across stopped intervals, even
+                # when its issuing assessment has aged off the results page.
+                if awaiting_corroboration(selected, warning, rec, next_batch, self.cutoff):
+                    self.change(
+                        "Warning",
+                        "Model warning confirmed. Checking the next readings for corrective evidence.",
+                    )
+                    await self.advance(next_batch)
+                    continue
                 raise Held(
                     "No supported corrective option. Open the alert for inspection and planner review."
                 )

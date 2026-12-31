@@ -1,0 +1,115 @@
+<header class="page-header">
+  <div class="page-header-heading">
+    <p class="eyebrow">Fleet monitoring</p>
+    <h1>Equipment</h1>
+  </div>
+  <button type="button" appPageRefresh>Refresh</button>
+</header>
+<div class="line categories">
+  <nav class="equipment-categories" aria-label="Equipment categories">
+    <a routerLink="/pm/assets" [attr.aria-current]="category() ? null : 'page'">
+      <app-glyph [path]="icons['equipment']" />Current equipment
+    </a>
+    @for (item of domains(); track item.code) {
+      <a routerLink="/pm/assets" [queryParams]="{ domain: item.code }"
+        [attr.aria-current]="category()?.code === item.code ? 'page' : null">
+        <app-glyph [path]="icons[item.code]" />{{ item.name }}
+      </a>
+    }
+  </nav>
+  <app-simulation-status />
+</div>
+@if (!catalogueOnly()) {
+  <section class="panel equipment" aria-label="Equipment results">
+    <form [formGroup]="assets.filters" (ngSubmit)="search()" aria-label="Find equipment">
+      <div class="search-bar">
+        <label class="tag-search">
+          <span class="sr-only">Asset tag</span>
+          <app-glyph path="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0m-2 5 6 6" />
+          <input type="search" formControlName="tag" placeholder="Asset tag" />
+        </label>
+        @for (f of selections; track f.key) {
+          <mat-select [formControlName]="f.key" [aria-label]="f.label"
+            panelClass="workspace-select-options" disableOptionCentering>
+            <mat-option value="">{{ f.all }}</mat-option>
+            @for (option of result.data()?.[f.options]; track option.id) {
+              <mat-option [value]="option.id">{{ option.name }} · {{ option.code }}</mat-option>
+            }
+          </mat-select>
+        }
+        <div class="search-actions">
+          <button type="button" [attr.aria-expanded]="expanded" aria-controls="asset-filters"
+            (click)="expanded = !expanded">
+            <app-glyph path="M3 6h4m4 0h10M3 18h10m4 0h4M9 4a2 2 0 1 0 0 4 2 2 0 1 0 0-4M15 16a2 2 0 1 0 0 4 2 2 0 1 0 0-4M3 12h18" />
+            <span><span class="sr-only">Component and profile </span>Filters@if (extraFilterCount) { ({{ extraFilterCount }}) }</span>
+          </button>
+          <button type="submit" class="primary">Search</button>
+          @if (assets.filters.dirty || expanded || extraFilterCount) {
+            <button type="button" class="quiet" (click)="reset()">Clear filters</button>
+          }
+          <ng-content select="[exportActions]" />
+        </div>
+      </div>
+      <div id="asset-filters" [hidden]="!expanded">
+        <h3>Component and profile filters</h3>
+        <div class="pm-fields">
+          @for (f of extra; track f.key) {
+            <div>
+              <label>{{ f.label }}<input [formControlName]="f.key" /></label>
+              <app-field-error [control]="assets.filters.controls[f.key]"
+                message="Use a positive whole number up to 2147483647." />
+            </div>
+          }
+        </div>
+      </div>
+    </form>
+
+    @if (result.data(); as page) {
+      @if (page.items.length) {
+        <div class="line result-header">
+          <div class="title">
+            <h2>Matching equipment</h2>
+            <span class="tag">{{ page.total }} total</span>
+          </div>
+          <ul class="metric-legend" aria-label="Condition on this page">
+            @if (page.total > page.items.length) { <li class="scope">On this page</li> }
+            @for (item of conditions(); track item.label) {
+              <li><i [class]="item.tone" aria-hidden="true"></i><strong>{{ item.value }}</strong> {{ item.label }}</li>
+            }
+          </ul>
+        </div>
+        <app-equipment-table label="Matching equipment" [rows]="page.items" [changed]="updates.changed()"
+          [domain]="category()?.code" (openAsset)="remember()" />
+      } @else {
+        <app-empty-state title="No matching equipment">
+          Check your filters or clear them to see all accessible equipment.
+        </app-empty-state>
+      }
+    }
+    <div class="line results-footer">
+      <app-load-state [state]="result" />
+      @if (result.data(); as page) {
+        @if (assets.previous.length || page.next_cursor) {
+          <div class="paging" role="group" aria-label="Equipment pagination">
+            <button type="button" [disabled]="!assets.previous.length || result.loading()" (click)="back()">Previous</button>
+            <span>Page {{ assets.previous.length + 1 }} of {{ pageCount() }}</span>
+            <button type="button" [disabled]="!page.next_cursor || result.loading()" (click)="next(page.next_cursor)">Next</button>
+          </div>
+        }
+      }
+    </div>
+  </section>
+} @else if (result.problem() || result.partial()) {
+  <app-load-state [state]="result" />
+}
+@if (showCatalogue()) {
+  @if (!catalogue.data() || catalogue.problem() || catalogue.partial()) {
+    <app-load-state [state]="catalogue" />
+  }
+  @for (dataset of otherDatasets(); track dataset.fixture) {
+    <app-catalogue-readings [dataset]="dataset" />
+  }
+}
+@if (!catalogueOnly()) {
+  <app-report-action hostPage="assets" [groupId]="assets.filters.controls.group.value" />
+}

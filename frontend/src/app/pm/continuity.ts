@@ -1,6 +1,9 @@
+import { PageRefreshDirective } from "../shared/page-refresh";
+import { StatusDistributionComponent } from '../shared/metrics';
 import { HttpClient, HttpContext } from "@angular/common/http";
 import {
   Component,
+  computed,
   ElementRef,
   inject,
   signal,
@@ -9,9 +12,11 @@ import {
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
 import { firstValueFrom } from "rxjs";
+import { GlyphComponent } from "../core/login-machine";
 import { COMMAND } from "../core/api";
 import { Types } from "../core/session";
 import { SiteDatePipe } from "../shared/display";
+import { RecordLabelPipe } from "../shared/record-label";
 import { InsightPage } from "./insights";
 import { live, WorkStatusComponent } from "./work";
 
@@ -27,7 +32,7 @@ type Assessment = {
   component_id: string;
   component: string;
   tag: string;
-  last_known: string;
+  last_known: string | null;
   age_minutes: number | null;
   affected: boolean;
   assessed_at: string | null;
@@ -111,50 +116,65 @@ export async function siteFile(file: File) {
 
 @Component({
   selector: "app-continuity",
-  imports: [FormsModule, RouterLink, WorkStatusComponent, SiteDatePipe],
-  styleUrl: "./insights.css",
+  imports: [GlyphComponent, PageRefreshDirective, FormsModule, RouterLink, WorkStatusComponent, SiteDatePipe, StatusDistributionComponent, RecordLabelPipe],
+  styleUrls: ["./insights.css", "./continuity.css"],
   providers: live,
   template: `
-    <header>
+    <header class="page-header">
       <h1>Reporting continuity</h1>
-      <button (click)="refresh()">Refresh</button>
+      <button type="button" appPageRefresh>Refresh</button>
     </header>
     <app-work-status [page]="this" />
     @if (data(); as view) {
-      <p>
-        As of {{ view.as_of | siteDate }} · Contact shows when records arrived.
-        Freshness uses the original measurement time.
-      </p>
-      <div class="toolbar">
-        <label
-          >Reporting group<select [(ngModel)]="selected">
-            <option value="">All reporting groups</option>
-            @for (group of view.items; track group.code) {
-              <option [value]="group.code">
-                {{ group.name }} · {{ group.site }}
-              </option>
-            }
-          </select></label
-        >
-        <label
-          >Assessment coverage<select [(ngModel)]="filter">
-            <option value="">All assessments</option>
-            <option value="affected">Affected only</option>
-          </select></label
-        >
-        @if (canImport(view.items)) {
-          <button [disabled]="busy() || !ready()" (click)="openUpload()">
-            Import site file
-          </button>
-        }
-      </div>
+      <section class="panel filter-panel" aria-label="Reporting filters">
+        <div class="toolbar continuity-filters">
+          <label
+            >Reporting group<select [(ngModel)]="selected">
+              <option value="">All reporting groups</option>
+              @for (group of view.items; track group.code) {
+                <option [value]="group.code">
+                  {{ group.name }} · {{ group.site }}
+                </option>
+              }
+            </select></label
+          >
+          <label
+            >Assessment coverage<select [ngModel]="filter()" (ngModelChange)="setCoverage($event)">
+              <option value="">All assessments</option>
+              <option value="affected">Affected only</option>
+            </select></label
+          >
+          @if (canImport(view.items)) {
+            <button type="button" [disabled]="busy() || !ready()" (click)="openUpload()">
+              Import site file
+            </button>
+          }
+        </div>
+        <div class="filter-notes">
+          <p><strong>As of <time [attr.datetime]="view.as_of">{{ view.as_of | siteDate }}</time></strong>
+            Contact shows when records arrived. Freshness uses the original measurement time.
+          </p>
+          @if (canImport(view.items)) {
+            <details>
+              <summary>Look up a previous import</summary>
+              <form class="toolbar" (ngSubmit)="lookup()">
+                <label
+                  >Import ID<input name="id" [(ngModel)]="lookupId" [placeholder]="result() ? 'Current import' : ''"
+                /></label>
+                <button [disabled]="(!lookupId.trim() && !result()) || busy() || !ready()">
+                  View import
+                </button>
+              </form>
+            </details>
+          }
+        </div>
+      </section>
       @if (canImport(view.items)) {
         <dialog #upload aria-labelledby="upload-title">
           <form class="stack" (ngSubmit)="send(upload)">
             <h2 id="upload-title">Import site file</h2>
             <p>
-              Version 1 UTF-8 JSON · Up to 1 MiB. Check the file digest against
-              the sender's manifest before submitting.
+              Version 1 UTF-8 JSON · Up to 1 MiB. Enter the checksum from the sender's manifest if available.
             </p>
             <label
               >Site file<input
@@ -165,10 +185,7 @@ export async function siteFile(file: File) {
                 (change)="select(input.files?.item(0))"
             /></label>
             @if (file(); as f) {
-              <p>{{ f.site }} · {{ f.group }}</p>
-              <p>
-                SHA-256 <code>{{ f.sha }}</code>
-              </p>
+              <p>{{ f.name }} · {{ f.site }} · {{ f.group }}</p>
               <label
                 >Expected SHA-256 (optional)<input
                   name="expected"
@@ -179,6 +196,8 @@ export async function siteFile(file: File) {
                 <p role="alert">
                   The checksum does not match. Verify the original file.
                 </p>
+              } @else if (expected.trim()) {
+                <p role="status">Checksum matches.</p>
               }
             }
             @if (failure()) {
@@ -194,17 +213,6 @@ export async function siteFile(file: File) {
             </div>
           </form>
         </dialog>
-        <details>
-          <summary>Look up a previous import</summary>
-          <form class="toolbar" (ngSubmit)="lookup()">
-            <label
-              >Import ID<input name="id" required [(ngModel)]="lookupId"
-            /></label>
-            <button [disabled]="!lookupId.trim() || busy() || !ready()">
-              View import
-            </button>
-          </form>
-        </details>
         @if (failure() && !upload.open) {
           <p role="alert">{{ failure() }}</p>
         }
@@ -212,17 +220,19 @@ export async function siteFile(file: File) {
           <section class="panel" aria-label="Import results">
             <h2>Import results · {{ batch.site }}</h2>
             <p>
-              {{ batch.file_name }} · {{ batch.reporting_group }} · Import ID
-              <code>{{ batch.id }}</code>
+              {{ batch.file_name }} · {{ batch.reporting_group }}
             </p>
-            <p>
-              SHA-256 <code>{{ batch.sha256 }}</code>
-            </p>
+            <button type="button" (click)="copyImportReference(batch.id)">Copy import reference</button>
             <p role="status">
               {{ batch.accepted_count }} accepted ·
               {{ batch.rejected_count }} rejected ·
               {{ batch.duplicates }} duplicate
             </p>
+            <app-status-distribution label="Import row results" [segments]="[
+              { label: 'Accepted', value: batch.accepted_count, tone: 'good' },
+              { label: 'Rejected', value: batch.rejected_count, tone: 'critical' },
+              { label: 'Duplicate', value: batch.duplicates, tone: 'neutral' }
+            ]" />
             @for (p of batch.problems; track $index) {
               <p role="alert">
                 Row {{ p.row }} · {{ p.field }} · {{ p.message }}
@@ -231,24 +241,24 @@ export async function siteFile(file: File) {
             @for (item of batch.records; track item.external_ref) {
               <article>
                 <h3>
-                  {{ item.tag }} · {{ item.kind }} · {{ item.external_ref }}
+                  {{ item.tag }} · {{ item.kind }} · {{ item.external_ref | recordLabel }}
                 </h3>
                 @if (item.supersedes) {
-                  <p>Corrects {{ item.supersedes }}</p>
+                  <p>Corrects an earlier record</p>
                 }
                 @if (item.body) {
                   <p>{{ item.body }}</p>
                 }
                 <p>
-                  Occurred {{ item.occurred_at | siteDate }} · Visible centrally
-                  {{ item.visible_at | siteDate }}
+                  Occurred <time [attr.datetime]="item.occurred_at">{{ item.occurred_at | siteDate }}</time> · Visible centrally
+                  <time [attr.datetime]="item.visible_at">{{ item.visible_at | siteDate }}</time>
                 </p>
               </article>
             }
             <h3>Changed alerts</h3>
             @for (id of batch.changed_alerts; track id) {
               <p>
-                <a [routerLink]="['/pm/alerts', id]">Open alert {{ id }}</a>
+                <a [routerLink]="['/pm/alerts', id]">Open changed alert {{ $index + 1 }}</a>
               </p>
             } @empty {
               <p>No alert changes.</p>
@@ -261,8 +271,8 @@ export async function siteFile(file: File) {
                   [queryParams]="{ asset: b.asset_id, job: b.job_id }"
                   >Review booking</a
                 >
-                · Approved {{ b.approved_start | siteDate }} –
-                {{ b.approved_end | siteDate }}
+                · Approved <time [attr.datetime]="b.approved_start">{{ b.approved_start | siteDate }}</time> –
+                <time [attr.datetime]="b.approved_end">{{ b.approved_end | siteDate }}</time>
               </p>
               <p>{{ b.causes.join(" · ") }}</p>
             } @empty {
@@ -273,55 +283,104 @@ export async function siteFile(file: File) {
       }
       @for (group of view.items; track group.code) {
         @if (!selected || selected === group.code) {
-          <section class="panel">
-            <h2>{{ group.name }} · {{ group.site }}</h2>
-            <p>
-              Last contact {{ group.last_contact_at | siteDate }} · Latest
-              measurement {{ group.latest_observation | siteDate }}
-            </p>
-            <div class="metrics">
-              <span
-                ><strong>{{ group.affected }}</strong
-                >Affected assessments</span
-              >
-              <span
-                ><strong>{{ group.stale }}</strong
-                >Stale signals</span
-              ><span
-                ><strong>{{ group.missing }}</strong
-                >Missing signals</span
-              >
-            </div>
-            @for (a of group.assessments; track a.component_id) {
-              @if (!filter || a.affected) {
-                <details>
-                  <summary>
-                    {{ a.tag }} · {{ a.component }} ·
-                    {{ a.affected ? "Affected" : "Current" }} · Last known
-                    {{ a.last_known || "unassessed" }}
-                    @if (a.age_minutes !== null) {
-                      · {{ a.age_minutes }} min ago
-                    }
+          <section class="panel reporting-group" [attr.aria-label]="group.name + ' · ' + group.site">
+            <header class="group-header">
+              <div class="group-identity">
+                <span class="group-symbol">
+                  <app-glyph path="M12 3 2 8l10 5 10-5-10-5ZM2 12l10 5 10-5M2 16l10 5 10-5" />
+                </span>
+                <h2>{{ group.name }}</h2>
+                <span class="site"><span class="sr-only">Site </span>{{ group.site }}</span>
+              </div>
+              <ul class="continuity-counts" role="list" aria-label="Assessment and signal counts">
+                <li [class.has-issues]="group.affected > 0">
+                  <strong>{{ group.affected }}</strong> Affected assessments
+                </li>
+                <li [class.has-issues]="group.stale > 0">
+                  <strong>{{ group.stale }}</strong> Stale signals
+                </li>
+                <li [class.has-issues]="group.missing > 0">
+                  <strong>{{ group.missing }}</strong> Missing signals
+                </li>
+              </ul>
+              <dl class="group-times">
+                <div>
+                  <dt>Last contact</dt>
+                  <dd><time [attr.datetime]="group.last_contact_at">{{ group.last_contact_at | siteDate:'compact' }}</time></dd>
+                </div>
+                <div>
+                  <dt>Latest measurement</dt>
+                  <dd><time [attr.datetime]="group.latest_observation">{{ group.latest_observation | siteDate:'compact' }}</time></dd>
+                </div>
+              </dl>
+            </header>
+            @if (assessmentPages().get(group.code); as page) {
+              @if (page.items.length) {
+                <div class="assessment-grid column-labels" aria-hidden="true">
+                  <span>Equipment</span>
+                  <span>Coverage</span>
+                  <span>Last known condition</span>
+                  <span>Assessment age</span>
+                </div>
+              }
+              @for (a of page.items; track a.component_id) {
+                <details class="assessment">
+                  <summary class="assessment-grid">
+                    <span class="equipment">
+                      <span class="asset-tag">{{ a.tag }}</span>
+                      <span>{{ a.component }}</span>
+                    </span>
+                    <span class="coverage" [class.affected]="a.affected">
+                      <app-glyph [path]="a.affected
+                        ? 'M12 3 2 21h20L12 3Zm0 6v5m0 3v.1'
+                        : 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-14 0 3 3 5-6'" />
+                      <span class="sr-only">Coverage </span>{{ a.affected ? "Affected" : "Current" }}
+                    </span>
+                    <span class="condition" [attr.data-state]="a.last_known">
+                      <span class="sr-only">Last known </span><span>{{ a.last_known || "unassessed" }}</span>
+                    </span>
+                    <span class="age" [class.unknown]="a.age_minutes === null">
+                      <span class="sr-only">Assessment age </span>{{ duration(a.age_minutes) }}
+                    </span>
+                    <app-glyph class="expand" path="m6 9 6 6 6-6" />
                   </summary>
-                  @if (a.assessed_at) {
-                    <p>Last assessment {{ a.assessed_at | siteDate }}</p>
-                  }
-                  @for (channel of a.signals; track channel.channel) {
-                    <article>
-                      <strong
-                        >{{ channel.channel }} · {{ channel.status }}</strong
-                      >
-                      @if (channel.age_minutes !== null) {
-                        · {{ channel.age_minutes }} min since measurement
-                      }
-                      <p>Freshness limit {{ channel.limit_minutes }} min</p>
-                      <p>
-                        Occurred {{ channel.observed_at | siteDate }} · Visible
-                        centrally {{ channel.received_at | siteDate }}
-                      </p>
-                    </article>
-                  }
+                  <div class="signal-detail">
+                    <p>Last assessment <strong><time [attr.datetime]="a.assessed_at">{{ a.assessed_at | siteDate }}</time></strong></p>
+                    @if (a.signals.length) {
+                      <div class="signal-grid column-labels" aria-hidden="true">
+                        <span>Signal</span><span>Status</span><span>Age</span><span>Freshness limit</span>
+                        <span>Measured</span><span>Received</span>
+                      </div>
+                    }
+                    @for (channel of a.signals; track channel.channel) {
+                      <dl class="signal-grid">
+                        <div><dt>Signal</dt><dd>{{ channel.channel }}</dd></div>
+                        <div><dt>Status</dt><dd class="condition" [attr.data-state]="channel.status">
+                          <span>{{ channel.status }}</span>
+                        </dd></div>
+                        <div><dt>Age</dt><dd>{{ duration(channel.age_minutes) }}</dd></div>
+                        <div><dt>Freshness limit</dt><dd>{{ duration(channel.limit_minutes) }}</dd></div>
+                        <div><dt>Measured</dt><dd><time [attr.datetime]="channel.observed_at">{{ channel.observed_at | siteDate:'compact' }}</time></dd></div>
+                        <div><dt>Received</dt><dd><time [attr.datetime]="channel.received_at">{{ channel.received_at | siteDate:'compact' }}</time></dd></div>
+                      </dl>
+                    } @empty {
+                      <p>No signal readings recorded.</p>
+                    }
+                  </div>
                 </details>
+              } @empty {
+                <p class="no-assessments">
+                  {{ filter() === "affected" ? "No affected assessments in this group." : "No assessments recorded." }}
+                </p>
+              }
+              @if (page.total > 1) {
+                <div class="actions" role="group" [attr.aria-label]="group.name + ' assessment pagination'">
+                  <button type="button" [disabled]="page.number === 1"
+                    (click)="changeAssessmentPage(group.code, page.number - 1)">Previous</button>
+                  <span aria-live="polite">Page {{ page.number }} of {{ page.total }}</span>
+                  <button type="button" [disabled]="page.number === page.total"
+                    (click)="changeAssessmentPage(group.code, page.number + 1)">Next</button>
+                </div>
               }
             }
           </section>
@@ -343,7 +402,20 @@ export class ContinuityPageComponent extends InsightPage<{
     this.uploadDialog()?.nativeElement.showModal();
   }
   selected = "";
-  filter = "";
+  readonly filter = signal("");
+  private readonly pageSize = 5;
+  private readonly requestedPages = signal(new Map<string, number>());
+  readonly assessmentPages = computed(() => {
+    const affectedOnly = this.filter() === "affected";
+    const requestedPages = this.requestedPages();
+    return new Map((this.data()?.items ?? []).map((group) => {
+      const assessments = affectedOnly ? group.assessments.filter((item) => item.affected) : group.assessments;
+      const total = Math.max(1, Math.ceil(assessments.length / this.pageSize));
+      const number = Math.min(requestedPages.get(group.code) ?? 1, total);
+      const start = (number - 1) * this.pageSize;
+      return [group.code, { number, total, items: assessments.slice(start, start + this.pageSize) }] as const;
+    }));
+  });
   lookupId = "";
   expected = "";
   private choice = 0;
@@ -378,6 +450,19 @@ export class ContinuityPageComponent extends InsightPage<{
           .current()
           ?.scopes["pm.reading.ingest"]?.includes(g.asset_group_id),
     );
+  }
+  duration(minutes: number | null) {
+    if (minutes == null) return "Unknown";
+    if (minutes < 60) return minutes + " min";
+    const extra = minutes % 60;
+    return Math.floor(minutes / 60) + " h" + (extra ? " " + extra + " min" : "");
+  }
+  setCoverage(filter: string) {
+    this.filter.set(filter);
+    this.requestedPages.set(new Map());
+  }
+  changeAssessmentPage(code: string, page: number) {
+    this.requestedPages.update((pages) => new Map(pages).set(code, page));
   }
   async select(file?: File | null) {
     const choice = ++this.choice;
@@ -431,17 +516,26 @@ export class ContinuityPageComponent extends InsightPage<{
         }),
       );
       this.result.set(batch);
-      this.lookupId = batch.id;
+      this.lookupId = "";
       dialog.close();
     });
   }
   lookup() {
-    this.result.set(null);
-    return this.submit(this.lookupId, async () => {
+    const id = this.lookupId.trim() || this.result()?.id;
+    if (!id) return;
+    return this.submit(id, async () => {
       const batch = await this.api.get("/api/v1/pm/site-imports/{id}", {
-        id: this.lookupId.trim(),
+        id,
       });
       this.result.set(batch as unknown as Effect);
     });
+  }
+  async copyImportReference(id: string) {
+    try {
+      await navigator.clipboard.writeText(id);
+      this.notice.set("Import reference copied.");
+    } catch {
+      this.failure.set("Could not copy the import reference.");
+    }
   }
 }

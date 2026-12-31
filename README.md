@@ -4,6 +4,21 @@ This Windows x64 application runs the V3.2 synthetic demonstration on loopback. 
 
 Read the [release decision](docs/release.md) before presenting. The [operator guide](docs/operator.md) covers offline setup, safety limits and recovery. Use the [four presenter scripts](docs/presenter.md), [supervised playback](docs/playback.md), [report exports](docs/reports.md), [what-if planning and resources](docs/options.md), and [site exchange guide](docs/site-exchange.md) to exercise the remaining workflows. The [delivery index](docs/delivery.md) covers all eight waves and their integration dependencies.
 
+## How the system fits together
+
+The system follows a reading from the machine through detection, maintenance and verification. It runs locally with synthetic data.
+
+| Part | What it does | Where to look |
+| --- | --- | --- |
+| Equipment simulator | Simulates 40 units across aircraft, vessels, land vehicles and factory equipment. Each unit sends measurements such as vibration, temperature or pressure. Its three screens follow the same unit from readings through AI monitoring to maintenance. | [Simulator guide](live-simulator/README.md), [telemetry generator](live-simulator/operations.py) |
+| Main application | Angular displays the dashboard, equipment history, alerts, schedules, reports and role-specific controls. FastAPI serves the pages and checks access to data and actions. | [Application routes](frontend/src/app/pm/routes.ts), [API entry point](backend/aimi/api.py) |
+| Live monitoring | The main app follows the simulator's local telemetry stream and scores the same readings independently. Live alerts and jobs share the live simulation clock and are held in memory. | [Live connector](backend/aimi/pm/live_connector.py), [live inference](backend/aimi/pm/live_inference.py) |
+| Playback | Replays a prepared dataset on its own synthetic clock. The feed sends reading batches, a worker processes them, and SQLite stores the results, work orders and decision history. | [Playback guide](docs/playback.md), [assessment pipeline](backend/aimi/pm/pipeline.py) |
+| Detection and forecasting | Compares eligible readings with expected operating ranges and looks for persistent drift. The main Playback pipeline can use statistical assessment and qualified models. Remaining useful life (RUL) is an estimate in operating hours. It can be withheld when the evidence is insufficient. | [Forecasting guide](docs/forecasting.md), [model training and qualification](docs/training.md) |
+| Maintenance | The planner acknowledges the alert and decides what work to do. The technician performs and records it. Fresh readings support verification after service. Playback also exercises booking, resources, costs and audit history. | [Maintenance workflow](docs/maintenance-ui.md) |
+
+In this workspace, open the [main demo](http://127.0.0.1:19895/) using the existing `.artifacts/unified-playback` home. The [standalone simulator](http://127.0.0.1:19915/) supplies its **Live monitoring** page. The simulator's [Manual lab](http://127.0.0.1:19915/lab) has an independent fleet and clock for trying faults, outages and repairs. The packaged demo and default CLI addresses are listed below.
+
 ## Run the packaged demo on Windows x64
 
 Extract the complete AIMI folder to a private, writable local directory with a short path. Check the ZIP digest against the supplied checksum before launching it. Double-click **Start Demo.cmd**. The first launch verifies the package and installs its locked wheels using the included Python. The production browser client is already built. This path uses no downloads, Node installation or administrator access. Open [the local application](http://127.0.0.1:18765/) when ready. Use the private credentials generated in `runtime/demo-accounts.txt`. Double-click **Stop Demo.cmd** in the same directory when finished. Keep the folder in place and use a new folder for a later package.

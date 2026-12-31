@@ -1,3 +1,4 @@
+import { PageRefreshDirective } from '../shared/page-refresh';
 import { ChangeDetectorRef, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators as V } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -95,6 +96,7 @@ export class RoleAssignmentDialogComponent {
 @Component({
   selector: 'app-users',
   imports: [
+    PageRefreshDirective,
     ReactiveFormsModule,
     FieldErrorComponent,
     LoadStateComponent,
@@ -102,16 +104,19 @@ export class RoleAssignmentDialogComponent {
     EmptyStateComponent,
     DataTableComponent,
   ],
-  template: ` <p class="eyebrow">Administration</p>
-    <div class="line">
-      <h1>Users & roles</h1>
-      <div class="line">
-        <button (click)="refresh()" [disabled]="result.loading() || busy()">Refresh</button>
+  template: `
+    <header class="page-header">
+      <div class="page-header-heading">
+        <p class="eyebrow">Administration</p>
+        <h1>Users & roles</h1>
+      </div>
+      <div class="page-header-actions">
         <button class="primary" (click)="startCreate()" [disabled]="!result.data() || busy()">
           New user
         </button>
+        <button type="button" appPageRefresh [disabled]="busy()">Refresh</button>
       </div>
-    </div>
+    </header>
     <app-load-state [state]="result" />
     @if (note()) {
       <p class="notice" role="status">{{ note() }}</p>

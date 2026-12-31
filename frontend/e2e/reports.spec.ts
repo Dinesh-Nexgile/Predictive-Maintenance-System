@@ -17,9 +17,14 @@ const visit = async (page: Page, label: string) => {
     }),
   ).toBeVisible();
 };
-const report = (page: Page) => page.locator("app-report-action");
-const open = (page: Page) =>
-  report(page).getByText("Export a report", { exact: true }).press("Enter");
+const trigger = (page: Page) =>
+  page.locator("app-report-action").getByRole("button", { name: "Export a report", exact: true });
+const report = (page: Page) => page.getByRole("dialog", { name: "Export a report", exact: true });
+const open = async (page: Page) => {
+  await trigger(page).press("Enter");
+  await expect(report(page)).toBeVisible();
+  await expect(report(page).getByText("Simulation clock", { exact: true })).toHaveCount(0);
+};
 const button = (page: Page, name: string) =>
   report(page).getByRole("button", { name, exact: true });
 
@@ -50,18 +55,19 @@ test("planner downloads verified paired reports while the search and original se
   await report(page).getByLabel("Report kind").selectOption("model");
   await button(page, "Create matching PDF").press("Enter");
   expect((await download("PDF")).subarray(0, 5).toString()).toBe("%PDF-");
-  await expect(filter).toHaveValue("LV");
   await layout(page);
   await accessibility(page);
   await button(page, "Dismiss and stop checking").press("Enter");
   await expect(page.locator("app-report-download")).toHaveCount(0);
+  await button(page, "Close").press("Enter");
+  await expect(filter).toHaveValue("LV");
 });
 
 test("an empty CSV is labeled and a tampered download is rejected", async ({
   page,
 }) => {
   await signIn(page, "pm_reviewer");
-  await visit(page, "Cost impact");
+  await page.goto("/pm/costs");
   await open(page);
   await report(page).getByLabel("Report kind").selectOption("downtime");
   await report(page).getByLabel("File format").selectOption("csv");
@@ -112,16 +118,25 @@ test("reviewer can refresh after a failed first load and retain permitted select
   await expect(report(page).getByText(/Last checked/)).toBeVisible();
   await expect(kinds).toHaveValue("sensors");
   await page.unroute(scope);
+  await page.keyboard.press("Escape");
+  await expect(report(page)).toHaveCount(0);
+  await expect(trigger(page)).toBeFocused();
   for (const [host, count] of [
-    ["Readiness", 4],
-    ["Cost impact", 2],
-    ["Decision history", 1],
+    ["/pm/readiness", 4],
+    ["/pm/costs", 2],
+    ["/pm/decisions", 1],
   ] as const) {
-    await visit(page, host);
+    await page.goto(host);
+    await trigger(page).scrollIntoViewIfNeeded();
+    const heading = page.locator("main h1");
+    const before = await heading.boundingBox();
     await open(page);
-    await expect(
-      report(page).getByLabel("Report kind").locator("option"),
-    ).toHaveCount(count);
+    await expect(report(page).getByLabel("Report kind").locator("option")).toHaveCount(count);
+    const after = await heading.boundingBox();
+    expect(after?.y).toBeCloseTo(before!.y, 0);
+    await page.keyboard.press("Escape");
+    await expect(report(page)).toHaveCount(0);
+    await expect(trigger(page)).toBeFocused();
   }
 });
 
@@ -135,6 +150,7 @@ test("metadata-only administrator has no PM report control or automatic report r
   await signIn(page, "platform_admin");
   await visit(page, "Models");
   await expect(page).toHaveURL(/\/pm\/models/);
+  await expect(trigger(page)).toHaveCount(0);
   await expect(report(page)).toHaveCount(0);
   expect(jobs).toEqual([]);
 });

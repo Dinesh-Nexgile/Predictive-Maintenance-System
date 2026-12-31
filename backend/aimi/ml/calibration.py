@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 SELECTION = "v1/first-confirmed-supported-before-crossing/per-parent"
+PROFILE_SELECTION = "v2/first-confirmed-supported-before-crossing/per-profile"
 ALPHA = 0.20
 
 
@@ -49,7 +50,7 @@ def conformal_radius(actual, predicted):
     return float(np.partition(np.abs(y - p), k - 1)[k - 1])
 
 
-def interval(point, calibration, checksum):
+def radius(calibration, checksum, profile=None):
     if (
         not calibration
         or not calibration.get("valid")
@@ -57,15 +58,29 @@ def interval(point, calibration, checksum):
         or checksum != calibration.get("regressor_checksum")
     ):
         raise ValueError("missing or mismatched calibration")
-    q = calibration.get("q")
-    if type(q) not in (int, float) or type(point) not in (int, float, np.float32, np.float64):
-        raise ValueError("missing prediction or radius")
-    if not math.isfinite(point + q) or min(point, q) < 0:
+    selection = calibration.get("selection", SELECTION)
+    if selection == PROFILE_SELECTION:
+        ranges = calibration.get("profile_q")
+        q = ranges.get(profile) if isinstance(ranges, dict) and isinstance(profile, str) else None
+    elif selection == SELECTION:
+        q = calibration.get("q")
+    else:
+        raise ValueError("unknown calibration selection")
+    if type(q) not in (int, float) or not math.isfinite(q) or q < 0:
+        raise ValueError("invalid profile radius")
+    return q
+
+
+def interval(point, calibration, checksum, profile=None):
+    q = radius(calibration, checksum, profile)
+    if type(point) not in (int, float, np.float32, np.float64):
+        raise ValueError("missing prediction")
+    if not math.isfinite(point + q) or point < 0:
         raise ValueError("invalid remaining-life interval")
     return max(0.0, point - q), point, point + q
 
 
-def summarize(members, profiles, checksum):
+def summarize(members, profiles, checksum, *, selection=SELECTION):
     from . import data
 
     parents = [r["parent"] for r in members]
@@ -77,10 +92,12 @@ def summarize(members, profiles, checksum):
         if n >= 10
         else None
     )
-    observed = Counter(m["profile"] for m in members)
-    counts = {code: observed[code] for code in profiles}
+    grouped = {code: [] for code in profiles}
+    for member in members:
+        grouped[member["profile"]].append(member)
+    counts = {code: len(group) for code, group in grouped.items()}
     short = [code for code, count in counts.items() if count < 10]
-    return {
+    summary = {
         "n": n,
         "k": (4 * (n + 1) + 4) // 5,
         "alpha": ALPHA,
@@ -90,11 +107,23 @@ def summarize(members, profiles, checksum):
         "counts": counts,
         "shortfall": short,
         "valid": bool(counts) and not short and q is not None,
-        "selection": SELECTION,
+        "selection": selection,
     }
+    if selection == PROFILE_SELECTION:
+        summary["profile_q"] = {
+            code: (
+                conformal_radius([m["actual"] for m in group], [m["predicted"] for m in group])
+                if len(group) >= 10
+                else None
+            )
+            for code, group in grouped.items()
+        }
+    elif selection != SELECTION:
+        raise ValueError("unknown calibration selection")
+    return summary
 
 
-def calibrate(path, dataset, models, policy, candidate_digest):
+def calibrate(path, dataset, models, policy, candidate_digest, *, selection=SELECTION):
     from . import data, scoring
 
     members = []
@@ -142,7 +171,9 @@ def calibrate(path, dataset, models, policy, candidate_digest):
                     }
                 )
         exclusions[code] = dict(counts)
-    summary = summarize(members, data.PROFILES, regressor_checksum(models["life"]))
+    summary = summarize(
+        members, data.PROFILES, regressor_checksum(models["life"]), selection=selection
+    )
     summary.update(exclusions=exclusions, candidate_digest=candidate_digest)
     Path(path, "calibration.json").write_text(
         data.canonical({"summary": summary, "members": members}), "utf8"

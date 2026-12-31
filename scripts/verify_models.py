@@ -84,6 +84,7 @@ def replay(parent, models, meta):
         },
         "channels": [{"signal_id": s["code"]} for s in signals],
         "usage": float(x[-1]),
+        "profile": code,
         "cutoff": at,
     }
     result = {"problem_class": winner, "method": "formula", "consumed": 0}
@@ -134,8 +135,9 @@ def check(home, seed, replay_seed):
     eligible = {k: artifacts.load(home, r) for k, r in releases.items() if r.targets_met}
     records = []
     seen = set()
+    profile_campaign = any("score_hours" in meta["policy"] for _, meta, _ in eligible.values())
     with threadpool_limits(limits=1):
-        for parent in data.plan(replay_seed):
+        for parent in data.plan(replay_seed, profile_campaign=profile_campaign):
             code = parent["profile"]
             key = (code, parent["days"], parent["role"])
             if (

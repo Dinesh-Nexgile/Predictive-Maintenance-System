@@ -14,5 +14,5 @@ bootstrapApplication(ShellComponent, {
   ],
 }).catch(() => {
   const root = document.querySelector('app-root');
-  if (root) root.textContent = 'SYNTHETIC DATA · DEMONSTRATION — Unable to start the local workspace.';
+  if (root) root.textContent = 'Unable to start the local workspace.';
 });

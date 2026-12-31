@@ -1,3 +1,4 @@
+
 import { HttpClient, HttpResponse } from "@angular/common/http";
 import {
   Component,
@@ -8,8 +9,10 @@ import {
   input,
   output,
   signal,
+  TemplateRef,
   untracked,
 } from "@angular/core";
+import { MatDialog, MatDialogModule, MatDialogRef } from "@angular/material/dialog";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { firstValueFrom, fromEvent, takeUntil } from "rxjs";
 import { ApiClient, ProblemHandler } from "../core/api";
@@ -80,7 +83,7 @@ export async function verifiedFile(
       @if (status(); as item) {
         <p>
           {{ names[item.kind] }} · {{ item.format.toUpperCase() }} · As of
-          {{ item.as_of | siteDate }}
+          <time [attr.datetime]="item.as_of">{{ item.as_of | siteDate }}</time>
         </p>
         @switch (item.state) {
           @case ("queued") {
@@ -258,137 +261,244 @@ export class ReportDownloadComponent {
       max-width: 100%;
       overflow-wrap: anywhere;
     }
-    select,
-    input {
-      min-width: 0;
-      max-width: 100%;
-      width: 100%;
+    .report-trigger { inline-size: var(--report-trigger-inline-size, auto); }
+    .report-trigger svg {
+      inline-size: 1rem;
+      block-size: 1rem;
+      flex: none;
     }
-    select[multiple] {
-      height: auto;
+    .report-dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .65rem;
+      padding: .65rem 1.5rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .report-dialog-header h2 { padding: 0; margin: 0; font-size: 1.18rem; }
+    .report-dialog-header h2::before { display: none; }
+    .report-dialog-content { padding-block: 1rem 1.25rem; }
+    .report-form {
+      display: grid;
+      gap: 1rem;
+    }
+    .report-fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+      gap: 0.7rem;
+    }
+    .report-fields > *,
+    .report-fields :is(select, input) {
+      min-inline-size: 0;
+      max-inline-size: 100%;
+    }
+    .report-form label {
+      margin: 0;
+    }
+    .report-fields :is(select, input) {
+      font-size: 0.875rem;
+      padding-inline-start: 0.6rem;
+    }
+    .report-scope {
+      min-inline-size: 0;
+      margin: 0;
+      padding: 0.45rem 0.7rem 0.7rem;
+      border: 1px solid var(--line);
+      border-radius: 0.65rem;
+    }
+    .report-scope legend {
+      padding-inline: 0.35rem;
+      font-size: 0.9rem;
+      font-weight: 650;
+    }
+    .scope-selection {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0 0.5rem;
+      color: var(--slate);
+      font-size: 0.82rem;
+    }
+    .scope-selection button {
+      padding-block: 0.35rem;
+      padding-inline: 0.55rem;
+    }
+    .scope-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+      gap: 0.4rem;
+    }
+    .scope-options label {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-block-size: 44px;
+      padding: 0.35rem 0.5rem;
+      border: 1px solid var(--line);
+      border-radius: 0.55rem;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .scope-options label:is(:hover, :has(input:checked)) {
+      background: var(--accent-hover);
+      border-color: var(--control-border);
+      color: var(--accent-text);
+    }
+    .scope-options input {
+      flex: none;
+      margin: 0;
+    }
+    .report-submit {
+      margin: 0;
+      padding-block-start: 0.8rem;
+      border-block-start: 1px solid var(--line);
     }
   `,
   imports: [
     FieldErrorComponent,
+    MatDialogModule,
+
     ReactiveFormsModule,
     ReportDownloadComponent,
     SiteDatePipe,
   ],
   template: `
     @if (allowed()) {
-      <details class="panel" #panel (toggle)="open(panel.open)">
-        <summary>Export a report</summary>
-        @if (loading()) {
-          <p role="status">Loading permitted groups…</p>
-        }
-        @if (notice()) {
-          <p role="alert">{{ notice() }}</p>
-        }
-        @if (clock()) {
-          <p>
-            Synthetic time · {{ clock() | siteDate }}. Use site time for the
-            period and cutoff.
-          </p>
-        }
-        @if (groups().length) {
-          <form [formGroup]="form" (ngSubmit)="submit()">
-            <div class="pm-fields">
-              <label
-                >Report kind
-                <select formControlName="kind">
-                  @for (kind of kinds(); track kind) {
-                    <option [value]="kind">{{ names[kind] }}</option>
-                  }
-                </select>
-              </label>
-              <label
-                >File format
-                <select formControlName="format">
-                  <option value="pdf">PDF</option>
-                  <option value="csv">CSV</option>
-                </select>
-              </label>
-              <div>
+      <button class="primary report-trigger" type="button" aria-haspopup="dialog" (click)="openDialog(reportDialog)">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v12m-4-4 4 4 4-4M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
+        </svg>
+        Export a report
+      </button>
+    }
+
+    <ng-template #reportDialog>
+      <div class="report-dialog-header">
+        <h2 mat-dialog-title>Export a report</h2>
+        <button type="button" class="quiet" mat-dialog-close>Close</button>
+      </div>
+      <mat-dialog-content class="report-dialog-content">
+        <div class="report-options">
+          @if (loading()) {
+            <p role="status">Loading permitted groups…</p>
+          }
+          @if (notice()) {
+            <p role="alert">{{ notice() }}</p>
+          }
+          @if (groups().length) {
+            <form class="report-form" [formGroup]="form" (ngSubmit)="submit()">
+              <div class="report-fields">
                 <label
-                  >Report groups
-                  <select
-                    formControlName="scope_ids"
-                    multiple
-                    [size]="groups().length > 5 ? 5 : groups().length + 1"
-                  >
-                    @for (group of groups(); track group.id) {
-                      <option [value]="group.id">{{ group.name }}</option>
+                  >Report kind
+                  <select formControlName="kind">
+                    @for (kind of kinds(); track kind) {
+                      <option [value]="kind">{{ names[kind] }}</option>
                     }
                   </select>
                 </label>
+                <label
+                  >File format
+                  <select formControlName="format">
+                    <option value="pdf">PDF</option>
+                    <option value="csv">CSV</option>
+                  </select>
+                </label>
+              </div>
+              <fieldset class="report-scope">
+                <legend>Report groups</legend>
+                @let selected = form.controls.scope_ids.value;
+                <div class="scope-selection">
+                  <span aria-live="polite">{{ selected.length }} of {{ groups().length }} selected</span>
+                  @if (groups().length > 1) {
+                    <button type="button" class="quiet" (click)="toggleGroups()">
+                      {{ selected.length === groups().length ? 'Clear all' : 'Select all' }}
+                    </button>
+                  }
+                </div>
+                <div class="scope-options">
+                  @for (group of groups(); track group.id) {
+                    <label>
+                      <input type="checkbox" #choice [checked]="selected.includes(group.id)"
+                        (change)="selectGroup(group.id, choice.checked)" />
+                      {{ group.name }}
+                    </label>
+                  }
+                </div>
                 <app-field-error
                   [control]="form.controls.scope_ids"
                   message="Select at least one permitted group."
                 />
+              </fieldset>
+              <div class="report-fields">
+                @for (field of fields; track field.key) {
+                  <div>
+                    <label
+                      >{{ field.label }}
+                      <input
+                        type="datetime-local"
+                        step="1"
+                        [formControlName]="field.key"
+                    /></label>
+                    <app-field-error
+                      [control]="form.controls[field.key]"
+                      message="Enter a valid date and time."
+                    />
+                  </div>
+                }
               </div>
-              @for (field of fields; track field.key) {
-                <div>
-                  <label
-                    >{{ field.label }}
-                    <input
-                      type="datetime-local"
-                      step="1"
-                      [formControlName]="field.key"
-                  /></label>
-                  <app-field-error
-                    [control]="form.controls[field.key]"
-                    message="Enter a valid date and time."
-                  />
-                </div>
-              }
-            </div>
-            <div class="actions">
-              <button type="submit" [disabled]="sending() || loading()">
-                {{ sending() ? "Creating…" : "Create report" }}
-              </button>
-              <button type="button" (click)="refresh()" [disabled]="loading()">
-                Refresh groups and clock
-              </button>
-            </div>
-          </form>
-        } @else if (!loading()) {
-          @if (!notice()) {
-            <p>No permitted groups for this report.</p>
-          }
-          <button type="button" (click)="refresh()">Retry groups</button>
-        }
-        @if (scheduled(); as job) {
-          <h3>Frozen selection</h3>
-          <p>
-            {{ job.groups }} · {{ job.selection.from_at | siteDate }} to
-            {{ job.selection.to_at | siteDate }}
-          </p>
-          <p>Cutoff {{ job.selection.as_of | siteDate }}</p>
-          @for (id of job.ids; track id) {
-            <app-report-download
-              [reportId]="id"
-              (denied)="discard()"
-              (ready)="paired.set(true)"
-            />
-          }
-          <div class="actions">
-            @if (paired() && job.ids.length === 1) {
-              <button type="button" [disabled]="sending()" (click)="pair(job)">
-                Create matching
-                {{ job.selection.format === "pdf" ? "CSV" : "PDF" }}
-              </button>
+              <div class="actions report-submit">
+                <button type="submit" class="primary" [disabled]="sending() || loading()">
+                  {{ sending() ? "Creating…" : "Create report" }}
+                </button>
+                <button type="button" (click)="refresh()" [disabled]="loading()">
+                  Refresh groups and clock
+                </button>
+              </div>
+            </form>
+          } @else if (!loading()) {
+            @if (!notice()) {
+              <p>No permitted groups for this report.</p>
             }
-            <button type="button" (click)="dismiss()">
-              Dismiss and stop checking
-            </button>
-          </div>
-        }
-      </details>
-    }
+            <button type="button" (click)="refresh()">Retry groups</button>
+          }
+          @if (scheduled(); as job) {
+            <h3>Frozen selection</h3>
+            <p>
+              {{ job.groups }} · <time [attr.datetime]="job.selection.from_at">{{ job.selection.from_at | siteDate }}</time> to
+              <time [attr.datetime]="job.selection.to_at">{{ job.selection.to_at | siteDate }}</time>
+            </p>
+            <p>Cutoff <time [attr.datetime]="job.selection.as_of">{{ job.selection.as_of | siteDate }}</time></p>
+            @for (id of job.ids; track id) {
+              <app-report-download
+                [reportId]="id"
+                (denied)="discard()"
+                (ready)="paired.set(true)"
+              />
+            }
+            <div class="actions">
+              @if (paired() && job.ids.length === 1) {
+                <button type="button" [disabled]="sending()" (click)="pair(job)">
+                  Create matching
+                  {{ job.selection.format === "pdf" ? "CSV" : "PDF" }}
+                </button>
+              }
+              <button type="button" (click)="dismiss()">
+                Dismiss and stop checking
+              </button>
+            </div>
+          }
+        </div>
+      </mat-dialog-content>
+    </ng-template>
   `,
 })
 export class ReportActionComponent {
   readonly hostPage = input.required<keyof typeof reportKinds>();
+
+  private readonly dialog = inject(MatDialog);
+  private reportDialog?: MatDialogRef<unknown>;
   readonly groupId = input<string | null>(null);
   readonly names = names;
   readonly fields = [
@@ -434,14 +544,50 @@ export class ReportActionComponent {
     this.owner.onDestroy(() => {
       this.request?.abort();
       this.command?.abort();
+      this.reportDialog?.close();
     });
     effect(() => {
-      if (!this.allowed()) this.discard();
+      if (!this.allowed()) {
+        this.reportDialog?.close();
+        this.discard();
+      }
     });
   }
 
-  open(open: boolean) {
-    if (open && !this.clock() && !this.loading()) void this.refresh();
+  openDialog(content: TemplateRef<unknown>) {
+    if (!this.allowed() || this.reportDialog) return;
+    const ref = this.dialog.open(content, {
+      width: 'calc(100vw - 1.5rem)',
+      maxWidth: '54rem',
+      maxHeight: '90dvh',
+      autoFocus: 'dialog',
+    });
+    this.reportDialog = ref;
+    ref.afterClosed().subscribe(() => { this.reportDialog = undefined; });
+    if (!this.clock() && !this.loading()) void this.refresh();
+  }
+
+  selectGroup(id: string, checked: boolean) {
+    const selected = this.form.controls.scope_ids.value;
+    this.setGroups(
+      this.groups()
+        .filter((group) => (group.id === id ? checked : selected.includes(group.id)))
+        .map((group) => group.id),
+    );
+  }
+
+  toggleGroups() {
+    const groups = this.groups();
+    this.setGroups(
+      this.form.controls.scope_ids.value.length === groups.length ? [] : groups.map((group) => group.id),
+    );
+  }
+
+  private setGroups(ids: string[]) {
+    const control = this.form.controls.scope_ids;
+    control.setValue(ids);
+    control.markAsDirty();
+    control.markAsTouched();
   }
 
   dismiss() {

@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from . import features
 from .data import DRIVERS
 from .hybrid import advance
 
@@ -35,29 +36,67 @@ def model_scores(models, x):
     }
 
 
+def profile_policy(policy, profile):
+    thresholds = policy.get("profile_thresholds", {}).get(profile)
+    floor = policy.get("joint_floors", {}).get(profile)
+    if floor is not None:
+        return {**policy, **(thresholds or {}), "joint_floor": floor}
+    return {**policy, **thresholds} if thresholds else policy
+
+
+def warning_thresholds(x, policy):
+    """Keep strong opposing drift out of the single-channel diagnosis."""
+    known, novelty = policy["known_cutoff"], policy["novelty_cutoff"]
+    floor = policy.get("joint_floor")
+    if floor is None:
+        return known, novelty, False
+    pair = x[..., [3, 15]]
+    opposition = np.all(np.abs(pair) > floor, axis=-1) & (pair[..., 0] * pair[..., 1] < 0)
+    return (
+        np.where(opposition, 1.0, known),
+        np.where(opposition, policy["joint_novelty_cutoff"], novelty),
+        opposition,
+    )
+
+
 def sequences(parents, rows, outputs, policy):
     """Class agreement and support apply separately. No target enters confirmation."""
     x = rows["x"]
     scores = outputs["scores"]
     raw = scores.argmax(axis=1)
-    candidate = np.where(scores.max(axis=1) > policy["known_cutoff"], raw, 0)
-    novelty = outputs["novelty"] > policy["novelty_cutoff"]
-    agreement = np.where(
-        candidate == 1, x[:, 1] > np.maximum(0, x[:, 13]), x[:, 13] > np.maximum(0, x[:, 1])
-    )
+    known_cutoff = np.full(len(rows), policy["known_cutoff"])
+    novelty_cutoff = np.full(len(rows), policy["novelty_cutoff"])
+    forest_cutoff = novelty_cutoff.copy()
     joint = np.any(
         (x[:, 36:39] < policy["joint_low"]) | (x[:, 36:39] > policy["joint_high"]), axis=1
     )
-    support = np.all((x >= policy["minimum"]) & (x <= policy["maximum"]), axis=1)
+    if policy.get("profile_thresholds") or policy.get("joint_floors") or policy.get("joint_floor"):
+        for parent in parents:
+            part = section(parent)
+            selected = profile_policy(policy, parent.get("profile"))
+            forest_cutoff[part] = selected["novelty_cutoff"]
+            known_cutoff[part], novelty_cutoff[part], opposition = warning_thresholds(
+                x[part], selected
+            )
+            joint[part] |= opposition
+    candidate = np.where(scores.max(axis=1) > known_cutoff, raw, 0)
+    novelty = outputs["novelty"] > novelty_cutoff
+    forest_outlier = outputs["novelty"] > forest_cutoff
+    agreement = np.where(
+        candidate == 1, x[:, 1] > np.maximum(0, x[:, 13]), x[:, 13] > np.maximum(0, x[:, 1])
+    )
+    support = ~features.outside_life_support(x, policy).any(axis=1)
     confirmed = np.zeros(len(rows), dtype="i1")
     forest = np.zeros(len(rows), dtype=bool)
     unknown = forest.copy()
     for item in parents:
         state = None
+        forest_streak = 0
         lo = item["offset"]
         for i in range(lo, lo + item["count"]):
             if i != lo and rows["segment"][i] != rows["segment"][i - 1]:
                 state = None
+                forest_streak = 0
             usage = float(rows["usage"][i])
             state = advance(
                 state,
@@ -65,15 +104,16 @@ def sequences(parents, rows, outputs, policy):
                 at=usage,
                 scores=dict(zip(DRIVERS, scores[i].tolist(), strict=True)),
                 novelty=float(outputs["novelty"][i]),
-                known_cutoff=policy["known_cutoff"],
-                novelty_cutoff=policy["novelty_cutoff"],
+                known_cutoff=known_cutoff[i],
+                novelty_cutoff=novelty_cutoff[i],
                 joint=bool(joint[i]),
                 persistent=bool(rows["persistent"][i]),
                 agreement=bool(agreement[i]),
             )
             if state["known"]:
                 confirmed[i] = DRIVERS.index(state["known"])
-            forest[i] = state["novel_streak"] >= 3
+            forest_streak = forest_streak + 1 if forest_outlier[i] else 0
+            forest[i] = forest_streak >= 3
             unknown[i] = state["unknown"]
     return {
         "winner": raw,
@@ -85,6 +125,7 @@ def sequences(parents, rows, outputs, policy):
         "eligible": (confirmed != 0) & support & agreement & (candidate == confirmed),
         "candidate": candidate,
         "outlier": novelty,
+        "forest_outlier": forest_outlier,
     }
 
 

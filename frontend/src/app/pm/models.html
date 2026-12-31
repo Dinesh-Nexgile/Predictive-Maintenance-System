@@ -1,0 +1,164 @@
+<header class="page-header">
+  <div class="page-header-heading">
+    <p class="eyebrow">Model qualification</p>
+    <h1>Models</h1>
+  </div>
+  <button type="button" appPageRefresh [disabled]="busy()">Refresh</button>
+</header>
+<app-load-state [state]="result" />
+<app-problem [problem]="problem()" />
+@if (note()) {
+  <p role="status" class="notice">{{ note() }}</p>
+}
+@if (result.data(); as page) {
+  <section class="panel profile-panel" aria-labelledby="profile-revisions">
+    <div class="revision-heading">
+      <h2 id="profile-revisions">Profile revisions <span class="tag">{{ revisionCount() }}</span></h2>
+      <small>Includes versions retained for rollback.</small>
+    </div>
+    <dl class="metrics-strip">
+      @for (item of totals(); track item.label) {
+        <div [class]="item.label.toLowerCase()" [class.zero]="item.count === 0">
+          <dt>{{ item.label }}</dt>
+          <dd>{{ item.count }}</dd>
+        </div>
+      }
+    </dl>
+    @if (page.items.length) {
+      <app-data-table label="Profile qualification">
+        <table class="versions">
+          <thead>
+            <tr>
+              <th scope="col">Profile</th>
+              <th scope="col">Qualification</th>
+              <th scope="col">Artifact</th>
+              <th scope="col">Selection</th>
+              @if (canActivate()) {
+                <th scope="col">Proposed release</th>
+              }
+              <th scope="col" class="inspect">Detail</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of visibleRows(); track key(row)) {
+              <tr [class.inspected]="key(row) === selected()">
+                <th scope="row">
+                  <strong>{{ row.code }}</strong>
+                  <small>Revision {{ row.revision }} · Version {{ row.version ?? 'Pending' }}</small>
+                </th>
+                <td>
+                  <span class="tag status" [class]="qualified(row).toLowerCase()">{{ qualified(row) }}</span>
+                  @if (row.failures.length) {
+                    <small>{{ row.failures[0] }}</small>
+                  }
+                </td>
+                <td>
+                  <span class="artifact" [class.verified]="row.health === 'verified'">
+                    {{ words(row.health) }}
+                  </span>
+                </td>
+                <td>
+                  <strong>{{ words(row.status) }}</strong>
+                  <small>{{ activeFor(row, true) }}</small>
+                </td>
+                @if (canActivate()) {
+                  <td>
+                    @if (row.id && eligible(row)) {
+                      <label
+                        ><input
+                          type="checkbox"
+                          [attr.aria-label]="'Select ' + label(row)"
+                          [checked]="checked().has(row.id)"
+                          [disabled]="busy() || incompatible(row)"
+                          (change)="choose(row, $event)"
+                        />Include</label
+                      >
+                    } @else {
+                      <small>Ineligible</small>
+                    }
+                  </td>
+                }
+                <td class="inspect">
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Inspect ' + label(row)"
+                    [attr.aria-expanded]="key(row) === selected()"
+                    (click)="toggleInspection(row, inspectButton)"
+                    #inspectButton
+                  >
+                    Inspect <app-glyph path="m9 6 6 6-6 6" />
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </app-data-table>
+      @if (pageCount() > 1) {
+        <nav class="revision-pagination" aria-label="Profile revision pagination">
+          <small role="status" class="page-range">
+            Showing {{ offset() + 1 }}–{{ offset() + visibleRows().length }} of {{ page.items.length }} versions
+          </small>
+          <div class="page-buttons">
+            <button type="button" (click)="goToPage(currentPage() - 1)" [disabled]="currentPage() === 1">
+              <app-glyph path="m15 6-6 6 6 6" /> Previous
+            </button>
+            <span>Page {{ currentPage() }} of {{ pageCount() }}</span>
+            <button type="button" (click)="goToPage(currentPage() + 1)" [disabled]="currentPage() === pageCount()">
+              Next <app-glyph path="m9 6 6 6-6 6" />
+            </button>
+          </div>
+        </nav>
+      }
+    } @else {
+      <p>No profile revisions are registered.</p>
+    }
+  </section>
+  @if (canActivate()) {
+    <section class="panel selection">
+      <h2>Activate or roll back</h2>
+      <p>
+        Select qualified revisions from a single verified bundle. To roll back, select the retained
+        versions to restore. Include every revision that should remain active.
+      </p>
+      <p>
+        {{ checked().size }} selected · {{ page.active_digest ? 'An active selection is in use' : 'No active selection' }}
+      </p>
+      @if (stale() && checked().size) {
+        <p class="warning" role="alert">
+          The selection changed or needs review. Check the latest status and resolve any failed checks
+          before continuing.
+        </p>
+        <button
+          type="button"
+          [disabled]="busy() || !eligibleSelection() || !!result.problem()"
+          (click)="review()"
+        >
+          Use current model selection
+        </button>
+      }
+      <div class="actions">
+        <button
+          class="primary"
+          type="button"
+          [disabled]="busy() || !checked().size || stale()"
+          (click)="confirm()"
+        >
+          {{ rollback() ? 'Review rollback' : 'Review activation' }}
+        </button>
+        <button type="button" [disabled]="busy() || !checked().size" (click)="clear()">
+          Clear selection
+        </button>
+      </div>
+    </section>
+  }
+  @if (selected()) {
+    <section class="panel inspection-panel" #inspection tabindex="-1" aria-label="Version details">
+      <app-load-state [state]="detail" />
+      @if (detail.data(); as item) {
+        <app-version-detail [version]="item" [route]="activeFor(item)" />
+      }
+      <div class="actions"><button type="button" (click)="close(true)">Close details</button></div>
+    </section>
+  }
+}

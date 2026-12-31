@@ -68,6 +68,7 @@ def scoped_history(
     job: Filter = None,
     limit: Limit = 50,
     cursor: Cursor = None,
+    decisions_only: bool = False,
 ) -> AuditPage:
     return _read(
         request,
@@ -78,6 +79,7 @@ def scoped_history(
             action=action,
             limit=limit,
             cursor=cursor,
+            decisions_only=decisions_only,
             **related(c, scope, asset, job),
         ),
     )

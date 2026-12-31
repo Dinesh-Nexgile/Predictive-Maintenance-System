@@ -74,6 +74,7 @@ export class ScopedQuery<T> extends LoadState<T> {
 export class PmAssetService {
   private readonly api = inject(ApiClient);
   private readonly session = inject(SessionStore);
+  readonly pageSize = 5;
   readonly filters = inject(FormBuilder).nonNullable.group({
     tag: '',
     group: '',
@@ -87,6 +88,7 @@ export class PmAssetService {
     method: '',
   });
   query: Record<string, string> = {};
+  linkedDomain?: string;
   previous: string[] = [];
   position = 0;
   constructor() {
@@ -101,11 +103,20 @@ export class PmAssetService {
   reset() {
     this.filters.reset();
     this.query = {};
+    this.linkedDomain = undefined;
     this.position = 0;
     this.previous = [];
   }
-  page(signal: AbortSignal, background: boolean) {
-    return this.api.get('/api/v1/pm/assets', { query: this.query, signal, background });
+  page(signal: AbortSignal, background: boolean, currentDomain?: string) {
+    const query = {
+      ...(currentDomain ? { domain: currentDomain } : {}),
+      ...this.query,
+      limit: String(this.pageSize),
+    };
+    return this.api.get('/api/v1/pm/assets', { query, signal, background });
+  }
+  catalogue(domain: 'land' | 'factory' | 'air' | 'marine', signal: AbortSignal) {
+    return this.api.get('/api/v1/pm/equipment-catalogue', { query: { domain }, signal });
   }
   detail(id: string, signal: AbortSignal, background: boolean) {
     return this.api.get('/api/v1/pm/assets/{aid}', { id, signal, background });
@@ -137,7 +148,7 @@ export class PmAssetService {
       }
     `,
   ],
-  template: ` <span [class]="'tag ' + item().condition">{{ words(item().condition) }}</span>
+  template: ` <span [class]="'tag condition-marker ' + item().condition"><i aria-hidden="true"></i>{{ words(item().condition) }}</span>
     @if (item().is_incomplete) {
       <small>Incomplete coverage</small>
     }
@@ -163,7 +174,7 @@ export class ConditionBadgeComponent {
           <strong>{{ channel.name }}</strong> · {{ words(channel.freshness) }} ·
           {{ channel.reason || 'Not assessable' }}
           @if (channel.observed_at) {
-            · Last observed {{ channel.observed_at | siteDate }} · Age {{ channel.age_min | minutes }}
+            · Last observed <time [attr.datetime]="channel.observed_at">{{ channel.observed_at | siteDate }}</time> · Age {{ channel.age_min | minutes }}
           }
         </p>
       }

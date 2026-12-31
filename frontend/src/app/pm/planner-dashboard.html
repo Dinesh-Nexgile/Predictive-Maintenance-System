@@ -1,0 +1,455 @@
+<div class="dashboard-layout">
+  <header class="page-header">
+    <div class="overview-title">
+      <h1>Planner dashboard</h1>
+      <div class="overview-context">
+        <span class="dataset-chip">
+          <svg class="action-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <ellipse cx="12" cy="5" rx="8" ry="3" />
+            <path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0" />
+          </svg>
+          {{ dataset() }}
+        </span>
+        @if (feed.view()?.demo_mode; as mode) {
+        <span class="mode-chip" [class.model-mode]="mode === 'trained_models'"
+          >{{ words(mode) }}</span
+        >
+        }
+      </div>
+    </div>
+    <div class="page-header-actions">
+      @if (feed.control()) {
+      <a class="secondary primary" routerLink="/pm/playback">
+        <svg
+          class="action-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M10 8l6 4-6 4z" />
+        </svg>
+        Open playback
+      </a>
+      }
+      <button type="button" appPageRefresh>Refresh</button>
+    </div>
+  </header>
+
+  @if (state.loading() && !state.data() || state.problem()) {
+  <app-load-state [state]="state" />
+  } @if (state.data(); as data) {
+  <dl class="fleet-metrics" aria-label="Fleet summary">
+    @let percent = availabilityPercent();
+    <div class="metric metric-availability" [style.--availability]="(percent ?? 0) + '%'">
+      <dt>
+        <a routerLink="/pm/readiness">Equipment available</a>
+        <span class="metric-icon" aria-hidden="true"
+          ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M3 18a10 10 0 1 1 18 0H3zM12 15l4-6M6 14h1m10 0h1" /></svg
+        ></span>
+      </dt>
+      <dd>{{ available() }} <span>/ {{ assets().length }}</span>
+        @if (percent !== null) {
+          <span class="availability-detail">{{ percent | number: '1.0-0' }}%<span class="sr-only"> available</span></span>
+        }
+      </dd>
+    </div>
+    <div
+      class="metric metric-alerts"
+      [class.has-alerts]="data.alerts.length > 0"
+    >
+      <dt>
+        <a routerLink="/pm/alerts">Active alerts</a>
+        <span class="metric-icon" aria-hidden="true"
+          ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path
+              d="M5 16h14l-1-3V9a6 6 0 0 0-12 0v4zM10 20q2 2 4 0M12 7v3m0 3v.1"
+            /></svg
+        ></span>
+      </dt>
+      <dd>{{ data.alerts.length }}</dd>
+    </div>
+    <div class="metric metric-due" [class.has-due]="(due()?.length ?? 0) > 0">
+      <dt title="Active alerts with an act-by date in the next seven days">
+        Due in 7 days
+        <span class="metric-icon" aria-hidden="true"
+          ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M3 5h18v16H3zM3 10h18M7 3v4m10-4v4m-9 8h3m2 0h3" /></svg
+        ></span>
+      </dt>
+      <dd>{{ due()?.length ?? '—' }}</dd>
+    </div>
+    <div class="metric metric-service">
+      <dt>
+        <a routerLink="/pm/jobs" [queryParams]="{ status: 'in_progress' }"
+          >In service</a
+        >
+        <span class="metric-icon" aria-hidden="true"
+          ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M8 4H4v17h16V4h-4M8 2h8v5H8zM8 15l2 2 5-5" /></svg
+        ></span>
+      </dt>
+      <dd>{{ inService() }}</dd>
+    </div>
+  </dl>
+
+  @let summary = outlook();
+  <section class="overview-panel fleet-outlook" aria-labelledby="fleet-outlook-title">
+    <div class="outlook-summary">
+      <h2 id="fleet-outlook-title">Fleet maintenance outlook</h2>
+      <p><strong>{{ summary.count }} of {{ assets().length }}</strong> assets with active forecast alerts</p>
+      @if (summary.first; as first) {
+        <div class="first-deadline">
+          <a [routerLink]="['/pm/alerts', first.alert.id]">{{ first.alert.tag }} · {{ first.alert.component_name }}</a>
+          <small [class.overdue]="summary.late">{{ summary.late ? 'Overdue since' : 'Earliest act-by date' }}
+            {{ first.date | date:'d MMM y' }}</small>
+        </div>
+      } @else {
+        <a routerLink="/pm/forecast-review">Review past predictions</a>
+      }
+    </div>
+    @if (assets().length) {
+      <div class="outlook-breakdown">
+        <div class="distribution-track" aria-hidden="true">
+          @for (segment of summary.segments; track segment.label) {
+            @if (segment.value) { <i [class]="segment.tone" [class.pending]="$index === 3" [style.flex-grow]="segment.value"></i> }
+          }
+        </div>
+        <ul class="metric-legend" aria-label="Assets by earliest forecast deadline">
+          @for (segment of summary.segments; track segment.label) {
+            <li>
+              <span><i [class]="segment.tone" aria-hidden="true"></i><strong>{{ segment.value }}</strong></span>
+              {{ segment.label }}
+            </li>
+          }
+        </ul>
+        <p class="support">Each asset counts once, using its earliest recorded deadline on an active forecast alert.</p>
+      </div>
+    }
+  </section>
+
+  <section class="overview-panel priorities-panel" aria-labelledby="priorities-title">
+    <h2 id="priorities-title">Planner priorities</h2>
+    <div class="priority-columns">
+      <section class="priority-column" aria-labelledby="alerts-title">
+        <div class="panel-heading">
+          <h3 id="alerts-title">Priority alerts</h3>
+          <a routerLink="/pm/alerts"
+            >Review alerts <span aria-hidden="true">→</span></a
+          >
+        </div>
+        @let alerts = priority();
+        @if (alerts.length) {
+        <ul class="priority-list">
+          @for (alert of alerts; track alert.id) {
+          <li>
+            <div>
+              <a [routerLink]="['/pm/alerts', alert.id]"
+                >{{ alert.tag }} · {{ alert.component_name }}</a
+              >
+              <small
+                >{{ alert.act_by_date ? 'Act by ' + (alert.act_by_date |
+                siteDate) : 'Act-by date unconfirmed' }}</small
+              >
+            </div>
+            <span class="status-badge" [attr.data-urgency]="alert.urgency"
+              >{{ words(alert.urgency) }}</span
+            >
+          </li>
+          }
+        </ul>
+        } @else {
+          <p class="overview-empty">
+            <span class="empty-icon empty-success" aria-hidden="true"
+              ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path
+                  d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0m5 0 3 3 5-6"
+                /></svg
+            ></span>
+            No active alerts.
+          </p>
+        }
+      </section>
+
+      <section class="priority-column" aria-labelledby="planning-title">
+        <div class="panel-heading">
+          <h3 id="planning-title">Maintenance work</h3>
+          <a routerLink="/pm/schedule">Open schedule <span aria-hidden="true">→</span></a>
+        </div>
+        @let work = planningWork();
+        @if (work.length) {
+        <ul class="priority-list">
+          @for (item of work; track item.job.id) {
+          <li>
+            <div>
+              <a
+                [routerLink]="item.state === 'follow_up' ? ['/pm/jobs', item.job.id] : ['/pm/schedule']"
+                [queryParams]="item.state === 'follow_up' ? null : { asset: item.job.asset_id, job: item.job.id }"
+                >{{ item.job.action_name }}</a
+              >
+              <small>{{ item.job.tag }} · {{ item.job.component_name }}</small>
+              @if (item.booking; as booking) {
+              <small>Starts <time [attr.datetime]="booking.start_at">{{ booking.start_at | siteDate }}</time></small>
+              } @else if (item.state === 'unbooked' && item.actBy) {
+              <small>Act by {{ item.actBy | siteDate }}</small>
+              }
+            </div>
+            <span class="status-badge" [attr.data-state]="item.state">{{ item.label }}</span>
+          </li>
+          }
+        </ul>
+        } @else {
+        <p class="overview-empty">
+          <span class="empty-icon" aria-hidden="true"
+            ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M8 4H4v17h16V4h-4M8 2h8v5H8zM8 12h8m-8 4h5" />
+            </svg
+          ></span>
+          No jobs to book, review, or follow up.
+        </p>
+        }
+      </section>
+    </div>
+  </section>
+
+  <section class="overview-panel trend-panel" aria-labelledby="trend-title">
+    <div class="panel-heading">
+      <h2 id="trend-title">Sensor trend</h2>
+      @if (asset(); as selected) {
+      <a [routerLink]="['/pm/assets', selected.id]"
+        >Open full equipment history <span aria-hidden="true">→</span></a
+      >
+      }
+    </div>
+    @if (asset(); as selected) {
+    <div class="trend-controls">
+      <label
+        >Asset
+        <select #equipment (change)="selectAsset(equipment.value)">
+          @for (item of trendAssets(); track item.id) {
+          <option [value]="item.id" [selected]="item.id === selected.id">
+            {{ item.tag }}
+          </option>
+          }
+        </select>
+      </label>
+      <label
+        >Signal
+        <select #sensor (change)="selectChannel(sensor.value)">
+          @for (option of channels(); track option.sensor.id) {
+          <option
+            [value]="option.sensor.id"
+            [selected]="option.sensor.id === channel()?.sensor.id"
+          >
+            {{ option.sensor.name }} · {{ option.part.name }}
+          </option>
+          }
+        </select>
+      </label>
+      <label
+        >Reading period
+        <select #range (change)="hours.set(+range.value)">
+          <option value="24" [selected]="hours() === 24">
+            Last 24 hours
+          </option>
+          <option value="48" [selected]="hours() === 48">
+            Last 48 hours
+          </option>
+          <option value="168" [selected]="hours() === 168">
+            Last 7 days
+          </option>
+        </select>
+      </label>
+    </div>
+    @if (comparison(); as readings) {
+    <dl class="trend-values">
+      <div>
+        <dt>Before service</dt>
+        <dd>
+          {{ readings.previous.value | number: '1.0-2' }} {{
+          readings.previous.unit }}
+        </dd>
+      </div>
+      <div>
+        <dt>After service</dt>
+        <dd>
+          {{ readings.current.value | number: '1.0-2' }} {{
+          readings.current.unit }}
+        </dd>
+      </div>
+    </dl>
+    } @else if (channel()?.sensor; as reading) {
+    <div class="latest-reading">
+      @if (reading.value !== null) { Latest recorded reading
+      <strong
+        >{{ reading.value | number: '1.0-2' }} {{ reading.unit }}</strong
+      >
+      @if (reading.observed_at) {
+      <small><time [attr.datetime]="reading.observed_at">{{ reading.observed_at | siteDate }}</time></small> } } @else {
+      <span>{{ reading.reason || 'No latest reading recorded.' }}</span> }
+    </div>
+    } @if (trend.problem() || trend.loading() && !trend.data()) {
+    <app-load-state [state]="trend" /> } @if (trendView(); as history) {
+    <div class="chart-frame">
+      <app-signal-history [data]="history" [overview]="trendOverview()" />
+    </div>
+    @if (history.series.at(0)?.points.length) {
+    <ul class="trend-legend" aria-label="Trend chart legend">
+      <li><span class="observed-key" aria-hidden="true"></span>Observed</li>
+      <li>
+        <span class="range-key" aria-hidden="true"></span>Expected range
+      </li>
+      @if (trendOverview().threshold !== undefined) {
+      <li>
+        <span class="threshold-key" aria-hidden="true"></span
+        ><app-basis-label basis="projected"
+          >Limit {{ trendOverview().threshold | number: '1.0-2' }} {{
+          channel()?.sensor.unit }}</app-basis-label
+        >
+      </li>
+      } @if (trendOverview().service; as service) {
+      <li
+        [title]="(service.start | siteDate) + ' to ' + (service.end | siteDate)"
+      >
+        <span class="service-key" aria-hidden="true"></span>Recorded service
+      </li>
+      }
+    </ul>
+    } }
+    } @else {
+    <p class="support">
+      Loaded equipment with recorded signals will appear here.
+    </p>
+    }
+  </section>
+
+  @if (maintenance(); as repair) {
+  <section class="overview-panel" aria-labelledby="maintenance-title">
+    <h2 id="maintenance-title">Latest verified maintenance</h2>
+    <div class="repair-title">
+      <a [routerLink]="['/pm/jobs', repair.job.id]"
+        >{{ repair.job.tag }} · {{ repair.job.component_name }}</a
+      >
+      <span class="status-badge verified">Verified</span>
+    </div>
+    <dl class="repair-facts">
+      <div>
+        <dt>Healthy readings</dt>
+        <dd>{{ repair.outcome.basis.healthy_samples }}</dd>
+      </div>
+      <div>
+        <dt>Downtime</dt>
+        <dd>
+          <app-basis-label basis="recorded"
+            >{{ downtime() | number: '1.0-0' }} min</app-basis-label
+          >
+        </dd>
+      </div>
+      @if (repair.readiness; as readiness) {
+      <div>
+        <dt>Readiness during and after</dt>
+        <dd>{{ readiness.during }} → {{ readiness.after }}</dd>
+      </div>
+      }
+      <div>
+        <dt>Verified at</dt>
+        <dd><time [attr.datetime]="repair.outcome.assessed_at">{{ repair.outcome.assessed_at | siteDate }}</time></dd>
+      </div>
+    </dl>
+  </section>
+  }
+
+  <div class="fleet-grid">
+    <section class="overview-panel" aria-labelledby="equipment-title">
+      <div class="panel-heading">
+        <h2 id="equipment-title">Equipment overview</h2>
+        <a routerLink="/pm/categories"
+          >Browse categories <span aria-hidden="true">→</span></a
+        >
+      </div>
+      <app-data-table label="Equipment counts by category">
+        <table class="equipment-table">
+          <thead>
+            <tr>
+              <th scope="col">Category</th>
+              <th scope="col">Loaded</th>
+              <th scope="col">Available</th>
+              <th scope="col">Active alerts</th>
+              <th scope="col">Due in 7 days</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of categories(); track row.domain) {
+            <tr>
+              <th scope="row">
+                <a
+                  routerLink="/pm/assets"
+                  [queryParams]="{ domain: row.domain }"
+                  class="equipment-category-link"
+                >
+                  @if (row.domain) {
+                  <span
+                    class="category-thumb"
+                    [attr.data-domain]="row.domain"
+                    aria-hidden="true"
+                  ></span>
+                  } {{ row.name }}
+                </a>
+              </th>
+              <td>{{ row.loaded }}</td>
+              <td class="available-cell">{{ row.available }}</td>
+              <td>
+                <span class="table-count" [class.count-alert]="row.alerts > 0"
+                  >{{ row.alerts }}</span
+                >
+              </td>
+              <td>
+                <span
+                  class="table-count"
+                  [class.count-due]="row.due !== null && row.due > 0"
+                  >{{ row.due ?? '—' }}</span
+                >
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </app-data-table>
+      @if (hasUnloadedCategory()) {
+      <p class="support">
+        Counts reflect the loaded dataset. Open a category with zero loaded
+        assets to preview its equipment.
+      </p>
+      }
+    </section>
+
+    <section class="overview-panel" aria-labelledby="health-title">
+      <h2 id="health-title">Equipment health</h2>
+      <div class="health-summary">
+        <div
+          class="health-donut"
+          [style.background]="healthFill()"
+          aria-hidden="true"
+        >
+          <div><strong>{{ assets().length }}</strong><small>Assets</small></div>
+        </div>
+        <dl class="health-legend" aria-label="Health counts">
+          @for (condition of health(); track condition.code) {
+          <div>
+            <dt>
+              <span
+                [style.background]="condition.color"
+                aria-hidden="true"
+              ></span
+              >{{ condition.label }}
+            </dt>
+            <dd>{{ condition.count }}</dd>
+          </div>
+          }
+        </dl>
+      </div>
+    </section>
+  </div>
+  }
+</div>

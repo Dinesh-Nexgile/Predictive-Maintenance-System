@@ -1,4 +1,7 @@
-import { Component, signal, viewChild, ElementRef } from "@angular/core";
+import { GlyphComponent } from "../core/login-machine";
+import { PageRefreshDirective } from "../shared/page-refresh";
+import { StatusDistributionComponent } from '../shared/metrics';
+import { Component, signal, viewChild, ElementRef, inject, input, resource } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { DecimalPipe } from "@angular/common";
 import { RouterLink } from "@angular/router";
@@ -6,8 +9,19 @@ import { SiteDatePipe, BasisLabelComponent } from "../shared/display";
 import { InsightPage } from "./insights";
 import { live, toInstant, WorkStatusComponent } from "./work";
 import { compact } from "./assets";
+import { LifeGaugeComponent } from "./result-gauges";
+import { wholeHours } from "./model-metrics";
+import { recordLabel } from "../shared/record-label";
+import { ApiClient } from "../core/api";
+import { BeforeAfterChartComponent } from "./jobs";
+import { Job, Outcome, PmJobService } from "./job-service";
 
 type Result = "confirmed" | "different_or_absent" | "awaiting";
+const lifetimeOutcomes: Record<string, string> = {
+  before: "before range",
+  within: "within range",
+  after: "after range",
+};
 interface Review {
   tag: string;
   component: string;
@@ -31,9 +45,9 @@ interface Review {
   forecast_result: string;
   forecast_version: number;
   issued_at: string;
-  early: number;
-  expected: number;
-  late: number;
+  early: number | null;
+  expected: number | null;
+  late: number | null;
   usage: number | null;
   issued_usage: number;
   crossing_usage: number;
@@ -77,323 +91,89 @@ const empty = () => ({
 });
 const draft = () => ({ component_id: "", occurred_at: "", description: "" });
 
+export function measuredLife(item: Pick<Review, 'forecast_result' | 'expected' | 'usage' | 'early' | 'late'>) {
+  const { expected, usage, early, late } = item;
+  if (!['before', 'within', 'after'].includes(item.forecast_result) ||
+    expected == null || usage == null || expected < 0 || usage < 0) return null;
+  const range = early != null && late != null && early >= 0 && early <= expected && expected <= late;
+  const scale = Math.max(expected, usage, range ? late : 0) || 1;
+  return {
+    expected, usage, difference: Math.abs(usage - expected),
+    estimate: expected * 100 / scale, observed: usage * 100 / scale,
+    start: range ? early * 100 / scale : 0, width: range ? (late - early) * 100 / scale : 0,
+  };
+}
+
+@Component({
+  selector: 'app-repair-review',
+  imports: [BeforeAfterChartComponent, SiteDatePipe, RouterLink],
+  template: `
+    <details (toggle)="expanded.set(panel.open)" #panel>
+      <summary>Repair results and repeat warnings</summary>
+      @if (repair.isLoading()) {
+        <p>Loading repair readings…</p>
+      } @else if (repair.error()) {
+        <p>Repair details could not be loaded.</p>
+        <button type="button" (click)="repair.reload()">Try again</button>
+      } @else if (repair.value(); as result) {
+        <a [routerLink]="['/pm/jobs', result.job.id]">{{ result.job.code }} · {{ result.job.action_name }}</a>
+        @if (result.outcome; as outcome) {
+          <p>{{ outcome.basis.reason }}</p>
+          @if (outcome.status === 'resolved') {
+            @if (result.repeat; as alert) {
+              <p>Same issue reported again
+                <a [routerLink]="['/pm/alerts', alert.alert_id]"><time [attr.datetime]="alert.identified_at">{{ alert.identified_at | siteDate }}</time></a>
+              </p>
+            } @else { <p>No repeat warning for this issue in the current review results since resolution.</p> }
+          } @else { <p>Resolution has not been verified.</p> }
+          <app-before-after [basis]="outcome.basis" />
+        } @else { <p>Post-repair checks are unavailable.</p> }
+      } @else if (expanded()) { <p>No completed job linked to this warning.</p> }
+    </details>
+  `,
+})
+class RepairReviewComponent {
+  readonly item = input.required<Review>();
+  readonly warnings = input.required<Review[]>();
+  readonly expanded = signal(false);
+  private readonly api = inject(ApiClient);
+  private readonly jobs = inject(PmJobService);
+  readonly repair = resource({
+    params: () => this.expanded() ? { row: this.item(), warnings: this.warnings() } : undefined,
+    loader: async ({params: {row, warnings}, abortSignal: signal}) => {
+      const detail = await this.api.get('/api/v1/pm/alerts/{id}', {id:row.alert_id, signal});
+      const linked = (detail.jobs as unknown as Pick<Job, 'id'|'status'>[]).find(j => j.status === 'completed');
+      if (!linked || detail.component_id !== row.component_id) return null;
+      const job = await this.jobs.detail(linked.id, {signal, background:false});
+      if (job.alert_id !== row.alert_id || job.component_id !== row.component_id) return null;
+      const outcome = job.outcomes[0] as unknown as Outcome & {overridden_by?: string} | undefined;
+      if (!outcome?.basis || outcome.overridden_by) return {job, outcome:null, repeat:null};
+      const repeat = warnings.filter(w => w.component_id === row.component_id && w.issue_group === row.issue_group &&
+        w.alert_id !== row.alert_id && Date.parse(w.identified_at) > Date.parse(outcome.assessed_at))
+        .sort((a, b) => a.identified_at.localeCompare(b.identified_at))[0];
+      return {job, outcome, repeat};
+    },
+  });
+}
+
 @Component({
   selector: "app-reviews",
   imports: [
+    GlyphComponent,
+    PageRefreshDirective,
+    StatusDistributionComponent,
     FormsModule,
     RouterLink,
     DecimalPipe,
     WorkStatusComponent,
     SiteDatePipe,
     BasisLabelComponent,
+    LifeGaugeComponent,
+    RepairReviewComponent,
   ],
   providers: live,
-  styleUrl: "./insights.css",
-  template: `
-    <header>
-      <h1>Forecast review</h1>
-      <button (click)="refresh()">Refresh</button>
-    </header>
-    <app-work-status [page]="this" />
-    <form class="panel fields" (ngSubmit)="apply()">
-      <label
-        >Warning origin<select name="origin" [(ngModel)]="filters.origin">
-          <option value="">All origins</option>
-          @for (m of ["statistical", "novelty", "known", "site"]; track m) {
-            <option [value]="m">{{ m }}</option>
-          }
-        </select></label
-      >
-      <label
-        >Lifetime method<select name="method" [(ngModel)]="filters.method">
-          <option value="">All methods</option>
-          <option value="formula">Formula</option>
-          <option value="model">Model</option>
-        </select></label
-      >
-      <label
-        >Model version<select name="model" [(ngModel)]="filters.model_version">
-          <option value="">All versions</option>
-          @for (m of models(); track m.model_version) {
-            <option [value]="m.model_version">
-              v{{ m.version }} · {{ m.model_version }}
-            </option>
-          }
-        </select></label
-      >
-      <label
-        >Validation cohort<input
-          name="cohort"
-          [(ngModel)]="filters.cohort"
-          list="cohorts"
-      /></label>
-      <datalist id="cohorts">
-        @for (c of cohorts(); track c) {
-          <option [value]="c"></option>
-        }
-      </datalist>
-      <label
-        >Calibration version<input
-          name="q"
-          list="calibrations"
-          [(ngModel)]="filters.calibration"
-      /></label>
-      <datalist id="calibrations">
-        @for (c of calibrations(); track c) {
-          <option [value]="c"></option>
-        }
-      </datalist>
-      <div class="toolbar">
-        <button [disabled]="busy()">Apply filters</button
-        ><button type="button" (click)="reset()">Clear filters</button>
-      </div>
-    </form>
-    @if (data(); as v) {
-      <section class="panel">
-        <h2>Warning confirmation</h2>
-        <div class="metrics">
-          @if (v.warnings.percentage !== null) {
-            <span
-              ><strong>{{ v.warnings.percentage | number: "1.0-2" }}%</strong
-              >Confirmed</span
-            >
-          }
-          <span>{{ v.warnings.eligible }} eligible</span
-          ><span>{{ v.warnings.counts["confirmed"] }} confirmed</span>
-          <span
-            >{{ v.warnings.counts["different_or_absent"] }} different or
-            absent</span
-          ><span>{{ v.warnings.excluded }} awaiting inspection · excluded</span>
-        </div>
-        @for (row of v.warnings.items; track row.alert_id) {
-          <article>
-            <h3>
-              <a [routerLink]="['/pm/alerts', row.alert_id]"
-                >{{ row.tag }} · {{ row.component }}</a
-              >
-              · {{ label(row.warning_result) }}
-            </h3>
-            <p>
-              {{ row.issue_group }} ·
-              {{ row.condition || "Condition unavailable" }} ·
-              {{ row.origins.join(", ") }} · Identified
-              {{ row.identified_at | siteDate }}
-            </p>
-            <p>
-              Finding · {{ label(row.finding) }} {{ row.finding_detail }} ·
-              <app-basis-label basis="recorded"
-                >Lifetime {{ row.forecast_result }}</app-basis-label
-              >
-            </p>
-            @if (row.history.length) {
-              <details>
-                <summary>Review history ({{ row.history.length }})</summary>
-                @for (revision of row.history; track $index) {
-                  <p>
-                    {{ revision.recorded_at | siteDate }} ·
-                    {{ label(revision.warning_result) }} ·
-                    {{ revision.correction_reason || "Original review" }}
-                  </p>
-                }
-              </details>
-            }
-            @if (row.review_id && can("pm.review.record", row.asset_group_id)) {
-              <button (click)="openCorrection(row)">
-                Correct review for {{ row.tag }}
-              </button>
-            }
-          </article>
-        } @empty {
-          <p>No warnings match these filters.</p>
-        }
-      </section>
-      <section class="panel">
-        <h2>Remaining-life outcomes</h2>
-        <div class="metrics">
-          @if (v.life.percentage !== null) {
-            <span
-              ><strong>{{ v.life.percentage | number: "1.0-2" }}%</strong>Within
-              range</span
-            >
-          }
-          <span>{{ v.life.eligible }} eligible</span
-          ><span>{{ v.life.counts["before"] }} before</span
-          ><span>{{ v.life.counts["within"] }} within</span>
-          <span>{{ v.life.counts["after"] }} after</span
-          ><span>{{ v.life.excluded }} unverified · excluded</span>
-        </div>
-        <p>
-          Only measured crossings count. Early repair or replacement can confirm
-          a warning while leaving the lifetime unverified.
-        </p>
-        @for (item of v.life.items; track item.alert_id) {
-          <article>
-            <h3>
-              {{ item.tag }} · {{ item.component }} ·
-              <app-basis-label basis="recorded">{{
-                item.forecast_result
-              }}</app-basis-label>
-            </h3>
-            @if (item.issued_at) {
-              <p>
-                <app-basis-label basis="recorded"
-                  >Issue {{ item.forecast_version }}</app-basis-label
-                >
-                · {{ item.issued_at | siteDate }} · {{ item.method }} ·
-                {{ item.condition || "Condition unavailable" }}
-              </p>
-              @if (item.model_version) {
-                <p>
-                  Model v{{ item.version }} · {{ item.model_version }} · Cohort
-                  {{ item.cohort || "Unavailable" }} · Calibration
-                  {{ item.calibration || "Unavailable" }}
-                </p>
-              }
-              <app-basis-label basis="estimated"
-                >Range {{ item.early }}–{{ item.late }} h · Expected
-                {{ item.expected }} h</app-basis-label
-              >
-            } @else {
-              <p>No eligible issue in force</p>
-            }
-            @if (item.usage !== null) {
-              <p>
-                Observed crossing {{ item.crossing_observed_at | siteDate }} ·
-                {{ item.crossing_usage }} h less {{ item.issued_usage }} h at
-                issue = {{ item.usage }} h
-              </p>
-            } @else {
-              <p>No measured crossing with usage.</p>
-            }
-            <p>
-              Finding · {{ label(item.finding) }} · Warning
-              {{ label(item.warning_result) }}
-            </p>
-          </article>
-        } @empty {
-          <p>No lifetime cases match these filters.</p>
-        }
-      </section>
-      <section class="panel">
-        <h2>Independent faults</h2>
-        <p>
-          {{ v.missed.counts["missed"] }} missed ·
-          {{ v.missed.counts["prior_warning"] }} with an earlier warning. These
-          cases are separate from the filtered confirmation rate.
-        </p>
-        @if (session.can("pm.review.record")) {
-          <button (click)="openFault()">Record independent fault</button>
-        }
-        @for (item of v.missed.items; track item.id) {
-          <article>
-            <h3>
-              {{ item.tag }} · {{ item.name }} ·
-              {{ item.prior_alert_id ? "Prior warning" : "Missed" }}
-            </h3>
-            <p>{{ item.occurred_at | siteDate }} · {{ item.description }}</p>
-            @if (item.prior_alert_id) {
-              <a [routerLink]="['/pm/alerts', item.prior_alert_id]"
-                >View earlier warning</a
-              >
-            }
-          </article>
-        }
-      </section>
-      @if (session.can("pm.review.record")) {
-        <dialog #faultDialog aria-labelledby="fault-heading">
-          <form class="stack" #entry="ngForm" (ngSubmit)="record(faultDialog)">
-            <h2 id="fault-heading">Record independent fault</h2>
-            <label
-              >Component<select
-                required
-                name="component"
-                [(ngModel)]="fault.component_id"
-              >
-                <option value="">Choose equipment and component</option>
-                @for (m of v.missed.components; track m.id) {
-                  @if (can("pm.review.record", m.asset_group_id)) {
-                    <option [value]="m.id">{{ m.tag }} · {{ m.name }}</option>
-                  }
-                }
-              </select></label
-            >
-            <label
-              >Occurred in India<input
-                type="datetime-local"
-                name="occurred"
-                required
-                [(ngModel)]="fault.occurred_at"
-            /></label>
-            <label
-              >Description<textarea
-                required
-                name="description"
-                maxlength="1000"
-                [(ngModel)]="fault.description"
-              ></textarea>
-            </label>
-            @if (failure()) {
-              <p role="alert">{{ failure() }}</p>
-            }
-            <div class="toolbar">
-              <button type="button" (click)="faultDialog.close()">
-                Cancel
-              </button>
-              <button
-                [disabled]="
-                  !entry.valid ||
-                  !fault.description.trim() ||
-                  busy() ||
-                  !ready()
-                "
-              >
-                Record fault
-              </button>
-            </div>
-          </form>
-        </dialog>
-        <dialog #correction aria-labelledby="correction-heading">
-          <form class="stack" #change="ngForm" (ngSubmit)="correct(correction)">
-            <h2 id="correction-heading">
-              Correct warning review · {{ selected?.tag }}
-            </h2>
-            <label
-              >Review outcome<select
-                name="outcome"
-                required
-                [(ngModel)]="amend.warning_result"
-              >
-                <option value="confirmed">Confirmed</option>
-                <option value="different_or_absent">Different or absent</option>
-                <option value="awaiting">Awaiting</option>
-              </select></label
-            >
-            <label
-              >Reason<textarea
-                required
-                name="reason"
-                maxlength="1000"
-                [(ngModel)]="amend.reason"
-              ></textarea>
-            </label>
-            @if (failure()) {
-              <p role="alert">{{ failure() }}</p>
-            }
-            <div class="toolbar">
-              <button type="button" (click)="correction.close()">Cancel</button>
-              <button
-                [disabled]="
-                  !change.valid || !amend.reason.trim() || busy() || !ready()
-                "
-              >
-                Save correction
-              </button>
-            </div>
-          </form>
-        </dialog>
-      }
-    }
-  `,
+  styleUrls: ["./insights.css", "./reviews.css"],
+  templateUrl: "./reviews.html",
 })
 export class ReviewsPageComponent extends InsightPage<ReviewSet> {
   filters = empty();
@@ -404,6 +184,12 @@ export class ReviewsPageComponent extends InsightPage<ReviewSet> {
   readonly models = signal<Review[]>([]);
   readonly cohorts = signal<string[]>([]);
   readonly calibrations = signal<string[]>([]);
+  readonly wholeHours = wholeHours;
+  readonly measuredLife = measuredLife;
+  readonly lifetimeOutcomes = lifetimeOutcomes;
+  filterName(value: string, category: string, index: number) {
+    return recordLabel(value) === value ? value : `${category} ${index + 1}`;
+  }
   constructor() {
     super();
     this.watch(
@@ -444,6 +230,10 @@ export class ReviewsPageComponent extends InsightPage<ReviewSet> {
       },
     );
     void this.refresh();
+  }
+  displayName(value: string | null) {
+    const text = value?.replaceAll("_", " ") || "Unavailable";
+    return text.charAt(0).toUpperCase() + text.slice(1);
   }
   label(value: string | null) {
     return value?.replaceAll("_", " ") || "Awaiting inspection";

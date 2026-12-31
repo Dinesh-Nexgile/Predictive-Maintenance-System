@@ -223,7 +223,7 @@ def _assess(c, job, packet, decision, original):
         why = "Statistical warning remains active."
     else:
         status = "resolved"
-        why = "Five comparable healthy readings and checks passed. Planner closure suggested."
+        why = "Five comparable healthy readings and the post-repair check passed."
     return status, dict(basis, reason=why)
 
 

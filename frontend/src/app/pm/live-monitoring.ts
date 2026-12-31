@@ -13,6 +13,32 @@ type Filter = 'all' | 'alerts' | 'jobs' | 'ready';
 
 const urgent = new Set(['Watch', 'Warning', 'Review', 'Limit']);
 const statusOrder = ['Limit', 'Warning', 'Review', 'Watch', 'Service', 'Learning', 'Healthy'];
+const activityMarkers = [
+  {
+    match: /^Return to service verified$|^Readings returned to normal$/,
+    tone: 'good',
+    icon: 'm5 12 4 4L19 6',
+  },
+  {
+    match: /reached its limit|sensor feed interrupted/i,
+    tone: 'critical',
+    icon: 'M12 7v6m0 4h.01M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+  },
+  {
+    match: /confirmed drift|awaiting confirmation|outside the expected range|signals disagree|unclassified anomaly|controlled sensor drift/i,
+    tone: 'watch',
+    icon: 'M2 12h5l3-7 4 14 3-7h5',
+  },
+  {
+    match: /repair|service started|automatic service|assigned to/i,
+    tone: 'work',
+    icon: 'M14 6a4 4 0 0 1 5-3l-3 3 2 2 3-3a4 4 0 0 1-5 5l-9 9-3-3 10-10Z',
+  },
+];
+const activityDefault = {
+  tone: 'neutral',
+  icon: 'M12 7v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+};
 
 @Component({
   selector: 'app-live-monitoring',
@@ -71,6 +97,24 @@ export class LiveMonitoringComponent {
   });
   protected readonly idCopy = signal<{ id: string; label: string; copied: boolean } | null>(null);
   alert = computed(() => urgent.has(this.unit()?.status || ''));
+  protected readonly maintenanceStages = ['Repair', 'Verify', 'Return to service'];
+  protected readonly maintenanceStep = computed(() => {
+    const unit = this.unit();
+    if (!unit) return null;
+    if (unit.job === 'Returning') return 1;
+    if (unit.job === 'Assigned' || unit.status === 'Service') return 0;
+    if (this.alert()) return null;
+    if (unit.job === 'Verifying') return 1;
+    if (unit.job === 'Verified') return this.maintenanceStages.length;
+    return null;
+  });
+  protected readonly activity = computed(() =>
+    (this.selected()?.events ?? []).map(({ hour, message }) => {
+      const { tone, icon } = activityMarkers.find(({ match }) => match.test(message)) ?? activityDefault;
+      const [title, detail] = message.split(' · ', 2);
+      return { hour, title, detail, tone, icon };
+    }),
+  );
   readonly baselineSamples = 72;
   readonly evidenceSegments = [1, 2, 3, 4, 5];
   readonly detectionLabels: Readonly<Record<string, string>> = {

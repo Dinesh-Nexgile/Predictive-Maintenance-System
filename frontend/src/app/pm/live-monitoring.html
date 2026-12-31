@@ -418,15 +418,43 @@
             </div>
           }
         </section>
-        <section class="tile action">
-          <h2>Maintenance</h2>
-          @if (d.order && !alert()) {
-            <p>
-              <b>{{ d.order }}</b> · {{ u.job }}
-            </p>
+        <section class="tile action" aria-labelledby="live-maintenance-title">
+          @let step = maintenanceStep();
+          <div class="title">
+            <h2 id="live-maintenance-title">Maintenance</h2>
+            @if (step !== null) {
+              <span class="maintenance-status" [class.recovered]="u.job === 'Verified'">
+                {{ u.job || 'In service' }}
+              </span>
+            } @else if (alert()) {
+              <span class="maintenance-status review">{{ u.ack ? 'Acknowledged' : 'Review required' }}</span>
+            }
+          </div>
+          @if (step !== null) {
+            <div class="maintenance-flow">
+              @if (d.order && u.job !== 'Assigned') {
+                <strong class="maintenance-order">{{ d.order }}</strong>
+              }
+              <ol class="maintenance-steps" role="list" aria-label="Maintenance stages">
+                @for (stage of maintenanceStages; track stage; let index = $index) {
+                  <li [class.complete]="index < step" [attr.aria-current]="index === step ? 'step' : null">
+                    <span class="step-marker" aria-hidden="true">
+                      @if (index < step) {
+                        <app-glyph path="m5 12 4 4L19 6" />
+                      } @else {
+                        {{ index + 1 }}
+                      }
+                    </span>
+                    <span>{{ stage }}@if (index < step) { <span class="sr-only"> completed</span> }</span>
+                  </li>
+                }
+              </ol>
+            </div>
           }
           @if (u.job === 'Assigned') {
-            <p>Assigned to PM Technician. Open My jobs → Live jobs to begin.</p>
+            <div class="maintenance-fact">
+              <span>Assigned to</span><strong>PM Technician</strong>
+            </div>
             @if (f.technician) {
               <button class="primary" (click)="act('start')" [disabled]="busy() || detached()">
                 Start repair
@@ -434,11 +462,14 @@
             }
           } @else if (u.status === 'Service' || u.job === 'Returning') {
             @if (u.job === 'Returning') {
-              <p>Restarting after repair…</p>
+              <div class="maintenance-fact"><span>Equipment</span><strong>Restarting</strong></div>
             } @else if (d.due !== null) {
-              <p>Simulated repair in progress · {{ d.due - f.hour }} h left</p>
+              <div class="maintenance-fact">
+                <span>Simulated repair</span>
+                <strong>{{ d.due > f.hour ? d.due - f.hour : 0 }} h left</strong>
+              </div>
             } @else {
-              <p>Unit isolated for the technician.</p>
+              <div class="maintenance-fact"><span>Equipment</span><strong>Isolated for repair</strong></div>
               @if (f.technician) {
                 <button class="primary" (click)="act('complete')" [disabled]="busy() || detached()">
                   Complete repair
@@ -446,8 +477,14 @@
               }
             }
           } @else if (alert()) {
-            <p>{{ d.check }}</p>
-            <p><strong>Recommended work</strong><br />{{ d.task }}</p>
+            <div class="maintenance-recommendation">
+              <app-glyph path="M3 5h18v14H3zM7 10h3m-3 4h3m4-4h3m-3 4h3" />
+              <div>
+                <small>Recommended work</small>
+                <strong>{{ d.task }}</strong>
+                <p>{{ d.check }}</p>
+              </div>
+            </div>
             @if (f.planner) {
               @if (!u.ack) {
                 <button class="primary" [disabled]="busy() || detached()" (click)="act('ack')">
@@ -466,17 +503,14 @@
             } @else {
               <small>Waiting for PM Planner review</small>
             }
-          } @else if (u.status === 'Learning') {
-            <p>Collecting new readings to verify the repair.</p>
-          } @else {
-            <p>
-              {{
-                u.job === 'Verified'
-                  ? 'Recovery verified. The equipment is back in
-        service.'
-                  : 'No open alert. Monitoring continues automatically.'
-              }}
-            </p>
+          } @else if (u.job === 'Verifying') {
+            <div class="repair-verification">
+              <label for="live-repair-samples">Steady readings</label>
+              <strong>{{ d.samples }} / {{ baselineSamples }}</strong>
+              <progress id="live-repair-samples" [max]="baselineSamples" [value]="d.samples"></progress>
+            </div>
+          } @else if (step === null) {
+            <div class="maintenance-fact"><span>Work orders</span><strong>No open work</strong></div>
           }
         </section>
         @if (f.planner && (u.can_inject || u.controlled)) {
@@ -509,14 +543,23 @@
         @if (note()) {
           <p class="feedback" role="status">{{ note() }}</p>
         }
-        @if (d.events.length) {
-          <section class="tile events">
-            <h2>Recent activity</h2>
-            @for (e of d.events; track $index) {
-              <p>
-                <span>{{ e.message }}</span><small>{{ f.hour - e.hour }} h ago</small>
-              </p>
-            }
+        @let events = activity();
+        @if (events.length) {
+          <section class="tile events" aria-labelledby="live-activity-title">
+            <h2 id="live-activity-title">Recent activity</h2>
+            <ol class="activity-timeline" role="list">
+              @for (event of events; track $index) {
+                @let elapsed = f.hour - event.hour;
+                <li [attr.data-tone]="event.tone">
+                  <span class="activity-marker"><app-glyph [path]="event.icon" /></span>
+                  <div class="activity-description">
+                    <strong>{{ event.title }}</strong>
+                    @if (event.detail) { <small>{{ event.detail }}</small> }
+                  </div>
+                  <time [attr.datetime]="'PT' + elapsed + 'H'">{{ elapsed ? elapsed + ' h ago' : 'Now' }}</time>
+                </li>
+              }
+            </ol>
           </section>
         }
       </div>

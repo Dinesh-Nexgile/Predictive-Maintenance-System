@@ -1026,6 +1026,7 @@
 }
 .mapping {
   container-type: inline-size;
+  grid-column: 2 / -1;
 }
 .mapping > summary.mapping-toggle {
   inline-size: 100%;
@@ -1159,9 +1160,48 @@
   color: var(--problem-color);
   font-size: 0.8rem;
 }
+@container (min-width: 50rem) {
+  .mapping-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .mapping-context,
+  .mapping-copy-status {
+    grid-column: 1 / -1;
+  }
+}
 @container (max-width: 29rem) {
   .mapping-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (width > 1080px) {
+  .workspace-grid:has(> .mapping) > .roster {
+    grid-row: span 2;
+  }
+}
+@media (width > 760px) {
+  .centre,
+  .side {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    gap: inherit;
+  }
+  .chart {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  .chart .plot {
+    flex: 1 0 auto;
+  }
+  .chart .empty {
+    margin-block: auto;
+  }
+  .side > .tile:last-child {
+    flex: 1 0 auto;
+    align-content: start;
   }
 }
 @media (max-width: 1240px) {
@@ -1198,8 +1238,9 @@
   .workspace-grid {
     grid-template-columns: minmax(0, 1.6fr) minmax(218px, 1fr);
   }
-  .roster {
-    grid-column: 1/-1;
+  .roster,
+  .mapping {
+    grid-column: 1 / -1;
   }
   .roster:has(.roster-list) {
     grid-template-rows: auto auto;

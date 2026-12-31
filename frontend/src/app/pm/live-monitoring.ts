@@ -95,6 +95,7 @@ export class LiveMonitoringComponent {
       },
     ];
   });
+  protected readonly identifiersOpen = signal(false);
   protected readonly idCopy = signal<{ id: string; label: string; copied: boolean } | null>(null);
   alert = computed(() => urgent.has(this.unit()?.status || ''));
   protected readonly maintenanceStages = ['Repair', 'Verify', 'Return to service'];

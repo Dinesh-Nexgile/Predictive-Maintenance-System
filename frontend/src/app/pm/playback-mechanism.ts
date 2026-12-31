@@ -1,6 +1,7 @@
 import {
   ACESFilmicToneMapping,
   AmbientLight,
+  Color,
   DataTexture,
   DirectionalLight,
   EquirectangularReflectionMapping,
@@ -76,7 +77,7 @@ function fit(camera: OrthographicCamera, parts: Mesh[], aspect: number) {
   camera.updateProjectionMatrix();
 }
 
-export function mechanism(canvas: HTMLCanvasElement, model: EquipmentModel) {
+export function mechanism(canvas: HTMLCanvasElement, model: EquipmentModel, showHeat = false) {
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
   const renderer = context ? new WebGLRenderer({ canvas, context, alpha: true, antialias: true }) : null;
   const fallback = renderer ? null : canvasRenderer(canvas);
@@ -95,6 +96,23 @@ export function mechanism(canvas: HTMLCanvasElement, model: EquipmentModel) {
   const targets = new Map(parts.map(mesh => [mesh, sectionOf(mesh)]));
   const labels = [...new Map([...targets.values()].map(part => [part.name, part])).values()];
   const ray = new Raycaster();
+  const materials = new Set(parts.map(mesh => mesh.material as MeshStandardMaterial));
+  const heated = new Map<MeshStandardMaterial, MeshStandardMaterial>();
+  const warm = new Color(0xff763c);
+  if (showHeat) {
+    for (const mesh of parts) {
+      const signal = targets.get(mesh)?.signal;
+      const material = mesh.material as MeshStandardMaterial;
+      if ((signal !== 'H' && signal !== 'T') || material === indicator) continue;
+      let tinted = heated.get(material);
+      if (!tinted) {
+        tinted = material.clone();
+        heated.set(material, tinted);
+        materials.add(tinted);
+      }
+      mesh.material = tinted;
+    }
+  }
   const base = parts.map(mesh => mesh.material as MeshStandardMaterial);
   const colors:Record<string,number> = {
     normal:0x27e68b,healthy:0x27e68b,critical:0xff5050,warning:0xffc524,service:0xff761b,neutral:0xaabaca
@@ -122,6 +140,13 @@ export function mechanism(canvas: HTMLCanvasElement, model: EquipmentModel) {
     },
     home: { yaw, tilt },
     animated: !!renderer && !!(shaft.children.length || rotors.length),
+    heat(level: number) {
+      for (const [material, tinted] of heated) {
+        tinted.color.copy(material.color).lerp(warm, 0.5 * level ** 2);
+        tinted.emissive.copy(material.emissive).lerp(warm, level);
+        tinted.emissiveIntensity = material.emissiveIntensity + 0.65 * level ** 2;
+      }
+    },
     resize(width: number, height: number) {
       renderer?.setSize(width, height, false);
       fallback?.resize(width, height);
@@ -156,7 +181,8 @@ export function mechanism(canvas: HTMLCanvasElement, model: EquipmentModel) {
     },
     dispose() {
       for (const geometry of new Set(parts.map((part) => part.geometry))) geometry.dispose();
-      for (const material of new Set([...base,highlight])) material.dispose();
+      for (const material of materials) material.dispose();
+      highlight.dispose();
       scene.environment?.dispose();
       renderer?.dispose();
     },

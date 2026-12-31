@@ -305,6 +305,7 @@
 }
 .photo {
   position: relative;
+  isolation: isolate;
   background: radial-gradient(ellipse at 50% 42%, #254c65, #102c42 56%, #091b2e);
   display: grid;
   place-items: center;
@@ -329,6 +330,40 @@
 .rendered canvas {
   opacity: 1;
 }
+.photo canvas.machine-effects {
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.machine-key {
+  position: absolute;
+  inset: auto 8px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  pointer-events: none;
+}
+.machine-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border: 1px solid #a2c0d333;
+  border-radius: 5px;
+  background: #0a2033ed;
+  color: #e7f2ff;
+  font-size: 0.68rem;
+  line-height: 1.2;
+  pointer-events: auto;
+}
+.machine-key span::before {
+  content: '';
+  width: 11px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--effect-ink);
+}
+.heat-key { --effect-ink: #ffad70; }
+.flow-key { --effect-ink: #8bd9ff; }
 .operation,
 .photo button.motion {
   position: absolute;

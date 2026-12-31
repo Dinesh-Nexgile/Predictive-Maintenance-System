@@ -108,18 +108,24 @@
           <p class="muted">
             {{ d.group }} · {{ d.load | titlecase }} · {{ u.usage }} operating hours since service
           </p>
+          @let conditions = machineReadings();
           <div class="sensors">
             <div class="photo" [class.resting]="!running()">
               <div class="machine" [attr.data-profile]="u.profile" [class.rendered]="machine.ready()">
                 <canvas
                   [appLiveMachine]="u.profile"
+                  [unitKey]="u.key"
+                  [running]="running()"
                   [moving]="moving()"
                   [load]="d.load"
                   [tone]="tone()"
+                  [readings]="conditions"
+                  [effectCanvas]="effectCanvas"
                   #machine="liveMachine"
                   role="img"
                   [attr.aria-label]="u.name + ' · ' + operation()"
                 ></canvas>
+                <canvas #effectCanvas class="machine-effects" aria-hidden="true"></canvas>
                 @for (s of d.signals; track s.id; let i = $index) {
                   @let point = machine.positions()[s.code];
                   @let label =
@@ -146,9 +152,21 @@
                   </button>
                 }
               </div>
-              <span class="operation" title="Illustrative motion follows the simulated load">
+              <span class="operation" title="Illustrative motion responds to the readings and simulated load">
                 <i></i>{{ operation() }}
               </span>
+              @if (running() && machine.ready()) {
+                <div class="machine-key">
+                  @if (conditions.heat !== null) {
+                    <span class="heat-key" title="Illustrative warmth follows the heat or temperature reading">Heat</span>
+                  }
+                  @if (conditions.pressure !== null) {
+                    <span class="flow-key" title="Illustrative outlet pulses follow the pressure reading">Pressure</span>
+                  } @else if (u.profile === 'A03') {
+                    <span class="flow-key" title="Illustrative airflow follows simulated load">Airflow</span>
+                  }
+                </div>
+              }
               @if (running()) {
                 @let control = paused() ? 'Resume animation' : 'Pause animation';
                 <button

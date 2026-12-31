@@ -145,6 +145,28 @@ export class LiveMonitoringComponent {
   });
   running = computed(() => ['Running', 'Starting'].includes(this.operation()));
   moving = computed(() => this.running() && !this.paused());
+  // Scale each effect using the sensor's operating band and catalogue limit.
+  protected readonly machineReadings = computed(() => {
+    const sensors = this.selected()?.signals ?? [];
+    const heat = sensors.find(sensor => sensor.code === 'H' || sensor.code === 'T');
+    const pressure = sensors.find(sensor => sensor.code === 'P');
+    const clamp = (value: number) => Math.max(0, Math.min(1, value));
+    let warmth: number | null = null;
+    let compression: number | null = null;
+    if (heat && heat.value !== null) {
+      const span = heat.high - heat.low || 1;
+      const normal = clamp((heat.value - heat.low) / span);
+      const excess = clamp((heat.value - heat.high) / Math.max(heat.limit - heat.high, span));
+      warmth = 0.14 + 0.38 * normal + 0.48 * excess;
+    }
+    if (pressure && pressure.value !== null) {
+      const span = pressure.high - pressure.low || 1;
+      const low = Math.min(pressure.limit, pressure.low - span);
+      const high = Math.max(pressure.limit, pressure.high + span / 2);
+      compression = clamp((pressure.value - low) / (high - low));
+    }
+    return { heat: warmth, pressure: compression };
+  });
   tone = computed(() =>
     this.unit()?.status === 'Limit'
       ? 'critical'

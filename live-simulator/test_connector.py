@@ -9,7 +9,7 @@ from aimi.core.errors import Problem
 from aimi.pm.live import LivePlan, LiveStatus, LiveWork
 from aimi.pm.live_connector import Connector, LiveFleet
 from engine import Playback
-from operations import LiveOperations
+from operations import DEMO_STOP_UNIT, LiveOperations
 
 
 class ConnectionTests(unittest.TestCase):
@@ -53,7 +53,8 @@ class ConnectionTests(unittest.TestCase):
 
     def test_sensor_mapping_access_and_continuity(self):
         f = self.bridge.fleet
-        self.assertEqual((len(f.identities), len(f.rows)), (40, 90))
+        self.assertEqual((len(f.identities), len(f.signals)), (40, 90))
+        self.assertEqual(len(f.rows), 88)
         self.assertEqual(len({x[0] for x in f.identities.values()}), 40)
         self.assertEqual(len({x[1] for x in f.identities.values()}), 40)
         info = LiveStatus.model_validate(f.view({"FACTORY"}, "CNC-07"))
@@ -127,6 +128,28 @@ class ConnectionTests(unittest.TestCase):
         self.assertEqual(replacement.monitor.seq, self.sim.feed.seq)
         self.assertEqual(replacement.monitor.units[key].status, "Healthy")
         self.assertEqual(replacement.identities, f.identities)
+
+    def test_demo_stop_survives_replay_until_repaired(self):
+        key = DEMO_STOP_UNIT
+        stopped = self.bridge.fleet.monitor.units[key]
+        self.assertEqual((stopped.status, stopped.crossing), ("Limit", 0))
+        self.assertIn("Warning", {u.status for u in self.bridge.fleet.monitor.units.values()})
+        self.assertIn("Healthy", {u.status for u in self.bridge.fleet.monitor.units.values()})
+
+        self.advance(192)
+        replacement = LiveFleet(self.model)
+        replacement.consume(self.sim.stream("", 0))
+        self.assertIsNone(replacement.monitor.units[key].crossing)
+        self.assertEqual(replacement.monitor.units[key].status, "Limit")
+        self.assertIn(key, self.sim.controlled)
+
+        self.advance(1)
+        self.send("ack", key)
+        self.send("repair", key)
+        self.advance(100)
+        self.assertEqual(stopped.status, "Healthy")
+        self.assertEqual(self.bridge.fleet.work[key]["order"]["status"], "Verified")
+        self.assertNotIn(key, self.sim.controlled)
 
 
 if __name__ == "__main__":

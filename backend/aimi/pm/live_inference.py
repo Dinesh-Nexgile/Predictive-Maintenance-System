@@ -322,11 +322,15 @@ class MonitoredUnit(Unit):
     def condition(self):
         if self.stage == "maintenance":
             return "Service"
+        if self.stage == "stopped":
+            return "Limit"
         return super().condition()
 
     def describe(self):
         if self.status == "Service":
             return "Unit isolated for simulated maintenance."
+        if self.stage == "stopped" and self.crossing is None:
+            return "Unit stopped at its operating limit."
         return super().describe()
 
     def primary(self):

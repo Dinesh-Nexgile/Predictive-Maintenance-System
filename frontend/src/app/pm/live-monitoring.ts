@@ -10,7 +10,7 @@ import { LiveTrendComponent, type LiveTrendPoint } from './live-trend';
 type Fleet = Types['LiveStatus'];
 type Unit = Types['LiveUnit'];
 type Action = Types['LivePlan']['command'] | Types['LiveWork']['command'];
-type Filter = 'all' | 'alerts' | 'jobs' | 'ready';
+type Filter = 'all' | 'alerts' | 'critical' | 'jobs' | 'ready';
 
 const urgent = new Set(['Watch', 'Warning', 'Review', 'Limit']);
 const statusOrder = ['Limit', 'Warning', 'Review', 'Watch', 'Service', 'Learning', 'Healthy'];
@@ -71,7 +71,8 @@ export class LiveMonitoringComponent {
   ];
   categoryUnits = computed(() => (this.data()?.units ?? []).filter((x) => x.key.startsWith(this.category())));
   filter = signal<Filter>(
-    this.startView === 'jobs' ? 'jobs' : this.startView === 'alerts' ? 'alerts' : 'all',
+    this.startView === 'jobs' || this.startView === 'alerts' || this.startView === 'critical'
+      ? this.startView : 'all',
   );
   channel = signal(-1);
   lifetime = signal(false);
@@ -192,6 +193,7 @@ export class LiveMonitoringComponent {
     return {
       all: rows.length,
       alerts: rows.filter((x) => urgent.has(x.status)).length,
+      critical: rows.filter((x) => x.status === 'Limit').length,
       jobs: rows.filter((x) => x.job && x.job !== 'Verified').length,
       ready: rows.filter((x) => x.can_inject).length,
     };
@@ -201,6 +203,7 @@ export class LiveMonitoringComponent {
     return this.categoryUnits()
       .filter((x) => {
         if (this.filter() === 'alerts' && !urgent.has(x.status)) return false;
+        if (this.filter() === 'critical' && x.status !== 'Limit') return false;
         if (this.filter() === 'jobs' && !x.job) return false;
         if (this.filter() === 'ready' && !x.can_inject) return false;
         return (x.key + ' ' + x.name + ' ' + x.profile).toLowerCase().includes(q);
@@ -350,12 +353,15 @@ export class LiveMonitoringComponent {
       this.detached.set(false);
       if (result.detail) {
         if (!this.key) this.key = result.detail.key;
+        const view = this.filter();
+        const selected = this.unit();
+        const matchesAlert = (status: string) => view === 'critical' ? status === 'Limit' : urgent.has(status);
         if (
-          this.filter() === 'alerts' &&
-          this.unit()?.job &&
-          !this.alert() &&
+          (view === 'alerts' || view === 'critical') &&
+          selected?.job &&
+          !matchesAlert(selected.status) &&
           before?.detail?.key === this.key &&
-          before.units?.some((u) => u.key === this.key && urgent.has(u.status))
+          before.units?.some((u) => u.key === this.key && matchesAlert(u.status))
         ) {
           this.filter.set('all');
         }

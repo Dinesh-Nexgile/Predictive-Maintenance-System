@@ -13,9 +13,18 @@ from engine import TYPES, Unit
 
 SEED_HOURS = 148
 TICK_SECONDS = 1
+DEMO_STOP_UNIT = "CNC-06"
+DEMO_STOP_START = 12
+DEMO_STOP_CHANNEL = 0
 # Different onset times, operating cycles and wear channels. These affect the
 # simulated equipment only. Neither the schedules nor fault labels enter inference.
-INITIAL = {101: ("LND-05", 0), 116: ("SEA-03", 0), 133: ("AIR-01", 0), 151: ("CNC-02", 1)}
+INITIAL = {
+    DEMO_STOP_START: (DEMO_STOP_UNIT, DEMO_STOP_CHANNEL),
+    101: ("LND-05", 0),
+    116: ("SEA-03", 0),
+    133: ("AIR-01", 0),
+    151: ("CNC-02", 1),
+}
 
 
 class Instrument(Unit):
@@ -143,7 +152,7 @@ class LiveOperations:
         self.revision = 0
         self.session = str(uuid4())
         self.packets = deque(maxlen=192)
-        self.controlled = {}
+        self.controlled = {DEMO_STOP_UNIT: {"since": DEMO_STOP_START, "channel": DEMO_STOP_CHANNEL}}
         self.manual = {}
         self.speed = 1
         now = time.time()

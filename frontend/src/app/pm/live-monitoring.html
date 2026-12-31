@@ -56,6 +56,9 @@
         <div class="tabs roster-filters" aria-label="Show equipment" role="group">
           <button type="button" [attr.aria-pressed]="filter() === 'all'" (click)="view('all')">All</button>
           <button type="button" [attr.aria-pressed]="filter() === 'alerts'" (click)="view('alerts')">Alerts</button>
+          <button type="button" class="critical-filter" [attr.aria-pressed]="filter() === 'critical'" (click)="view('critical')">
+            Critical <span [class.has-critical]="counts().critical > 0">{{ counts().critical }}</span>
+          </button>
           <button type="button" [attr.aria-pressed]="filter() === 'jobs'" (click)="view('jobs')">Jobs</button>
           @if (f.planner) {
             <button type="button" class="ready-filter" [attr.aria-pressed]="filter() === 'ready'" (click)="view('ready')">
@@ -91,7 +94,7 @@
     </section>
     @if (!list().length) {
       <section class="tile empty no-match">
-        <h2>No matching equipment</h2>
+        <h2>{{ filter() === 'critical' ? 'No matching critical equipment' : 'No matching equipment' }}</h2>
         <p>Change the category, search or status to see matching units.</p>
         <button type="button" (click)="category.set(''); query.set(''); view('all')">Clear filters</button>
       </section>

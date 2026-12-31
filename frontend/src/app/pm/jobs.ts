@@ -18,6 +18,7 @@ import {
 import { words } from './assets';
 import { CompletionFormComponent } from './completion';
 import { FeedService } from './feed';
+import { LiveAssignmentsComponent } from './live-assignments';
 import {
   Completion,
   confirmPermission,
@@ -139,7 +140,7 @@ export class BeforeAfterChartComponent {
 
 @Component({
   selector: 'app-my-jobs',
-  imports: [PageRefreshDirective, RouterLink, ReactiveFormsModule, DataTableComponent, WorkStatusComponent, OutcomeBadgeComponent],
+  imports: [PageRefreshDirective, RouterLink, ReactiveFormsModule, DataTableComponent, WorkStatusComponent, OutcomeBadgeComponent, LiveAssignmentsComponent],
   providers: live,
   template: `
     <header class="page-header">
@@ -149,8 +150,11 @@ export class BeforeAfterChartComponent {
         <button type="button" appPageRefresh>Refresh</button>
       </div>
     </header>
+    @if (showLiveAssignments()) {
+      <app-live-assignments />
+    }
     <form class="panel" [formGroup]="filters" (ngSubmit)="apply()">
-      <h2>Work assignments</h2>
+      <h2>{{ showLiveAssignments() ? 'Recorded work assignments' : 'Work assignments' }}</h2>
       <div class="pm-fields">
         <label
           >Technician<select formControlName="assigned">
@@ -173,7 +177,7 @@ export class BeforeAfterChartComponent {
     <app-work-status [page]="this" />
     @if (data(); as list) {
       <section class="panel">
-        <h2>{{ list.total }} jobs</h2>
+        <h2>{{ list.total }} {{ showLiveAssignments() ? 'recorded jobs' : 'jobs' }}</h2>
         @if (list.items.length) {
           <app-data-table label="Work orders"
             ><table class="pm-table">
@@ -220,6 +224,9 @@ export class BeforeAfterChartComponent {
 })
 export class MyJobsPageComponent extends Queue<Job> {
   private readonly service = inject(PmJobService);
+  protected readonly showLiveAssignments = computed(() =>
+    this.session.user()?.username === 'pm_technician' && this.session.can(executePermission),
+  );
   readonly words = words;
   readonly filters = this.formBuilder.group({
     assigned: this.session.can(executePermission) ? 'me' : 'all',

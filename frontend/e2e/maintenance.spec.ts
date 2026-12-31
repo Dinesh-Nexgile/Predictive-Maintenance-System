@@ -7,6 +7,64 @@ const link = (page: Page, name: string) =>
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' });
 
+test('a live assignment appears in My jobs and opens the assigned repair', async ({ page }) => {
+  await signInApi(page.request, 'pm_technician');
+  const session = randomUUID();
+  const assigned = 'CNC-01';
+  const automatic = 'CNC-02';
+  const outOfScope = 'SEA-03';
+  let job: string | null = null;
+  let hour = 148;
+  await page.route(/\/api\/v1\/pm\/live(\?|$)/, route => {
+    const unit = new URL(route.request().url()).searchParams.get('unit') ?? automatic;
+    const inService = unit === automatic || (unit === assigned && job === 'In service');
+    const units = [assigned, automatic, outOfScope].map(key => ({
+      key, profile: key === outOfScope ? 'N01' : 'M01', name: key === outOfScope ? 'Seawater pump' : 'CNC spindle',
+      usage: 150, cycle: 0, incident: 1,
+      status: key === automatic || (key === assigned && job === 'In service') ? 'Service' : 'Warning',
+      job: key === automatic ? 'In service' : key === outOfScope ? 'Assigned' : job,
+    }));
+    return route.fulfill({ json: {
+      status: 'online', hour: hour++, received: new Date().toISOString(), speed: 1, at: Date.now(),
+      session, technician: unit !== outOfScope, planner: false, units,
+      detail: {
+        key: unit, group: unit === outOfScope ? 'VESSELS' : 'FACTORY', load: inService ? 'maintenance' : 'low load',
+        sensor: 0, samples: 72, last: null, check_at: null, outside: null, history: [], predictions: [], events: [],
+        message: 'Vibration rising', task: 'Inspect spindle bearing', check: 'Review vibration',
+        order: inService ? 'WO-1042' : null, due: unit === automatic ? hour + 6 : null,
+        signals: [
+          { id: 'v', name: 'vibration', code: 'V', value: 2.6, unit: 'mm/s', low: 0.5, high: 2, limit: 6 },
+          { id: 't', name: 'temperature', code: 'T', value: 35, unit: '°C', low: 25, high: 45, limit: 70 },
+        ],
+      },
+    } });
+  });
+  await page.route('**/api/v1/pm/live/work', route => {
+    expect(route.request().postDataJSON()).toEqual({
+      session, id: assigned, cycle: 0, incident: 1, command: 'start',
+    });
+    job = 'In service';
+    return route.fulfill({ json: { accepted: true } });
+  });
+
+  await page.goto('/pm/jobs');
+  const live = page.getByRole('region', { name: 'Live assignments' });
+  const link = live.getByRole('link', { name: `Open assignment for ${assigned}` });
+  await expect(live.getByText('Live jobs appear here when the planner assigns them to you.')).toBeVisible();
+  job = 'Assigned';
+  await expect(link).toBeVisible();
+  await expect(live.getByRole('listitem')).toHaveCount(1);
+  await expect(live.getByText('Inspect spindle bearing')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Live monitoring' })).toHaveCount(0);
+  await link.click();
+  await expect(page.getByRole('heading', { name: 'CNC-01 · CNC spindle' })).toBeVisible();
+  await button(page, 'Start repair').click();
+  await expect(button(page, 'Complete repair')).toBeVisible();
+  await page.getByRole('link', { name: 'My jobs', exact: true }).click();
+  await expect(link).toBeVisible();
+  await expect(live.getByText('In service', { exact: true })).toBeVisible();
+});
+
 test('a completed job returns to the full schedule from the calendar and job details', async ({ page }) => {
   await signIn(page, 'pm_planner');
   const job = {

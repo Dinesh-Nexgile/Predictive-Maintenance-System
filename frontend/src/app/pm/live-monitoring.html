@@ -372,6 +372,9 @@
             <div class="maintenance-fact">
               <span>Assigned to</span><strong>PM Technician</strong>
             </div>
+            <div class="maintenance-fact">
+              <span>Recommended work</span><strong>{{ d.task }}</strong>
+            </div>
             @if (f.technician) {
               <button class="primary" (click)="act('start')" [disabled]="busy() || detached()">
                 Start repair

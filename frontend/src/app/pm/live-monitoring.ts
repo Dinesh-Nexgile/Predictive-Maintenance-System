@@ -433,7 +433,7 @@ export class LiveMonitoringComponent {
         normal: 'Live simulator running at normal speed.',
         fast: 'Live simulator running at four times speed.',
         ack: 'Alert acknowledged. Choose who will repair this unit.',
-        assign: 'Assigned to pm_technician. Open My jobs → Live jobs in the technician account.',
+        assign: 'Assigned to PM Technician. The assignment is visible in My jobs.',
         repair: 'Simulated repair started. Readings will resume automatically.',
         start: 'Repair started. The unit is isolated.',
         complete: 'Completion sent. The model will check the new readings.',

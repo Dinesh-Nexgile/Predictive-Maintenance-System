@@ -13,7 +13,7 @@ for variable in (
 ):
     os.environ[variable] = "1"
 
-from aimi.pm.live_inference import BUNDLE, HISTORY, TYPES, Playback, Unit, features
+from aimi.pm.live_inference import BUNDLE, HISTORY, TYPES, Playback, Unit, features, fleet_units
 
 __all__ = ["HISTORY", "TYPES", "Fleet", "Playback", "Unit", "features"]
 
@@ -28,11 +28,7 @@ class Fleet:
         self.model = model or Playback()
         self.hour = 0
         self.events = deque(maxlen=80)
-        self.units = {}
-        for code in TYPES:
-            for number in range(1, 11):
-                u = Unit(code, number)
-                self.units[u.id] = u
+        self.units = {u.id: u for u in fleet_units(Unit)}
         for hour in range(1, 101):
             for u in self.units.values():
                 u.sample(hour)

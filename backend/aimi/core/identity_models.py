@@ -73,10 +73,19 @@ class UserView(Envelope):
     assignments: list[AssignmentView]
 
 
+class GroupView(Contract):
+    id: str
+    code: str
+    name: str
+
+
 class SessionView(Envelope):
     user: UserView
     permissions: list[str]
     scopes: dict[str, list[str]]
+    groups: list[GroupView] = Field(default_factory=list)
+    account_created_at: str | None = None
+    signed_in_at: str | None = None
     csrf_token: str
     expires_at: str
     idle_expires_at: str
@@ -86,12 +95,6 @@ class RoleView(Contract):
     code: str
     name: str
     scope_kind: Literal["global", "asset_group"]
-
-
-class GroupView(Contract):
-    id: str
-    code: str
-    name: str
 
 
 class UserPage(Page[UserView]):

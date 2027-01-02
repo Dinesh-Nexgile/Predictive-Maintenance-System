@@ -3,7 +3,7 @@
 from typing import Literal
 
 from fastapi import Query, Request
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from aimi.core import identity, permissions
 from aimi.core.errors import Problem
@@ -11,6 +11,7 @@ from aimi.core.wire import Input, Output
 
 from .equipment_api import routes
 from .live_connector import CLOCK_GROUPS, Connector, group_for
+from .live_workflow import LiveAssignment, LiveCase, LiveReport, LiveStage
 
 router = routes("Live monitoring")
 KEY = r"^(AIR|LND|SEA|CNC)-(0[1-9]|10)$"
@@ -29,6 +30,8 @@ class LiveUnit(Input):
     usage: int
     cycle: int
     incident: int
+    workflow: LiveStage | None = None
+    scenario: Literal["baseline", "gradual", "recurring"] | None = None
 
 
 class LiveSignal(Input):
@@ -69,6 +72,7 @@ class LiveDetail(Input):
     order: str | None
     started: int | None
     events: list[LiveEvent]
+    workflow: LiveCase | None = None
 
 
 class LiveStatus(Output):
@@ -94,11 +98,25 @@ class LiveCommand(Input):
 
 
 class LivePlan(LiveCommand):
-    command: Literal["primary", "alternate", "fast", "normal", "ack", "repair", "assign"]
+    command: Literal["primary", "alternate", "fast", "normal", "watch", "recheck", "assign", "release"]
+    assignment: LiveAssignment | None = None
+
+    @model_validator(mode="after")
+    def assignment_for_assign(self):
+        if (self.command == "assign") != (self.assignment is not None):
+            raise ValueError("Assignment details are required for assignment.")
+        return self
 
 
 class LiveWork(LiveCommand):
     command: Literal["start", "complete"]
+    report: LiveReport | None = None
+
+    @model_validator(mode="after")
+    def report_for_completion(self):
+        if (self.command == "complete") != (self.report is not None):
+            raise ValueError("Technician findings are required to complete the work.")
+        return self
 
 
 class LiveReceipt(Output):
@@ -155,6 +173,8 @@ def dispatch(request, body):
     group = group_for(body.id)
     if group not in groups:
         raise Problem(404, "NOT_FOUND")
+    if isinstance(body, LivePlan) and group not in planner:
+        raise Problem(403, "PERMISSION_DENIED")
     if body.command in ("normal", "fast") and not CLOCK_GROUPS <= planner:
         raise Problem(403, "PERMISSION_DENIED")
     if body.command == "assign" and group not in assigned:

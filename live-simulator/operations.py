@@ -8,23 +8,46 @@ from datetime import UTC, datetime
 from random import Random
 from uuid import uuid4
 
-from aimi.pm.live_inference import FAULT_STATUSES, SERVICE_HOURS, STOPPED_WAIT, Monitor
-from engine import TYPES, Unit
+from engine import Unit
+from aimi.pm.live_inference import Monitor, fleet_units
+from aimi.pm.live_workflow import (
+    REVIEW_STAGES,
+    REVIEW_STATES,
+    LiveAssignment,
+    LiveCase,
+    LiveReport,
+    inspection,
+    recovery_supported,
+    report_hold,
+)
 
-SEED_HOURS = 148
+SEED_HOURS = 260
 TICK_SECONDS = 1
-DEMO_STOP_UNIT = "CNC-06"
-DEMO_STOP_START = 12
-DEMO_STOP_CHANNEL = 0
-# Different onset times, operating cycles and wear channels. These affect the
-# simulated equipment only. Neither the schedules nor fault labels enter inference.
-INITIAL = {
-    DEMO_STOP_START: (DEMO_STOP_UNIT, DEMO_STOP_CHANNEL),
-    101: ("LND-05", 0),
-    116: ("SEA-03", 0),
-    133: ("AIR-01", 0),
-    151: ("CNC-02", 1),
+# Only raw sensor readings reach the model. These settings describe the simulated equipment.
+# Allocate a ready-to-start unit, two units with early wear and two recurring units
+# in each category. The remaining five units are healthy references.
+SCENARIO_UNITS = (
+    ("AIR-04", "AIR-02", "AIR-05", "AIR-07", "AIR-09"),
+    ("SEA-07", "SEA-03", "SEA-08", "SEA-02", "SEA-05"),
+    ("LND-07", "LND-03", "LND-08", "LND-05", "LND-09"),
+    ("CNC-05", "CNC-02", "CNC-08", "CNC-06", "CNC-09"),
+)
+READY_FOR_WEAR = {ready for ready, *_ in SCENARIO_UNITS}
+INITIAL_WEAR = {
+    key: fraction
+    for _, early, progressing, worn, near_limit in SCENARIO_UNITS
+    for key, fraction in ((early, 0.08), (progressing, 0.20), (worn, 0.55), (near_limit, 0.81))
 }
+RECURRING_UNITS = {key for *_, worn, near_limit in SCENARIO_UNITS for key in (worn, near_limit)}
+HOURS_AFTER_RELEASE = 36
+
+
+def scenario(key):
+    if key in RECURRING_UNITS:
+        return "recurring"
+    if key in READY_FOR_WEAR or key in INITIAL_WEAR:
+        return "gradual"
+    return "baseline"
 
 
 class Instrument(Unit):
@@ -56,54 +79,43 @@ class Instrument(Unit):
         super().observe(hour, startup)
 
 
-def fleet():
-    for code in TYPES:
-        for number in range(1, 11):
-            yield Instrument(code, number)
-
-
 class EquipmentFeed:
     """One packet per operating hour, per device. No model or alert state here."""
 
     def __init__(self):
-        self.devices = {unit.id: unit for unit in fleet()}
-        self.random = Random(32814)
-        self.next_onset = SEED_HOURS + 30
-        self.stops = {}
+        self.devices = {unit.id: unit for unit in fleet_units(Instrument)}
+        random = Random(32814)
+        self.wear_due = {}
         self.service = {}
+        self.inspection_only = set()
         self.seq = 0
         for unit in self.devices.values():
-            # Stagger the operating cycles so that devices do not restart together.
-            unit.usage = self.random.randrange(0, 200)
+            unit.usage = random.randrange(0, 200)
+        self.initial_wear_at = {
+            key: max(1, SEED_HOURS - round(self.devices[key].shift * 14 * fraction) + 1)
+            for key, fraction in INITIAL_WEAR.items()
+        }
 
-    def schedule(self, key):
-        if key in self.service:
-            raise ValueError("Service is already in progress.")
-        self.service[key] = self.seq + SERVICE_HOURS
+    def begin_verification(self, key, repaired):
+        self.service[key] = self.seq + 1
+        if not repaired:
+            self.inspection_only.add(key)
+
+    def schedule_recurring_wear(self, key):
+        self.wear_due[key] = self.devices[key].usage + HOURS_AFTER_RELEASE
 
     def tick(self, stamp):
         self.seq += 1
-        if self.seq in INITIAL:
-            key, channel = INITIAL[self.seq]
-            self.devices[key].drift(channel)
-        if self.seq >= self.next_onset:
-            eligible = [
-                u
-                for u in self.devices.values()
-                if u.fault is None and u.usage > 125 and u.id not in self.service
-            ]
-            if eligible:
-                self.random.choice(eligible).drift(self.random.randrange(2))
-            self.next_onset = self.seq + self.random.randint(26, 47)
-
         frames = []
         for u in self.devices.values():
             key = u.id
             if key in self.service and self.seq >= self.service[key]:
                 del self.service[key]
-                self.stops.pop(key, None)
-                u.fault = u.crossing = None
-                u.usage = u.wear = 0
+                if key in self.inspection_only:
+                    self.inspection_only.remove(key)
+                else:
+                    u.fault = u.crossing = None
+                    u.usage = u.wear = 0
                 u.services += 1
                 u.invalidate()
             if key in self.service:
@@ -111,10 +123,12 @@ class EquipmentFeed:
             elif u.crossing is not None:
                 state = "stopped"
             else:
+                wear_due = self.wear_due.get(key)
+                if self.seq == self.initial_wear_at.get(key) or (wear_due is not None and u.usage >= wear_due):
+                    u.drift(0)
+                    self.wear_due.pop(key, None)
                 u.sample(self.seq)
                 state = u.history[-1][3]
-                if u.crossing is not None:
-                    self.stops[key] = self.seq
             frames.append(
                 {
                     "unit": key,
@@ -152,8 +166,9 @@ class LiveOperations:
         self.revision = 0
         self.session = str(uuid4())
         self.packets = deque(maxlen=192)
-        self.controlled = {DEMO_STOP_UNIT: {"since": DEMO_STOP_START, "channel": DEMO_STOP_CHANNEL}}
-        self.manual = {}
+        self.controlled = {}
+        self.started_gradual = set()
+        self.cases: dict[str, LiveCase] = {}
         self.speed = 1
         now = time.time()
         for seq in range(1, SEED_HOURS + 1):
@@ -164,23 +179,57 @@ class LiveOperations:
             self.packet = self.feed.tick(stamp)
             self.packets.append(self.packet)
             self.monitor.ingest(self.packet)
-            # Keep unattended demonstrations running. A simulated crew picks up
-            # stopped units after a delay. Routine service resets very old epochs.
             for u in self.monitor.units.values():
                 if u.repair_at == self.feed.seq:
                     self.controlled.pop(u.id, None)
-                    self.manual.pop(u.id, None)
-                if u.id in self.controlled or u.id in self.manual:
-                    continue
-                stopped = self.feed.stops.get(u.id)
-                if (
-                    u.status == "Limit"
-                    and stopped is not None
-                    and self.feed.seq - stopped >= STOPPED_WAIT
-                ) or (u.status == "Healthy" and u.usage >= 1450):
-                    self.feed.schedule(u.id)
-                    self.monitor.start_job(u, automatic=True)
+                self.update_case(u)
             self.revision += 1
+
+    def update_case(self, u):
+        key = u.id
+        case = self.cases.get(key)
+        if not case or case.stage == "released":
+            if u.status in REVIEW_STATES:
+                if case:
+                    u.order = None
+                self.cases[key] = LiveCase(stage="review", inspection=inspection(u))
+                self.monitor.record(u, "Inspection", "Automatic sensor inspection ready for planner review")
+            return
+        if case.stage == "watching" and u.status == "Limit" and case.inspection.condition != "Limit":
+            case.stage = "review"
+            case.decision = "The unit reached its operating limit while under observation."
+        if case.stage == "recheck" and (u.last_score == self.feed.seq or u.stage == "stopped"):
+            case.stage = "review"
+            case.inspection = inspection(u)
+            case.decision = ("The unit is stopped. The latest measured evidence is shown."
+                             if u.stage == "stopped" else "A new model checkpoint is ready for review.")
+            self.monitor.record(u, "Inspection", "Requested sensor check ready for planner review")
+        if case.stage == "review":
+            if u.status in REVIEW_STATES and (u.status != "Limit" or case.inspection.condition != "Limit"):
+                case.inspection = inspection(u)
+            return
+        if case.stage not in ("verifying", "ready"):
+            return
+        if u.status in REVIEW_STATES:
+            self.feed.service[key] = float("inf")
+            case.stage = "follow_up"
+            case.decision = "Fresh readings triggered another finding. Review the technician report before release."
+            if u.order:
+                u.order["status"] = "Follow-up required"
+            self.monitor.record(u, "Follow-up", case.decision)
+        elif recovery_supported(u):
+            if case.stage != "ready":
+                case.stage = "ready"
+                if case.report.finding == "no_fault":
+                    case.decision = "The technician found no fault. Checks passed and fresh readings support return to service."
+                else:
+                    case.decision = "Technician checks passed. The model reports normal operation and recent steady readings are within range."
+                if u.order:
+                    u.order["status"] = "Awaiting planner release"
+                self.monitor.record(u, "Release review", "Return to service recommended")
+        elif case.stage == "ready":
+            case.stage = "verifying"
+            case.decision = "Recent readings need another steady check before release."
 
     def run(self, stop):
         deadline = time.monotonic() + TICK_SECONDS
@@ -214,13 +263,36 @@ class LiveOperations:
                         "incident": u.incident,
                         "ack": u.acknowledged,
                         "order": u.order,
-                        "manual": self.manual.get(key),
+                        "manual": self.manual_status(key),
+                        "workflow": self.cases[key].model_dump() if key in self.cases else None,
+                        "scenario": scenario(key),
                         "controlled": self.controlled.get(key),
-                        "canInject": self.feed.devices[key].fault is None and u.status == "Healthy",
+                        "canInject": self.can_inject(u),
                     }
                     for key, u in self.monitor.units.items()
                 },
             }
+
+    def can_inject(self, u):
+        case = self.cases.get(u.id)
+        return (
+            u.id in READY_FOR_WEAR
+            and u.id not in self.started_gradual
+            and self.feed.devices[u.id].fault is None
+            and u.status == "Healthy"
+            and (case is None or case.stage in ("watching", "released"))
+        )
+
+    def manual_status(self, key):
+        case = self.cases.get(key)
+        if not case:
+            return None
+        if case.stage == "follow_up" and not case.assignment:
+            return None
+        return {
+            "assigned": "Assigned", "working": "In service", "verifying": "Verifying",
+            "ready": "Awaiting planner release", "follow_up": "Follow-up required", "released": "Released",
+        }.get(case.stage)
 
     def control(self, payload):
         with self.lock:
@@ -236,59 +308,73 @@ class LiveOperations:
                 raise ValueError("The equipment or incident changed.")
             if cmd in ("normal", "fast"):
                 self.speed = 1 if cmd == "normal" else 4
-            elif cmd in ("primary", "alternate") and device.fault is None and u.status == "Healthy":
+            elif cmd in ("primary", "alternate") and self.can_inject(u):
                 channel = int(cmd == "alternate")
                 device.drift(channel)
+                self.started_gradual.add(key)
                 self.controlled[key] = {"since": self.feed.seq, "channel": channel}
                 self.monitor.record(u, "Scenario", "Controlled sensor drift started")
-            elif (
-                cmd == "assign"
-                and u.acknowledged
-                and u.status in FAULT_STATUSES
-                and key not in self.manual
-            ):
-                self.manual[key] = "Assigned"
-                self.monitor.record(u, "Assigned", "Assigned to PM Technician")
-            elif cmd == "start" and self.manual.get(key) == "Assigned":
-                self.manual[key] = "In service"
-                self.monitor.start_job(u)
-                self.feed.service[key] = float("inf")
-                u.order["due"] = None
-            elif cmd == "complete" and self.manual.get(key) == "In service":
-                self.manual[key] = "Returning"
-                self.feed.service[key] = self.feed.seq + 1
-                self.monitor.record(u, "Completed", "Technician completed repair")
-            elif cmd in ("ack", "repair"):
-                self.action(key, cmd, payload["incident"])
-                return
             else:
-                raise ValueError("No matching live action.")
+                self.case_action(u, cmd, payload)
             self.revision += 1
 
-    def action(self, key, cmd, incident):
-        with self.lock:
-            u = self.monitor.units[key]
-            if (
-                self.error
-                or u.status not in FAULT_STATUSES
-                or incident != u.incident
-                or key in self.manual
-            ):
-                raise ValueError("The selected alert changed. Check the latest readings.")
-            if cmd == "ack":
-                self.monitor.acknowledge(u)
-            elif cmd == "repair" and u.acknowledged:
-                self.feed.schedule(key)
+    def case_action(self, u, cmd, payload):
+        key = u.id
+        case = self.cases.get(key)
+        if not case:
+            raise ValueError("No inspection finding is available for this unit.")
+        if cmd == "watch" and case.stage in ("review", "recheck", "watching"):
+            case.stage = "watching"
+            case.decision = "The planner chose to keep this unit under observation."
+            self.monitor.record(u, "Planner review", case.decision)
+        elif cmd == "recheck" and case.stage in ("review", "watching"):
+            case.stage = "recheck"
+            case.decision = "Waiting for the next sensor assessment."
+            self.monitor.record(u, "Planner review", "Planner requested another sensor check")
+        elif cmd == "assign" and case.stage in REVIEW_STAGES:
+            assignment = LiveAssignment.model_validate(payload.get("assignment"))
+            case.stage = "assigned"
+            case.assignment = assignment
+            case.due_at = self.feed.seq + assignment.due_in
+            case.decision = "Assigned to PM Technician."
+            self.monitor.record(u, "Assigned", f"Planner assigned {assignment.task} to PM Technician")
+        elif cmd == "start" and case.stage == "assigned":
+            if u.status != "Service":
                 self.monitor.start_job(u)
+            self.feed.service[key] = float("inf")
+            u.order["due"] = None
+            u.order["status"] = "In service"
+            case.stage = "working"
+            case.decision = "The technician has started work. The unit is isolated."
+        elif cmd == "complete" and case.stage == "working":
+            report = LiveReport.model_validate(payload.get("report"))
+            case.report = report
+            hold = report_hold(report, self.feed.devices[key].crossing is not None)
+            self.monitor.record(u, "Technician report", "Technician submitted findings and check results")
+            if hold:
+                case.stage = "follow_up"
+                case.decision = hold
+                u.order["status"] = "Follow-up required"
             else:
-                raise ValueError("Review this alert first.")
-            self.revision += 1
+                case.stage = "verifying"
+                case.decision = "Technician checks passed. Collecting steady readings in a verification run."
+                u.order["status"] = "Verifying"
+                self.feed.begin_verification(key, report.repaired)
+        elif cmd == "release" and case.stage == "ready" and recovery_supported(u):
+            case.stage = "released"
+            case.decision = "Planner confirmed return to service."
+            u.order["status"] = "Released"
+            if key in RECURRING_UNITS and case.report.repaired:
+                self.feed.schedule_recurring_wear(key)
+            self.monitor.record(u, "Released", case.decision)
+        else:
+            raise ValueError("The inspection or work status changed. Review the current stage.")
 
     def snapshot(self, key):
         with self.lock:
             if self.error:
                 return {"error": self.error}
-            tiles = [u.tile() for u in self.monitor.units.values()]
+            tiles = [{**u.tile(), "scenario": scenario(u.id)} for u in self.monitor.units.values()]
             return {
                 "hour": self.feed.seq,
                 "stamp": self.packet["receivedAt"],
@@ -296,12 +382,15 @@ class LiveOperations:
                 "synthetic": True,
                 "tick": TICK_SECONDS / self.speed,
                 "session": self.session,
-                "canInject": self.feed.devices[key].fault is None
-                and self.monitor.units[key].status == "Healthy",
+                "canInject": self.can_inject(self.monitor.units[key]),
                 "speed": self.speed,
-                "manual": self.manual.get(key),
+                "manual": self.manual_status(key),
                 "controlled": key in self.controlled,
                 "units": tiles,
-                "selected": self.monitor.units[key].panel(self.monitor.model.cadence),
+                "selected": {
+                    **self.monitor.units[key].panel(self.monitor.model.cadence),
+                    "scenario": scenario(key),
+                    "workflow": self.cases[key].model_dump() if key in self.cases else None,
+                },
                 "events": list(self.monitor.log)[:40],
             }

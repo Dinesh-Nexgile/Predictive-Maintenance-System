@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+import json
 import math
 import secrets
 from collections import OrderedDict
@@ -16,7 +17,7 @@ from sqlalchemy.engine import Connection
 from . import db, history, permissions
 from .clock import iso, now_ms
 from .errors import Problem
-from .identity_models import Login, SessionView, UserView
+from .identity_models import GroupView, Login, SessionView, UserView
 
 COOKIE = "aimi_session"
 IDLE_MS = 60 * 60_000
@@ -126,10 +127,25 @@ def authenticate(
 def session_view(c: Connection, uid: str, token: str, seen: int, expires: int) -> SessionView:
     user = user_view(c, uid)
     scopes = {} if user.must_change_password else permissions.scopes_for(c, uid)
+    group_ids = sorted({group for ids in scopes.values() for group in ids})
+    groups = c.exec_driver_sql(
+        """SELECT id,code,name FROM pm_asset_group
+           WHERE id IN (SELECT value FROM json_each(?)) ORDER BY name,code""",
+        (json.dumps(group_ids),),
+    ).mappings()
+    dates = c.exec_driver_sql(
+        """SELECT u.created_at AS account_created_at, s.created_at AS signed_in_at
+           FROM core_session s JOIN core_user u ON u.id=s.user_id
+           WHERE s.token_hash=? AND s.user_id=?""",
+        (digest(token), uid),
+    ).one()
     return SessionView(
         user=user,
         scopes=scopes,
         permissions=sorted(scopes),
+        groups=[GroupView(**group) for group in groups],
+        account_created_at=iso(dates.account_created_at),
+        signed_in_at=iso(dates.signed_in_at),
         csrf_token=csrf(token),
         expires_at=iso(expires),
         idle_expires_at=iso(min(seen + IDLE_MS, expires)),

@@ -28,8 +28,8 @@
           </h2>
           <span class="simulation-state" [class.running]="current.state === 'running'">{{ current.state }}</span>
         </div>
-        @if (current.clock) {
-          <app-clock class="simulation-clock" [clock]="current.clock" [showCurrentTime]="true" />
+        @if (current.clock; as position) {
+          <span class="simulation-clock">Playback position · <time [attr.datetime]="position">{{ position | siteDate:'compact' }}</time> IST</span>
         }
         @if (feed.control()) {
           <button type="button" class="settings-toggle" [attr.aria-expanded]="settingsOpen()"

@@ -15,16 +15,47 @@ BUNDLE = "965487fe079ec178b1749690b6827d50ef4030af9fbd06704b8dcd0c55014957"
 MANIFEST = "bb53fa2789459ac23ad9b6221504362a3fcf1f0c2d3a895a4f1993093c6a6080"
 ESTIMATORS = "2364c917201eb2e95ec7477af01fd9752322d5e2e298340ffe0ad5fe6b45ae89"
 REPORT = "64af1f53b009f58f26ff7d8ae604418d9103abf759498c99a781964e59279461"
+# Keep the unit numbers used by the seeded scenarios and maintenance walkthroughs.
+FLEETS = {
+    ("AIR", "Aircraft"): (
+        ("A03", "Turbofan engine", (1, 2, 3)),
+        ("A02", "Ground-support compressor", (4, 5, 6)),
+        ("A04", "Avionics module", (7, 8)),
+        ("A05", "Rotorcraft transmission", (9, 10)),
+    ),
+    ("SEA", "Marine"): (
+        ("N01", "Seawater circulation pump", (1, 2, 3)),
+        ("N02", "Auxiliary generator", (4, 5, 6)),
+        ("N03", "Main propulsion drive", (7, 8)),
+        ("N04", "Gas turbine", (9, 10)),
+    ),
+    ("LND", "Land vehicles"): (
+        ("L01", "Coolant pump", (2, 3, 5)),
+        ("L02", "Radiator fan", (1, 4, 6)),
+        ("L03", "Engine", (7, 8)),
+        ("L04", "Transmission", (9, 10)),
+    ),
+    ("CNC", "Factory"): (
+        ("M01", "CNC spindle bearing", (2, 6, 7)),
+        ("M02", "Electric motor", (1, 3, 4)),
+        ("M04", "Inspection head", (5, 8)),
+        ("M05", "Process cooling pump", (9, 10)),
+    ),
+}
 TYPES = {
-    "A03": ("AIR", "Aircraft", "Turbofan engine"),
-    "N01": ("SEA", "Marine", "Seawater pump"),
-    "L01": ("LND", "Land vehicles", "Coolant pump"),
-    "M01": ("CNC", "Factory", "CNC spindle"),
+    code: (prefix, category, name)
+    for (prefix, category), profiles in FLEETS.items()
+    for code, name, _ in profiles
 }
 HISTORY = 168
-SERVICE_HOURS = 6
-STOPPED_WAIT = 45
 FAULT_STATUSES = {"Warning", "Review", "Limit", "Watch"}
+
+
+def fleet_units(unit_type):
+    for profiles in FLEETS.values():
+        slots = sorted((number, code) for code, _, numbers in profiles for number in numbers)
+        for number, code in slots:
+            yield unit_type(code, number)
 
 
 class Playback:
@@ -294,7 +325,6 @@ class MonitoredUnit(Unit):
         self.previous_reading = None
         self.before = None
         self.repair_at = None
-        self.stopped_at = None
 
     def ingest(self, seq, frame):
         self.packet = frame
@@ -416,9 +446,6 @@ class MonitoredUnit(Unit):
                 "inspection": self.profile["check"],
                 "task": task["name"],
                 "skill": task["skill"],
-                "autoServiceIn": max(0, STOPPED_WAIT - (self.clock - self.stopped_at))
-                if self.status == "Limit"
-                else None,
             },
             "before": self.before,
             "repairedAt": self.repair_at,
@@ -430,11 +457,7 @@ class MonitoredUnit(Unit):
 class Monitor:
     def __init__(self, model):
         self.model = model
-        self.units = {}
-        for code in TYPES:
-            for number in range(1, 11):
-                unit = MonitoredUnit(code, number)
-                self.units[unit.id] = unit
+        self.units = {unit.id: unit for unit in fleet_units(MonitoredUnit)}
         self.log = deque(maxlen=100)
         self.seq = 0
         self.counter = 0
@@ -469,8 +492,6 @@ class Monitor:
             u.status = u.condition()
             if u.last_score == self.seq:
                 u.remember_assessment(self.seq)
-            if u.status == "Limit" and old != "Limit":
-                u.stopped_at = self.seq
             if u.status in FAULT_STATUSES:
                 driver = u.state.get("known") or u.state.get("candidate")
                 if driver:
@@ -483,9 +504,7 @@ class Monitor:
                     u.detected = None
                     u.acknowledged = False
                     if u.repair_at and old == "Learning":
-                        if u.order:
-                            u.order = {**u.order, "status": "Verified", "verified": self.seq}
-                        self.record(u, "Healthy", "Return to service verified")
+                        self.record(u, "Healthy", "The model reports normal readings after service")
                     elif old in FAULT_STATUSES:
                         self.record(u, "Healthy", "Readings returned to normal")
                 elif u.status == "Learning" and old == "Service":
@@ -495,13 +514,7 @@ class Monitor:
                 elif u.status != "Service":
                     self.record(u, u.status, u.describe())
 
-    def acknowledge(self, u):
-        if u.status not in FAULT_STATUSES or u.acknowledged:
-            raise ValueError("This alert is no longer awaiting review.")
-        u.acknowledged = True
-        self.record(u, "Acknowledged", "Alert acknowledged")
-
-    def start_job(self, u, automatic=False):
+    def start_job(self, u):
         if u.status == "Service":
             raise ValueError("This unit is already being serviced.")
         self.order_number += 1
@@ -515,15 +528,11 @@ class Monitor:
             "id": f"WO-{self.order_number}",
             "status": "In service",
             "opened": self.seq,
-            "due": self.seq + SERVICE_HOURS,
-            "automatic": automatic,
+            "due": None,
+            "automatic": False,
         }
         u.status = "Service"
         u.raw = [None] * len(u.signals)
         u.acknowledged = True
         u.invalidate()
-        self.record(
-            u,
-            "Service",
-            u.order["id"] + (" · Automatic service" if automatic else " · Service started"),
-        )
+        self.record(u, "Service", u.order["id"] + " · Technician started work")

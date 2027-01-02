@@ -5,7 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiClient, Problem, ProblemHandler } from '../core/api';
 import { GlyphComponent } from '../core/login-machine';
 import { SessionStore, Types } from '../core/session';
-import { ClockComponent, LoadStateComponent, ProblemPanelComponent, SiteDatePipe } from '../shared/display';
+import { LoadStateComponent, ProblemPanelComponent, SiteDatePipe } from '../shared/display';
 import { PmAlertService } from './alerts';
 import { ScopedQuery, words } from './assets';
 import { equipmentDomains, fixtureDomain, playbackDatasets } from './equipment-domains';
@@ -23,7 +23,7 @@ const signalNames: Readonly<Record<string, string>> = {
 
 @Component({
   selector: 'app-unified-playback',
-  imports: [RouterLink, DecimalPipe, ClockComponent, SiteDatePipe, DemoModeComponent, FeedFeedbackComponent,
+  imports: [RouterLink, DecimalPipe, SiteDatePipe, DemoModeComponent, FeedFeedbackComponent,
     ResetActionComponent, PlaybackMonitorComponent, PlaybackResultsComponent, BeforeAfterChartComponent,
     LoadStateComponent, ProblemPanelComponent, GlyphComponent],
   providers: live,

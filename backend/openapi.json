@@ -7085,6 +7085,106 @@
         "title": "JobMove",
         "type": "object"
       },
+      "LiveAssignment": {
+        "additionalProperties": false,
+        "properties": {
+          "due_in": {
+            "maximum": 168.0,
+            "minimum": 1.0,
+            "title": "Due In",
+            "type": "integer"
+          },
+          "priority": {
+            "enum": [
+              "routine",
+              "high",
+              "urgent"
+            ],
+            "title": "Priority",
+            "type": "string"
+          },
+          "task": {
+            "enum": [
+              "inspection",
+              "repair"
+            ],
+            "title": "Task",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task",
+          "priority",
+          "due_in"
+        ],
+        "title": "LiveAssignment",
+        "type": "object"
+      },
+      "LiveCase": {
+        "additionalProperties": false,
+        "properties": {
+          "assignment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiveAssignment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "default": "",
+            "title": "Decision",
+            "type": "string"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "inspection": {
+            "$ref": "#/components/schemas/LiveInspection"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiveReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stage": {
+            "enum": [
+              "review",
+              "watching",
+              "recheck",
+              "assigned",
+              "working",
+              "verifying",
+              "follow_up",
+              "ready",
+              "released"
+            ],
+            "title": "Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "inspection"
+        ],
+        "title": "LiveCase",
+        "type": "object"
+      },
       "LiveDetail": {
         "additionalProperties": false,
         "properties": {
@@ -7258,6 +7358,16 @@
           "task": {
             "title": "Task",
             "type": "string"
+          },
+          "workflow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiveCase"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -7305,18 +7415,134 @@
         "title": "LiveEvent",
         "type": "object"
       },
+      "LiveInspection": {
+        "additionalProperties": false,
+        "properties": {
+          "assessed_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessed At"
+          },
+          "condition": {
+            "enum": [
+              "Healthy",
+              "Warning",
+              "Review",
+              "Limit",
+              "Watch",
+              "Learning"
+            ],
+            "title": "Condition",
+            "type": "string"
+          },
+          "fresh": {
+            "title": "Fresh",
+            "type": "boolean"
+          },
+          "observed_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed At"
+          },
+          "other_channels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Other Channels",
+            "type": "array"
+          },
+          "outside": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outside"
+          },
+          "signal": {
+            "title": "Signal",
+            "type": "string"
+          },
+          "suspected_fault": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspected Fault"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "condition",
+          "signal",
+          "unit",
+          "value",
+          "observed_at",
+          "assessed_at",
+          "fresh",
+          "outside",
+          "other_channels",
+          "suspected_fault"
+        ],
+        "title": "LiveInspection",
+        "type": "object"
+      },
       "LivePlan": {
         "additionalProperties": false,
         "properties": {
+          "assignment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiveAssignment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "command": {
             "enum": [
               "primary",
               "alternate",
               "fast",
               "normal",
-              "ack",
-              "repair",
-              "assign"
+              "watch",
+              "recheck",
+              "assign",
+              "release"
             ],
             "title": "Command",
             "type": "string"
@@ -7369,6 +7595,48 @@
           }
         },
         "title": "LiveReceipt",
+        "type": "object"
+      },
+      "LiveReport": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "enum": [
+              "passed",
+              "failed",
+              "pending"
+            ],
+            "title": "Check",
+            "type": "string"
+          },
+          "finding": {
+            "enum": [
+              "confirmed",
+              "different",
+              "no_fault",
+              "inconclusive"
+            ],
+            "title": "Finding",
+            "type": "string"
+          },
+          "notes": {
+            "maxLength": 800,
+            "minLength": 1,
+            "title": "Notes",
+            "type": "string"
+          },
+          "repaired": {
+            "title": "Repaired",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "finding",
+          "notes",
+          "repaired",
+          "check"
+        ],
+        "title": "LiveReport",
         "type": "object"
       },
       "LiveSignal": {
@@ -7576,6 +7844,22 @@
             "title": "Profile",
             "type": "string"
           },
+          "scenario": {
+            "anyOf": [
+              {
+                "enum": [
+                  "baseline",
+                  "gradual",
+                  "recurring"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario"
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -7583,6 +7867,28 @@
           "usage": {
             "title": "Usage",
             "type": "integer"
+          },
+          "workflow": {
+            "anyOf": [
+              {
+                "enum": [
+                  "review",
+                  "watching",
+                  "recheck",
+                  "assigned",
+                  "working",
+                  "verifying",
+                  "follow_up",
+                  "ready",
+                  "released"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow"
           }
         },
         "required": [
@@ -7627,6 +7933,16 @@
             "minimum": 0.0,
             "title": "Incident",
             "type": "integer"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiveReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "session": {
             "maxLength": 36,
@@ -13407,6 +13723,17 @@
       "SessionView": {
         "additionalProperties": false,
         "properties": {
+          "account_created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Created At"
+          },
           "csrf_token": {
             "title": "Csrf Token",
             "type": "string"
@@ -13420,6 +13747,13 @@
           "expires_at": {
             "title": "Expires At",
             "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupView"
+            },
+            "title": "Groups",
+            "type": "array"
           },
           "idle_expires_at": {
             "title": "Idle Expires At",
@@ -13441,6 +13775,17 @@
             },
             "title": "Scopes",
             "type": "object"
+          },
+          "signed_in_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed In At"
           },
           "user": {
             "$ref": "#/components/schemas/UserView"

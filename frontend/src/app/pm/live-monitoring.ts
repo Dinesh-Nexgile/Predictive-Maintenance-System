@@ -1,22 +1,28 @@
-import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { Component, computed, DestroyRef, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { DatePipe, DecimalPipe, NgTemplateOutlet, TitleCasePipe } from '@angular/common';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiClient, ProblemHandler } from '../core/api';
 import { GlyphComponent } from '../core/login-machine';
 import type { Types } from '../core/session';
+import type { ModelPart } from './equipment-parts';
 import { LiveMachineDirective } from './live-machine';
-import { LiveTrendComponent, type LiveTrendPoint } from './live-trend';
+import { conditionLabels, LiveTrendComponent, readingCondition, type LiveTrendSample } from './live-trend';
+import { LiveWorkflowComponent, type LiveAction, type LiveDecision } from './live-workflow';
+import { liveRecordedTime } from './live-time';
 
 type Fleet = Types['LiveStatus'];
 type Unit = Types['LiveUnit'];
-type Action = Types['LivePlan']['command'] | Types['LiveWork']['command'];
-type Filter = 'all' | 'alerts' | 'critical' | 'jobs' | 'ready';
+type Filter = 'all' | 'alerts' | 'critical' | 'jobs' | 'ready' | 'review' | 'reports';
+type RefreshFeedback = { at: string } | { message: string };
 
 const urgent = new Set(['Watch', 'Warning', 'Review', 'Limit']);
+const plannerQueue = new Set<Types['LiveCase']['stage']>(['review', 'recheck', 'follow_up', 'ready']);
+const reportStages: readonly Types['LiveCase']['stage'][] = ['follow_up', 'ready', 'verifying', 'released'];
 const statusOrder = ['Limit', 'Warning', 'Review', 'Watch', 'Service', 'Learning', 'Healthy'];
+const scenarioOrder = { baseline: 0, gradual: 1, recurring: 2 };
 const activityMarkers = [
   {
-    match: /^Return to service verified$|^Readings returned to normal$/,
+    match: /return to service|readings returned to normal/i,
     tone: 'good',
     icon: 'm5 12 4 4L19 6',
   },
@@ -43,19 +49,38 @@ const activityDefault = {
 
 @Component({
   selector: 'app-live-monitoring',
-  imports: [DatePipe, DecimalPipe, GlyphComponent, TitleCasePipe, LiveMachineDirective, LiveTrendComponent],
+  imports: [
+    DatePipe, DecimalPipe, GlyphComponent, NgTemplateOutlet, RouterLink, TitleCasePipe,
+    LiveMachineDirective, LiveTrendComponent, LiveWorkflowComponent,
+  ],
   templateUrl: './live-monitoring.html',
-  styleUrl: './live-monitoring.css',
+  styleUrls: ['./live-monitoring.css', '../../../public/live-component-art.css'],
 })
 export class LiveMonitoringComponent {
   private api = inject(ApiClient);
   private problems = inject(ProblemHandler);
-  protected readonly startView = inject(ActivatedRoute).snapshot.queryParamMap.get('view');
+  private readonly route = inject(ActivatedRoute).snapshot;
+  protected readonly technicianWork = this.route.data['technicianWork'] === true;
+  protected readonly startView = this.route.queryParamMap.get('view');
+  protected readonly modelView = signal<'inspection' | 'operating'>('inspection');
+  protected readonly refreshing = signal(false);
+  protected readonly refreshFeedback = signal<RefreshFeedback | null>(null);
+  protected readonly modelTurn = signal(0);
+  protected readonly inspectedPart = signal<ModelPart | null>(null);
+  protected readonly assignmentUnavailable = signal(false);
+  protected readonly recordedTime = liveRecordedTime;
+  protected readonly packetTime = computed(() => Date.parse(this.data()?.received ?? ''));
+  private readonly rosterList = viewChild<ElementRef<HTMLElement>>('rosterList');
+  private readonly selectedKey = computed(() => this.data()?.detail?.key);
+  private readonly maintenanceControls = viewChild<ElementRef<HTMLElement>>('maintenanceControls');
+  private readonly trendPanel = viewChild<ElementRef<HTMLElement>>('liveTrend');
+  private readonly equipmentTitle = viewChild<ElementRef<HTMLElement>>('equipmentTitle');
   private timer?: ReturnType<typeof setTimeout>;
   private current?: AbortController;
   private destroyed = false;
-  private unitParam = inject(ActivatedRoute).snapshot.queryParamMap.get('unit') ?? '';
+  private unitParam = (this.technicianWork ? this.route.paramMap : this.route.queryParamMap).get('unit') ?? '';
   private key = /^(AIR|SEA|CNC|LND)-(0[1-9]|10)$/.test(this.unitParam) ? this.unitParam : '';
+  private keepUnit = !!this.key;
   data = signal<Fleet | null>(null);
   error = signal('');
   note = signal('');
@@ -69,9 +94,16 @@ export class LiveMonitoringComponent {
     { prefix: 'LND', name: 'Land vehicles' },
     { prefix: 'CNC', name: 'Factory' },
   ];
+  protected readonly scenarioLabels = { baseline: 'Healthy reference', gradual: 'Gradual wear', recurring: 'Recurring wear' };
+  protected readonly scenarioDescriptions = {
+    baseline: 'Runs without a scheduled fault. Compare its readings with the other units in this category.',
+    gradual: 'Shows how a reading changes as wear progresses toward the operating limit.',
+    recurring: 'Starts with more advanced wear. After a completed repair and planner release, it runs normally for 36 operating hours before wear starts again.',
+  };
   categoryUnits = computed(() => (this.data()?.units ?? []).filter((x) => x.key.startsWith(this.category())));
   filter = signal<Filter>(
-    this.startView === 'jobs' || this.startView === 'alerts' || this.startView === 'critical'
+    this.startView === 'jobs' || this.startView === 'alerts' || this.startView === 'critical' ||
+    this.startView === 'review' || this.startView === 'reports'
       ? this.startView : 'all',
   );
   channel = signal(-1);
@@ -80,37 +112,64 @@ export class LiveMonitoringComponent {
   selection = signal<'primary' | 'alternate'>('primary');
   unit = computed(() => this.data()?.units?.find((x) => x.key === this.data()?.detail?.key));
   selected = computed(() => this.data()?.detail);
-  protected readonly identifiers = computed(() => {
+  protected readonly relatedEquipment = computed(() => {
+    const selected = this.unit();
+    if (!selected) return [];
+    const category = selected.key.split('-')[0];
+    const peers = this.categoryUnits()
+      .filter(unit => unit.key !== selected.key && unit.key.startsWith(category + '-'));
+    const reference = peers.find(unit => unit.profile === selected.profile && unit.scenario === 'baseline')
+      ?? peers.find(unit => unit.scenario === 'baseline');
+    const otherWear = (unit: Unit) => unit.scenario && unit.scenario !== 'baseline' && unit.scenario !== selected.scenario;
+    const wear = peers.find(unit => unit.profile === selected.profile && otherWear(unit)) ?? peers.find(otherWear);
+    return [...new Set([reference, wear].filter(unit => unit !== undefined))];
+  });
+  protected readonly assignmentAvailable = computed(() => {
+    const detail = this.selected();
+    return !this.technicianWork || !!(this.data()?.technician && detail?.key === this.unitParam && detail?.workflow?.assignment);
+  });
+  protected readonly faultSensorIndex = computed(() => {
+    const detail = this.selected();
+    const finding = detail?.workflow?.inspection;
+    return detail && finding
+      ? detail.signals.findIndex(sensor => sensor.name === finding.signal && sensor.unit === finding.unit)
+      : -1;
+  });
+  protected readonly sensorReadings = computed(() => {
     const detail = this.selected();
     if (!detail) return [];
-    return [
-      {
-        name: 'Equipment',
-        rows: [
-          { name: 'Asset', code: null, id: detail.asset_id },
-          { name: 'Component', code: null, id: detail.component_id },
-        ],
-      },
-      {
-        name: 'Sensors',
-        rows: detail.signals.map(({ name, code, id }) => ({ name, code, id })),
-      },
-    ];
+    const hour = this.data()?.hour ?? 0;
+    const inspection = detail.workflow?.inspection;
+    return detail.signals.map((sensor, index) => {
+      const reading = (value: number | null, hour: number | null, source: string) => {
+        const condition = value === null ? null : readingCondition(sensor, value);
+        return { value, hour, source, condition, label: condition ? conditionLabels[condition] : '' };
+      };
+      if (sensor.value !== null) return reading(sensor.value, hour, 'Latest reading');
+      const buffered = detail.history.findLast(row => row[0] != null && row[index + 1] != null);
+      const observedAt = inspection?.signal === sensor.name && inspection.unit === sensor.unit && inspection.value !== null
+        ? inspection.observed_at : null;
+      if (buffered && (observedAt === null || buffered[0]! >= observedAt))
+        return reading(buffered[index + 1], buffered[0], 'Last measured');
+      if (observedAt !== null && inspection)
+        return reading(inspection.value, observedAt, 'From automatic inspection');
+      return reading(null, null, 'No reading available');
+    });
   });
-  protected readonly identifiersOpen = signal(false);
-  protected readonly idCopy = signal<{ id: string; label: string; copied: boolean } | null>(null);
+  protected readonly inspectedSensor = computed(() => {
+    const code = this.inspectedPart()?.signal;
+    const sensors = this.selected()?.signals ?? [];
+    const index = code ? sensors.findIndex(sensor => sensor.code === code) : -1;
+    if (index < 0) return null;
+    const sensor = sensors[index];
+    const reading = this.sensorReadings()[index];
+    const { condition } = reading;
+    return {
+      index, sensor, reading,
+      tone: condition === 'limit' ? 'critical' : condition === 'outside' ? 'warning' : condition ?? 'idle',
+    };
+  });
   alert = computed(() => urgent.has(this.unit()?.status || ''));
-  protected readonly maintenanceStages = ['Repair', 'Verify', 'Return to service'];
-  protected readonly maintenanceStep = computed(() => {
-    const unit = this.unit();
-    if (!unit) return null;
-    if (unit.job === 'Returning') return 1;
-    if (unit.job === 'Assigned' || unit.status === 'Service') return 0;
-    if (this.alert()) return null;
-    if (unit.job === 'Verifying') return 1;
-    if (unit.job === 'Verified') return this.maintenanceStages.length;
-    return null;
-  });
   protected readonly activity = computed(() =>
     (this.selected()?.events ?? []).map(({ hour, message }) => {
       const { tone, icon } = activityMarkers.find(({ match }) => match.test(message)) ?? activityDefault;
@@ -138,12 +197,14 @@ export class LiveMonitoringComponent {
     const d = this.selected();
     const status = this.unit()?.status;
     if (this.detached() || this.stale() || status === 'Offline') return 'Waiting for feed';
+    if (d?.workflow?.stage === 'follow_up') return 'Held for follow-up';
     if (status === 'Service' || d?.load === 'maintenance') return 'In service';
     if (status === 'Limit' || d?.load === 'stopped') return 'Stopped';
     if (!d?.signals.some((s) => s.value !== null)) return 'No readings';
+    if (d.workflow?.stage === 'verifying' || d.workflow?.stage === 'ready') return 'Verification run';
     return d.load === 'startup' ? 'Starting' : 'Running';
   });
-  running = computed(() => ['Running', 'Starting'].includes(this.operation()));
+  running = computed(() => ['Running', 'Starting', 'Verification run'].includes(this.operation()));
   moving = computed(() => this.running() && !this.paused());
   // Scale each effect using the sensor's operating band and catalogue limit.
   protected readonly machineReadings = computed(() => {
@@ -176,39 +237,14 @@ export class LiveMonitoringComponent {
           ? 'warning'
           : 'live',
   );
-  traces = computed(() => {
-    const d = this.selected();
-    const now = this.packet() ?? 0;
-    if (!d) return [];
-    const recent = d.history.filter((row) => row[0]! > now - 24);
-    return d.signals.map((s, i) => {
-      const values = recent.map((row) => row[i + 1]).filter((v) => v !== null);
-      const low = Math.min(s.low, ...values);
-      const span = Math.max(s.high, ...values) - low || 1;
-      let line = '',
-        end: number | null = null,
-        previous = -Infinity;
-      for (const row of recent) {
-        const h = row[0]!,
-          v = row[i + 1];
-        if (v === null) continue;
-        const x = 3 + 94 * (1 - (now - h) / 23);
-        const y = 20 - (17 * (v - low)) / span;
-        line += (previous === h - 1 ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
-        if (h === now) end = y;
-        previous = h;
-      }
-      const flagged = this.alert() && i === d.sensor;
-      const state =
-        flagged && this.unit()?.status === 'Limit'
-          ? 'critical'
-          : s.value === null || !this.running()
-            ? 'idle'
-            : flagged || s.value < s.low || s.value > s.high
-              ? 'warning'
-              : 'normal';
-      return { line, end, state };
-    });
+  protected readonly signalStates = computed(() => {
+    const detail = this.selected();
+    return detail?.signals.map((sensor, i) => {
+      const flagged = this.alert() && i === detail.sensor;
+      if (flagged && this.unit()?.status === 'Limit') return 'critical';
+      if (sensor.value === null || !this.running()) return 'idle';
+      return flagged || sensor.value < sensor.low || sensor.value > sensor.high ? 'warning' : 'normal';
+    }) ?? [];
   });
   counts = computed(() => {
     const rows = this.categoryUnits();
@@ -216,29 +252,39 @@ export class LiveMonitoringComponent {
       all: rows.length,
       alerts: rows.filter((x) => urgent.has(x.status)).length,
       critical: rows.filter((x) => x.status === 'Limit').length,
-      jobs: rows.filter((x) => x.job && x.job !== 'Verified').length,
+      jobs: rows.filter((x) => x.job && x.workflow !== 'released').length,
+      review: rows.filter(x => x.workflow && plannerQueue.has(x.workflow)).length,
+      reports: rows.filter(x => x.workflow && reportStages.includes(x.workflow)).length,
       ready: rows.filter((x) => x.can_inject).length,
     };
   });
   list = computed(() => {
     const q = this.query().trim().toLowerCase();
+    const view = this.filter();
     return this.categoryUnits()
       .filter((x) => {
-        if (this.filter() === 'alerts' && !urgent.has(x.status)) return false;
-        if (this.filter() === 'critical' && x.status !== 'Limit') return false;
-        if (this.filter() === 'jobs' && !x.job) return false;
-        if (this.filter() === 'ready' && !x.can_inject) return false;
+        if (view === 'alerts' && !urgent.has(x.status)) return false;
+        if (view === 'critical' && x.status !== 'Limit') return false;
+        if (view === 'jobs' && !x.job) return false;
+        if (view === 'review' && (!x.workflow || !plannerQueue.has(x.workflow))) return false;
+        if (view === 'reports' && (!x.workflow || !reportStages.includes(x.workflow))) return false;
+        if (view === 'ready' && !x.can_inject) return false;
         return (x.key + ' ' + x.name + ' ' + x.profile).toLowerCase().includes(q);
       })
-      .sort((a, b) =>
-        this.filter() === 'jobs'
-          ? Number(a.job === 'Verified') - Number(b.job === 'Verified') ||
+      .sort((a, b) => {
+        if (view === 'all' && a.scenario && b.scenario) {
+          const category = (unit: Unit) => this.categories.findIndex(item => unit.key.startsWith(item.prefix));
+          return category(a) - category(b) || scenarioOrder[a.scenario] - scenarioOrder[b.scenario];
+        }
+        if (view === 'reports') return reportStages.indexOf(a.workflow ?? 'review') - reportStages.indexOf(b.workflow ?? 'review');
+        return view === 'jobs'
+          ? Number(a.workflow === 'released') - Number(b.workflow === 'released') ||
             Number(!['Assigned', 'In service'].includes(a.job!)) -
               Number(!['Assigned', 'In service'].includes(b.job!))
-          : statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status),
-      );
+          : statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status);
+      });
   });
-  readonly pins: Record<string, number[][]> = {
+  readonly pins: Partial<Record<string, number[][]>> = {
     L01: [
       [238, 287],
       [555, 248],
@@ -257,39 +303,71 @@ export class LiveMonitoringComponent {
       [502, 277],
     ],
   };
-  index = computed(() => (this.channel() >= 0 ? this.channel() : (this.selected()?.sensor ?? 0)));
+  index = computed(() => {
+    if (this.channel() >= 0) return this.channel();
+    const flagged = this.faultSensorIndex();
+    return this.technicianWork && flagged >= 0 ? flagged : this.selected()?.sensor ?? 0;
+  });
+  protected readonly rangeEvidence = computed(() => {
+    const sensor = this.selected()?.signals[this.index()];
+    const reading = this.sensorReadings()[this.index()];
+    if (!sensor || !reading) return;
+    const value = reading.value ?? sensor.low;
+    const min = Math.min(sensor.low, sensor.limit, value);
+    const max = Math.max(sensor.high, sensor.limit, value);
+    const padding = Math.max((max - min) * 0.1, 0.01);
+    const position = (point: number) => 100 * (point - min + padding) / (max - min + 2 * padding);
+    const condition = reading.value === null ? null : readingCondition(sensor, reading.value);
+    return {
+      sensor, reading, condition, label: condition ? conditionLabels[condition] : null,
+      normalStart: position(sensor.low), normalWidth: position(sensor.high) - position(sensor.low),
+      limitPosition: position(sensor.limit), observedPosition: position(value),
+    };
+  });
+  protected readonly lastEstimate = computed(() => {
+    const cycle = this.unit()?.cycle;
+    return this.selected()?.predictions.findLast(([, serviceCycle, estimate]) => serviceCycle === cycle && estimate);
+  });
   graph = computed(() => {
     const detail = this.selected();
-    if (!detail) return;
-    const hour = this.data()?.hour ?? 0;
+    const frame = this.data();
+    if (!detail || !frame) return;
+    const { hour, received } = frame;
     const span = this.span();
     const start = hour - span + 1;
     const index = this.index();
     const cycle = this.unit()?.cycle;
     const life = this.lifetime();
     const signal = detail.signals[index];
-    const readings = new Map<number, LiveTrendPoint>();
+    let samples: LiveTrendSample[];
     if (life) {
-      for (const [at, serviceCycle, estimate] of detail.predictions) {
-        if (at < start || at > hour || serviceCycle !== cycle || estimate?.[1] == null) continue;
-        const range: [number, number] | undefined = estimate[0] != null && estimate[2] != null
-          ? [estimate[0], estimate[2]] : undefined;
-        readings.set(at, { hour: at, value: estimate[1], range });
-      }
+      // The model runs at checkpoints. Only an explicitly withheld estimate breaks the series.
+      samples = detail.predictions
+        .filter(([at, serviceCycle]) => at >= start && at <= hour && serviceCycle === cycle)
+        .map(([at, , estimate]) => ({
+          hour: at,
+          value: estimate?.[1] ?? null,
+          range: estimate?.[0] != null && estimate[2] != null ? [estimate[0], estimate[2]] : undefined,
+        }));
     } else {
+      const readings = new Map<number, number>();
       for (const row of detail.history) {
         const at = row[0];
         const value = row[index + 1];
-        if (at != null && at >= start && at <= hour && value != null) {
-          readings.set(at, { hour: at, value });
-        }
+        if (at != null && at >= start && at <= hour && value != null) readings.set(at, value);
       }
+      samples = Array.from({ length: span }, (_, offset) => {
+        const at = start + offset;
+        return { hour: at, value: readings.get(at) ?? null };
+      });
     }
-    if (!readings.size) return;
+    if (!samples.some(point => point.value !== null)) return;
     return {
+      key: `${this.data()?.session}:${detail.key}:${life ? `life-${cycle}` : signal.id}:${span}`,
       hour,
+      received,
       span,
-      points: Array.from({ length: span }, (_, offset) => readings.get(start + offset) ?? null),
+      samples,
       signal: life ? null : signal,
     };
   });
@@ -304,54 +382,107 @@ export class LiveMonitoringComponent {
       const timer = setTimeout(() => this.stale.set(true), 4000);
       cleanup(() => clearTimeout(timer));
     });
+    effect((cleanup) => {
+      const roster = this.rosterList()?.nativeElement;
+      const key = this.selectedKey();
+      this.filter();
+      this.category();
+      this.query();
+      if (!roster || !key) return;
+      const frame = requestAnimationFrame(() => {
+        const active = roster.querySelector<HTMLElement>(`[data-unit="${key}"]`);
+        if (!active) return;
+        const listBounds = roster.getBoundingClientRect();
+        const row = active.getBoundingClientRect();
+        if (row.top < listBounds.top) roster.scrollTop += row.top - listBounds.top - 2;
+        else if (row.bottom > listBounds.bottom) roster.scrollTop += row.bottom - listBounds.bottom + 2;
+      });
+      cleanup(() => cancelAnimationFrame(frame));
+    });
     inject(DestroyRef).onDestroy(() => {
       this.motionPreference.removeEventListener('change', preference);
       this.destroyed = true;
       clearTimeout(this.timer);
       this.current?.abort();
     });
-    void this.refresh();
+    if (this.technicianWork && !this.key) this.assignmentUnavailable.set(true);
+    else void this.refresh();
   }
   view(filter: Filter) {
     this.filter.set(filter);
     this.matchSelection();
   }
-  showEvidence(chart: HTMLElement, sensor: number, life = false) {
+  showEvidence(sensor: number, life = false) {
+    const chart = this.trendPanel()?.nativeElement;
     this.channel.set(sensor);
     this.lifetime.set(life);
-    chart.focus({ preventScroll: true });
-    chart.scrollIntoView({ block: 'nearest' });
+    chart?.focus({ preventScroll: true });
+    chart?.scrollIntoView({ block: 'start' });
   }
-  protected async copyIdentifier(id: string, label: string) {
-    const unit = this.key;
-    this.idCopy.set(null);
-    let copied: boolean;
-    try {
-      await navigator.clipboard.writeText(id);
-      copied = true;
-    } catch {
-      copied = false;
-    }
-    if (this.key === unit) this.idCopy.set({ id, label, copied });
+  protected async openRelatedEquipment(key: string) {
+    this.query.set('');
+    this.filter.set('all');
+    this.lifetime.set(false);
+    await this.choose(key);
+    requestAnimationFrame(() => {
+      if (this.selectedKey() !== key || this.destroyed) return;
+      const title = this.equipmentTitle()?.nativeElement;
+      title?.focus({ preventScroll: true });
+      title?.scrollIntoView({ block: 'nearest' });
+    });
   }
-  matchSelection() {
+  protected showMaintenance() {
+    const panel = this.maintenanceControls()?.nativeElement;
+    panel?.focus({ preventScroll: true });
+    panel?.scrollIntoView({ block: 'nearest' });
+  }
+  matchSelection(filterChanged = true) {
+    if (this.technicianWork) return;
+    if (filterChanged) this.keepUnit = false;
     const matches = this.list();
-    if (matches.length && !matches.some((x) => x.key === this.key)) this.choose(matches[0].key);
+    if (matches.some(x => x.key === this.key)) return;
+    if (this.keepUnit) this.filter.set('all');
+    else if (matches.length) this.choose(matches[0].key, false);
   }
-  choose(key: string) {
-    if (this.busy() || key === this.key) return;
+  protected rotateModel(step: number) {
+    this.modelTurn.update(turn => (turn + step + 8) % 8);
+  }
+  protected inspectPart(part: ModelPart | null) {
+    this.inspectedPart.set(part);
+    const linked = this.inspectedSensor();
+    if (linked) {
+      this.channel.set(linked.index);
+      this.lifetime.set(false);
+    }
+  }
+  protected selectSensor(index: number) {
+    this.inspectedPart.set(null);
+    this.channel.set(index);
+    this.lifetime.set(false);
+  }
+  choose(key: string, keepUnit = true) {
+    if (this.busy()) return;
+    this.keepUnit = keepUnit;
+    if (key === this.key) return;
     this.key = key;
-    this.idCopy.set(null);
     this.note.set('');
     this.error.set('');
+    this.refreshFeedback.set(null);
     this.channel.set(-1);
-    this.lifetime.set(false);
     this.selection.set('primary');
     this.detached.set(true);
-    void this.refresh();
+    return this.refresh();
   }
-  async refresh() {
-    if (this.destroyed || this.busy()) return;
+  protected refreshManually() {
+    if (!this.refreshing()) void this.refresh(true);
+  }
+
+  private async refresh(manual = false) {
+    if (this.destroyed || this.busy() || this.assignmentUnavailable()) return;
+    if (manual) {
+      this.refreshing.set(true);
+      this.refreshFeedback.set(null);
+    }
     clearTimeout(this.timer);
     this.current?.abort();
     const controller = new AbortController();
@@ -359,50 +490,56 @@ export class LiveMonitoringComponent {
     try {
       const result = await this.api.get('/api/v1/pm/live', {
         query: this.key ? { unit: this.key } : {},
-        background: true,
-        signal: controller.signal,
+        background: !manual,
+        signal: manual ? AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]) : controller.signal,
       });
       if (controller.signal.aborted) return;
       const before = this.data();
+      if (manual) {
+        const outcome: RefreshFeedback = result.status === 'online'
+          ? { at: new Date().toISOString() }
+          : { message: result.status === 'empty' ? 'No live equipment available.' : 'Live feed unavailable. Retrying automatically.' };
+        this.refreshFeedback.set(outcome);
+      } else if (result.status === 'online') {
+        this.refreshFeedback.update(feedback => feedback && 'message' in feedback ? null : feedback);
+      }
       if (before?.session && result.session && before.session !== result.session)
         this.note.set('The simulator restarted. A new live run is connected.');
-      if (
-        before?.detail?.key === result.detail?.key &&
-        this.unit()?.status !== result.units?.find((u) => u.key === this.key)?.status
-      )
-        this.note.set('');
       this.data.set(result);
       this.detached.set(false);
       if (result.detail) {
         if (!this.key) this.key = result.detail.key;
-        const view = this.filter();
-        const selected = this.unit();
-        const matchesAlert = (status: string) => view === 'critical' ? status === 'Limit' : urgent.has(status);
-        if (
-          (view === 'alerts' || view === 'critical') &&
-          selected?.job &&
-          !matchesAlert(selected.status) &&
-          before?.detail?.key === this.key &&
-          before.units?.some((u) => u.key === this.key && matchesAlert(u.status))
-        ) {
-          this.filter.set('all');
-        }
-        this.matchSelection();
+        this.matchSelection(false);
       }
     } catch (e) {
       if (!controller.signal.aborted) {
         this.detached.set(true);
+        if (manual) this.refreshFeedback.set({ message: 'Could not refresh the live feed. Retrying automatically.' });
         if (this.problems.parse(e).status === 404) {
           this.data.set(null);
-          this.key = '';
+          if (this.technicianWork) this.assignmentUnavailable.set(true);
+          else {
+            this.key = '';
+            this.keepUnit = false;
+          }
         }
       }
     } finally {
-      if (!controller.signal.aborted && !this.destroyed)
+      if (manual) this.refreshing.set(false);
+      if (!controller.signal.aborted && !this.destroyed && !this.assignmentUnavailable())
         this.timer = setTimeout(() => void this.refresh(), 1000);
     }
   }
-  async act(command: Action) {
+  protected unitStatus(unit: Unit) {
+    if (unit.workflow === 'ready') return 'Release review';
+    if (unit.workflow === 'verifying') return 'Verifying';
+    if (unit.workflow === 'follow_up') return 'Follow-up';
+    return unit.status;
+  }
+  act(command: 'primary' | 'alternate' | 'fast' | 'normal') {
+    return this.submitDecision({ command });
+  }
+  async submitDecision(decision: LiveDecision) {
     const f = this.data(),
       u = this.unit();
     if (!f || !u || this.busy() || this.detached() || u.key !== this.key) return;
@@ -417,26 +554,29 @@ export class LiveMonitoringComponent {
       cycle: u.cycle,
       incident: u.incident,
     };
+    const command = decision.command;
     try {
-      if (command === 'start' || command === 'complete')
-        await this.api.post('/api/v1/pm/live/work', { ...params, command });
-      else await this.api.post('/api/v1/pm/live/plan', { ...params, command });
+      if (decision.command === 'start' || decision.command === 'complete')
+        await this.api.post('/api/v1/pm/live/work', { ...params, ...decision });
+      else await this.api.post('/api/v1/pm/live/plan', { ...params, ...decision });
+      if (command === 'assign' || command === 'release') this.keepUnit = true;
       if (command === 'primary' || command === 'alternate') {
         this.channel.set(command === 'primary' ? 0 : 1);
         this.filter.set('all');
         this.lifetime.set(false);
         this.span.set(24);
       }
-      const messages: Record<Action, string> = {
+      const messages: Record<LiveAction, string> = {
         primary: 'Drift started. Watch the measurements and wait for the model.',
         alternate: 'Drift started. Watch the measurements and wait for the model.',
         normal: 'Live simulator running at normal speed.',
         fast: 'Live simulator running at four times speed.',
-        ack: 'Alert acknowledged. Choose who will repair this unit.',
+        watch: 'Planner decision recorded. This unit is under observation.',
+        recheck: 'Another sensor check was requested.',
         assign: 'Assigned to PM Technician. The assignment is visible in My jobs.',
-        repair: 'Simulated repair started. Readings will resume automatically.',
-        start: 'Repair started. The unit is isolated.',
-        complete: 'Completion sent. The model will check the new readings.',
+        start: 'Technician work started. The unit is isolated.',
+        complete: 'Technician report sent to the planner.',
+        release: 'Planner release recorded. The unit is back in service.',
       };
       this.note.set(messages[command]);
     } catch (e) {

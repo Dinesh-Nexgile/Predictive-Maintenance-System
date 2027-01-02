@@ -1,25 +1,25 @@
 :host {
   display: flex;
-  flex: 1 0 auto;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.7rem;
   min-width: 0;
-  margin-top: 0.9rem;
+  margin-top: 0.72rem;
+  container: trend-card / inline-size;
 }
 
 .trend-summary {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.65rem 1rem;
-  padding: 0 0.15rem;
+  display: grid;
+  align-items: center;
+  gap: 0.55rem 0.75rem;
   color: #162a42;
+}
+@container trend-card (width >= 31rem) {
+  .trend-summary { grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.96fr); }
 }
 
 .latest h2 {
-  margin: 0 0 0.15rem;
-  font-size: 0.98rem;
+  margin: 0 0 0.22rem;
+  font-size: 1rem;
   font-weight: 700;
 }
 
@@ -28,14 +28,14 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: 0.1rem 0.3rem;
-  color: #056570;
+  color: #00645f;
   line-height: 1.15;
 }
 
 .metric-value strong {
-  font-size: clamp(1.6rem, 3vw, 2.05rem);
+  font-size: clamp(1.85rem, 6cqi, 2.3rem);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.04em;
 }
 
 .metric-value span {
@@ -52,39 +52,181 @@
   color: #49637c;
 }
 
-.change {
-  display: grid;
-  gap: 0.15rem;
-  padding: 0.48rem 0.68rem;
-  border-radius: 0.55rem;
-  background: #eef4f9;
-  text-align: end;
+.metric-details {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.55rem;
+  margin-top: 0.22rem;
 }
 
-.change strong {
-  font-size: 0.93rem;
+.metric-condition {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.19rem 0.46rem;
+  border-radius: 0.8rem;
+  background: #e9f5ec;
+  color: #246044;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.metric-condition::before {
+  content: '';
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.trend-summary[data-condition='outside'] .metric-condition {
+  background: #fff2da;
+  color: #85460a;
+}
+
+.trend-summary[data-condition='limit'] .metric-condition {
+  background: #ffebe6;
+  color: #90352e;
+}
+
+.trend-reference {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.trend-reference:empty {
+  display: none;
+}
+
+.reference {
+  display: grid;
+  gap: 0.26rem;
+  padding: 0.52rem 0.62rem;
+  min-width: 0;
+  border: 1px solid #e3eaef;
+  border-radius: 0.64rem;
+  background: #f8fafc;
+}
+
+.reference.normal { background: #f2f9f5; border-color: #dcece3; }
+.reference.limit { background: #fff7f4; border-color: #f1e2dc; }
+.reference.range { background: #f4f5ff; border-color: #e4e8f8; }
+
+.reference dt {
+  display: flex;
+  align-items: center;
+  gap: 0.34rem;
+  color: #465e70;
+  font-size: 0.72rem;
+}
+
+.reference dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.05rem;
   font-variant-numeric: tabular-nums;
 }
 
+.reference dd small { font-weight: 500; }
+.reference.normal dd { color: #1b5b44; }
+.reference.limit dd { color: #8d382e; }
+.reference.range dd { color: #424b94; }
+
+.trend-body {
+  display: grid;
+  gap: 0.66rem;
+  min-width: 0;
+}
+@container trend-card (width >= 47rem) {
+  .trend-body { grid-template-columns: minmax(0, 1fr) minmax(14rem, 0.34fr); }
+}
 .trend-frame {
   display: flex;
-  flex: 1 0 auto;
   flex-direction: column;
   min-width: 0;
-  border: 1px solid #d9e5f0;
-  border-radius: 0.68rem;
-  background: linear-gradient(180deg, #f4f9fd, #fcfdff);
+  border: 1px solid #d8e5ea;
+  border-radius: 0.9rem;
+  background: linear-gradient(180deg, #fff 18%, #fcfefe 100%);
+  box-shadow: 0 2px 8px #20385108;
 }
 
 .trend-frame.life {
-  background: linear-gradient(180deg, #f5f6ff, #fcfdff);
+  background: #fdfdff;
 }
 
+.plot-time-basis {
+  padding: 0 0.6rem 0.45rem;
+  color: #506a81;
+  text-align: center;
+  font-size: 0.73rem;
+}
+.plot-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  padding: 0.72rem 0.82rem 0.44rem;
+}
+
+.scale-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.plot-scales {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #e1eaed;
+  border-radius: 0.56rem;
+  background: #f0f5f6;
+}
+
+.plot-scales button {
+  min-height: 27px;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: #355762;
+  box-shadow: none;
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.plot-scales button[aria-pressed='true'] {
+  border-color: #cce1e0;
+  background: #fff;
+  color: #0b5c56;
+  font-weight: 700;
+}
+
+.plot-scales button:hover { border-color: #98beb9; }
+
+.trend-frame .limit-caption {
+  min-height: 28px;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid #f0ded7;
+  border-radius: 0.4rem;
+  background: #fff5ef;
+  color: #8d382e;
+  box-shadow: none;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: normal;
+}
+.trend-frame .limit-caption:hover { border-color: #bf8174; }
+
 .plot {
-  flex: 1 0 auto;
-  height: clamp(185px, 27vh, 285px);
-  max-height: max(300px, 47vh);
-  border-radius: 0.68rem 0.68rem 0 0;
+  height: clamp(196px, 24vh, 265px);
+  overflow: hidden;
+  border-radius: 0 0 0.9rem 0.9rem;
 }
 
 .plot:focus-visible {
@@ -92,16 +234,85 @@
   outline-offset: -2px;
 }
 
+.plot-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.32rem 0.68rem;
+  min-height: 41px;
+  padding: 0.55rem 0.86rem;
+  border-top: 1px solid #e0eaee;
+  border-radius: 0 0 0.9rem 0.9rem;
+  background: #f4f8fa;
+  color: #415a6b;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.readout-time {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.readout-time b { color: #254659; }
+
+.plot-readout strong {
+  color: #203d50;
+  font-size: 0.9rem;
+}
+
+.plot-readout strong small { font-size: 0.73rem; font-weight: 600; }
+
+.readout-status {
+  padding: 0.18rem 0.43rem;
+  border-radius: 0.32rem;
+  background: #e7eef2;
+  color: #466274;
+  font-weight: 600;
+}
+
+.plot-readout[data-condition='normal'] .readout-status { background: #e3f3eb; color: #20634c; }
+.plot-readout[data-condition='outside'] .readout-status { background: #fff0d7; color: #884e12; }
+.plot-readout[data-condition='limit'] .readout-status { background: #fce9e5; color: #913b32; }
+
+.trend-tools {
+  display: grid;
+  align-content: start;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 0.76rem;
+  border: 1px solid #d8e6ee;
+  border-radius: 0.78rem;
+  background: #f3f8fb;
+}
+.trend-tools h3 { margin: 0; color: #1e3e53; font-size: 0.93rem; }
+.trend-tools p { margin: 0; color: #496478; font-size: 0.77rem; line-height: 1.45; }
+.window-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.38rem;
+  margin: 0;
+}
+.window-facts div { display: grid; align-content: start; gap: 0.2rem; min-width: 0; padding: 0.43rem; border: 1px solid #e0e9ed; border-radius: 0.44rem; background: #fff; }
+.window-facts dt { color: #466277; font-size: 0.69rem; line-height: 1.28; }
+.window-facts dd { margin: 0; color: #17364a; font-size: 0.86rem; font-weight: 700; overflow-wrap: anywhere; }
+.window-facts dd small { color: #4c677b; font-size: 0.7rem; font-weight: 500; }
+.sample-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid #d8e6ee;
+}
+.sample-navigation button { flex: 1 0 auto; min-height: 30px; padding: 0.22rem 0.4rem; font-size: 0.73rem; }
+
 .trend-key {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem 1rem;
-  margin-top: auto;
-  padding: 0.58rem 0.7rem;
-  color: #36536e;
-  background: #f2f6fb;
-  border-top: 1px solid #e0e9f3;
-  border-radius: 0 0 0.68rem 0.68rem;
+  gap: 0.36rem 0.9rem;
+  color: #395365;
   font-size: 0.75rem;
 }
 
@@ -111,17 +322,66 @@
   gap: 0.34rem;
 }
 
-.trend-key i {
+.trend-key i,
+.reference i {
   flex: none;
-  inline-size: 14px;
+  inline-size: 12px;
 }
 
-.line-swatch { border-top: 2px solid #087e88; }
-.life .line-swatch { border-color: #485ab0; }
+.line-swatch { border-top: 3px solid #087f74; border-radius: 2px; }
+.line-swatch.outside { border-color: #a96008; }
+.line-swatch.critical { border-color: #aa3933; }
+.life .line-swatch { border-color: #4c56b1; }
 .band-swatch {
   block-size: 8px;
   border-radius: 2px;
-  border: 1px solid #78bba6;
-  background: #cfece3;
+  border: 1px solid #87beaa;
+  background: #e0f2ea;
 }
-.limit-swatch { border-top: 2px dashed #b94137; }
+.limit-swatch { border-top: 2px dashed #a84236; }
+.range-swatch {
+  block-size: 8px;
+  border-radius: 2px;
+  border: 1px solid #aab7ed;
+  background: #dfe5fc;
+}
+
+@container live-page (width >= 66rem) {
+  :host(.compact) .trend-body { grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
+  :host(.compact) .metric-value strong { font-size: 1.85rem; }
+  :host(.compact) .plot { height: clamp(138px, 18.5dvh, 184px); }
+  :host(.compact) .plot-toolbar { padding: 0.42rem 0.55rem 0.12rem; gap: 0.32rem 0.6rem; }
+  :host(.compact) .plot-time-basis { padding-block-end: 0.28rem; }
+  :host(.compact) .plot-readout { min-height: 33px; padding: 0.35rem 0.55rem; }
+  :host(.compact) .trend-tools { gap: 0.43rem; padding: 0.5rem 0.55rem; }
+  :host(.compact) .trend-tools h3 { font-size: 0.83rem; }
+  :host(.compact) .window-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  :host(.compact) .window-facts div { padding: 0.3rem 0.38rem; }
+  :host(.compact) .sample-navigation { padding-top: 0.4rem; }
+  :host(.compact) .sample-navigation button { flex-grow: 0; }
+
+  @container trend-card (width >= 31rem) {
+    :host(.compact) .trend-body {
+      grid-template-columns: minmax(0, 1fr) minmax(10rem, 0.35fr);
+    }
+    :host(.compact) .window-facts { grid-template-columns: minmax(0, 1fr); gap: 0.22rem; }
+    :host(.compact) .window-facts div {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.35rem;
+      padding: 0.22rem 0.34rem;
+    }
+    :host(.compact) .window-facts dd { flex: 0 0 auto; font-size: 0.78rem; }
+    :host(.compact) .window-facts dd small { font-size: 0.65rem; }
+    :host(.compact) .window-facts div:last-child { flex-wrap: wrap; gap: 0.1rem 0.35rem; }
+    :host(.compact) :is(.step-label, .scale-help) { display: none; }
+    :host(.compact) .sample-navigation {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
+      gap: 0.22rem;
+    }
+    :host(.compact) .sample-navigation button { min-inline-size: 0; padding-inline: 0.24rem; font-size: 0.73rem; }
+    :host(.compact) .plot { flex: 1 0 auto; }
+  }
+}

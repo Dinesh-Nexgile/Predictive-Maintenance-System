@@ -5,6 +5,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { MatDialog } from '@angular/material/dialog';
 import { AlertCountStore } from '../pm/alert-count';
 import { FieldPickersDirective } from '../shared/field-pickers';
+import { ClockComponent } from '../shared/display';
 import { SessionStore } from './session';
 import { AuthService, HealthStore } from './api';
 import { workspaceHome } from './home';
@@ -27,7 +28,7 @@ function measureSidebarMode() {
     '(document:pointerdown)': 'closeProfileOnOutsidePress($event)',
     '(window:resize)': 'updateSidebarMode()',
   },
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgTemplateOutlet, CdkTrapFocus],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgTemplateOutlet, CdkTrapFocus, ClockComponent],
   template: `
     <a href="#content" class="skip" (click)="$event.preventDefault(); skipToContent(content)">Skip to content</a>
     @if (session.user(); as me) {
@@ -68,8 +69,8 @@ function measureSidebarMode() {
                   </svg>
                 </button>
               }
-              <p class="topline-purpose">Monitor equipment health and plan service</p>
             </div>
+            <app-clock class="workspace-time" [showCurrentTime]="true" [compact]="true" />
             <div
               #profile
               class="profile-disclosure"

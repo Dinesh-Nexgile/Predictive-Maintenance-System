@@ -1,0 +1,201 @@
+@let item = workflow();
+@let finding = item.inspection;
+@let age = inspectionAge();
+<section aria-labelledby="live-workflow-title" [class.technician-workflow]="workPage()">
+  <div class="workflow-heading">
+    <h2 id="live-workflow-title">{{ workPage() ? 'Evaluate and repair' : 'Maintenance workflow' }}</h2>
+    <span class="workflow-status" [attr.data-stage]="item.stage">{{ status() }}</span>
+  </div>
+
+  @if (workPage()) {
+    @if (item.assignment; as assignment) {
+      <dl class="job-summary">
+        @if (order()) { <div><dt>Work order</dt><dd>{{ order() }}</dd></div> }
+        <div><dt>Assigned work</dt><dd>{{ assignment.task | titlecase }}</dd></div>
+        <div><dt>Priority</dt><dd>{{ assignment.priority | titlecase }}</dd></div>
+        @if (deadline()) {
+          <div><dt>Demo deadline</dt><dd>{{ deadline() }}</dd></div>
+        }
+      </dl>
+    }
+    <div class="inspection-card work-finding" [attr.data-condition]="finding.condition">
+      <h3>Reason for assignment</h3>
+      <p>
+        @if (finding.condition === 'Limit') {
+          {{ finding.signal | titlecase }} reached its {{ inspectionLimit() }}.
+        } @else if (finding.suspected_fault) {
+          {{ finding.suspected_fault }} is suspected.
+        } @else if (finding.condition === 'Healthy') {
+          The inspection recorded normal operation.
+        } @else {
+          The inspection flagged a change in {{ finding.signal }}.
+        }
+      </p>
+      <div class="work-evidence">
+        @if (finding.value !== null) {
+          <span>{{ finding.signal | titlecase }} at inspection</span>
+          <strong>{{ finding.value | number:'1.0-2' }} {{ finding.unit }}</strong>
+          @if (inspectionTime(); as observed) {
+            <time [attr.datetime]="observed | date:'yyyy-MM-ddTHH:mm:ssZZZZZ':'+0530'">{{ observed | date:'d MMM yyyy, HH:mm':'+0530' }} IST</time>
+          }
+        } @else {
+          <span>Reading unavailable at inspection</span>
+        }
+      </div>
+    </div>
+    @if (technicianStep(); as step) {
+      <div class="next-step" [attr.data-stage]="item.stage">
+        <h3>{{ step }}</h3>
+        @if (item.decision) { <p>{{ item.decision }}</p> }
+      </div>
+    }
+  } @else {
+    <ol class="workflow-steps" role="list" aria-label="Maintenance workflow stages">
+      @for (stage of stages; track stage; let i = $index) {
+        <li [class.done]="i < phase()" [attr.aria-current]="i === phase() ? 'step' : null">
+          <span class="workflow-step-number" aria-hidden="true">{{ i < phase() ? '✓' : i + 1 }}</span>
+          <span>{{ stage }}@if (i < phase()) { <span class="sr-only"> completed</span> }</span>
+        </li>
+      }
+    </ol>
+  }
+
+  @if (item.report; as report) {
+    <div class="inspection-card technician-report">
+      <div class="report-heading">
+        <h3>Technician report</h3>
+        @if (workPage()) { <span class="report-submitted">Submitted</span> }
+      </div>
+      @if (workPage()) {
+        <dl class="report-summary">
+          <div><dt>Finding</dt><dd>{{ findings[report.finding] }}</dd></div>
+          <div><dt>Work completed</dt><dd>{{ report.repaired ? 'Repair completed' : 'Inspection only' }}</dd></div>
+          <div><dt>Check result</dt><dd [attr.data-check]="report.check">{{ report.check | titlecase }}</dd></div>
+        </dl>
+      } @else {
+        <p><strong>{{ findings[report.finding] }}</strong> · {{ report.repaired ? 'Repair completed' : 'Inspection only' }} · Check {{ report.check }}</p>
+      }
+      <p class="report-notes">{{ report.notes }}</p>
+    </div>
+    @if (item.stage === 'verifying' || item.stage === 'ready') {
+      <div class="workflow-progress">
+        <label for="live-release-samples">Fresh steady readings</label><strong>{{ samples() }} / 72</strong>
+        <progress id="live-release-samples" max="72" [value]="samples()"></progress>
+      </div>
+    }
+    @if (!workPage() && item.decision) {
+      <p class="workflow-decision" [attr.data-stage]="item.stage">{{ item.decision }}</p>
+    }
+    @if (planner() && item.stage === 'ready') {
+      <button type="button" class="primary" [disabled]="disabled()" (click)="decide.emit({ command: 'release' })">
+        Confirm return to service
+      </button>
+    }
+  }
+  @if (error()) { <p class="workflow-error" role="alert">{{ error() }}</p> }
+  @if (note()) { <p class="workflow-decision" role="status">{{ note() }}</p> }
+
+  <ng-template #inspectionDetails>
+    <p>
+      @if (finding.condition === 'Limit') {
+        Equipment reached its operating limit.
+      } @else if (finding.suspected_fault) {
+        {{ finding.suspected_fault }} is suspected.
+      } @else if (finding.condition === 'Healthy') {
+        The latest assessment shows normal operation.
+      } @else {
+        The model flagged a change for review.
+      }
+    </p>
+    <dl class="workflow-facts">
+      @if (finding.value !== null && age !== null) {
+        <div>
+          <dt>{{ finding.signal | titlecase }}</dt>
+          <dd>{{ finding.value | number: '1.0-2' }} {{ finding.unit }}<small>{{ inspectionTime() | date:'d MMM yyyy, HH:mm':'+0530' }}</small></dd>
+        </div>
+      }
+      <div>
+        <dt>Reading availability</dt>
+        <dd>{{ age === null ? 'Waiting for readings' : finding.fresh && age <= 4 ? 'Recent measurement' : 'Last available measurement' }}</dd>
+      </div>
+      @if (finding.outside !== null) {
+        <div><dt>Recent steady readings</dt><dd>{{ finding.outside }} of 5 outside the expected range</dd></div>
+      }
+      <div>
+        <dt>Other sensors</dt>
+        <dd>{{ age === null ? 'Waiting for readings' : finding.other_channels.length ? finding.other_channels.join(', ') + ' outside normal range' : 'Within normal range at this reading' }}</dd>
+      </div>
+    </dl>
+  </ng-template>
+  @if (!workPage() && item.report) {
+    <details class="inspection-disclosure">
+      <summary>Original automatic inspection</summary>
+      <div class="inspection-card"><ng-container *ngTemplateOutlet="inspectionDetails" /></div>
+    </details>
+  } @else if (!workPage()) {
+    <div class="inspection-card">
+      <h3>Automatic inspection</h3>
+      <ng-container *ngTemplateOutlet="inspectionDetails" />
+    </div>
+  }
+
+  @if (!workPage() && !item.report && item.decision) {
+    <p class="workflow-decision" [attr.data-stage]="item.stage">{{ item.decision }}</p>
+  }
+  @if (planner() && phase() === 1) {
+    <div class="workflow-actions">
+      @if (item.stage === 'review' || item.stage === 'watching') {
+        <button type="button" [disabled]="disabled()" (click)="decide.emit({ command: 'watch' })">Keep watching</button>
+        <button type="button" [disabled]="disabled()" (click)="decide.emit({ command: 'recheck' })">Request another check</button>
+      }
+      @if (assignable()) {
+        <button type="button" class="primary" [disabled]="disabled()" [attr.aria-expanded]="assignmentOpen()"
+          (click)="assignmentOpen.set(!assignmentOpen())">{{ item.stage === 'follow_up' ? 'Assign follow-up work' : 'Assign work' }}</button>
+      }
+    </div>
+    @if (assignmentOpen() && assignable()) {
+      <form class="workflow-form" [formGroup]="assignmentForm" (ngSubmit)="assign()">
+        <label>Work type
+          <select formControlName="task"><option value="inspection">Inspect equipment</option><option value="repair">Repair equipment</option></select>
+        </label>
+        <label>Priority
+          <select formControlName="priority"><option value="routine">Routine</option><option value="high">High</option><option value="urgent">Urgent</option></select>
+        </label>
+        <label>Due in operating hours
+          <select formControlName="due_in"><option [ngValue]="8">8 hours</option><option [ngValue]="24">24 hours</option><option [ngValue]="72">72 hours</option></select>
+        </label>
+        <button class="primary" [disabled]="disabled() || assignmentForm.invalid">Assign to PM Technician</button>
+      </form>
+    }
+  }
+  @if (!workPage() && item.assignment; as assignment) {
+    <dl class="workflow-facts assignment-facts">
+      @if (order()) { <div><dt>Work order</dt><dd>{{ order() }}</dd></div> }
+      <div><dt>Assigned work</dt><dd>{{ assignment.task | titlecase }} · PM Technician</dd></div>
+      <div><dt>Priority</dt><dd>{{ assignment.priority | titlecase }}</dd></div>
+      @if (deadline()) { <div><dt>Demo deadline</dt><dd>{{ deadline() }}</dd></div> }
+    </dl>
+  }
+  @if (technician() && item.stage === 'assigned') {
+    <button type="button" class="primary" [disabled]="disabled()" (click)="decide.emit({ command: 'start' })">
+      {{ item.assignment?.task === 'repair' ? 'Start repair' : 'Start inspection' }}
+    </button>
+  }
+  @if (technician() && item.stage === 'working') {
+    <form class="workflow-form" [formGroup]="reportForm" (ngSubmit)="report()">
+      <h3>Submit your findings</h3>
+      <label>What did you find?
+        <select formControlName="finding">
+          <option value="confirmed">Suspected fault confirmed</option><option value="different">Different fault found</option>
+          <option value="no_fault">No fault found</option><option value="inconclusive">Inconclusive</option>
+        </select>
+      </label>
+      <label>Findings and work performed <textarea formControlName="notes" rows="3" maxlength="800" required></textarea></label>
+      <label class="workflow-check"><input type="checkbox" formControlName="repaired" /> Repair completed</label>
+      <label>Check result <small>{{ check() }}</small>
+        <select formControlName="check"><option value="pending">Check pending</option><option value="passed">Passed</option><option value="failed">Failed</option></select>
+      </label>
+      <button class="primary" [disabled]="disabled() || reportForm.invalid">Send technician report</button>
+    </form>
+  }
+</section>

@@ -38,6 +38,8 @@ STATIC = {
     "/monitor.js": ("text/javascript; charset=utf-8", HERE / "monitor.js"),
     "/monitor.css": ("text/css; charset=utf-8", HERE / "monitor.css"),
     "/assets.webp": ("image/webp", HERE.parent / "frontend/public/category-equipment.webp"),
+    "/live-components.webp": ("image/webp", FRONTEND / "public/live-components.webp"),
+    "/live-component-art.css": ("text/css; charset=utf-8", FRONTEND / "public/live-component-art.css"),
     "/app.js": ("text/javascript; charset=utf-8", HERE / "app.js"),
     "/style.css": ("text/css; charset=utf-8", HERE / "style.css"),
     "/plex.woff2": (
@@ -237,7 +239,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(404)
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 512 or self.headers.get_content_type() != "application/json":
+            if not 0 < size <= 16_384 or self.headers.get_content_type() != "application/json":
                 return self.send(400)
             payload = json.loads(self.rfile.read(size))
             if not isinstance(payload, dict) or not isinstance(payload.get("command"), str):
@@ -257,10 +259,6 @@ class Handler(BaseHTTPRequestHandler):
                         200, {**self.server.live.snapshot(payload["id"]), "run": sim.token}
                     )
                 return self.send(200, {"ok": True})
-            if cmd in ("ack", "repair"):
-                live = self.server.live
-                live.action(payload["id"], cmd, payload.get("incident"))
-                return self.send(200, {**live.snapshot(payload["id"]), "run": sim.token})
             self.send(200, sim.command(cmd, payload["id"]))
         except ValueError, KeyError:
             self.send(400, {"error": "Action unavailable. Check the current unit status."})
@@ -297,7 +295,7 @@ def main():
     with ThreadingHTTPServer((HOST, args.port), Handler) as server:
         server.authority = address
         server.origin = origin
-        print("Verifying Playback models and preparing 40 independent units...", flush=True)
+        print("Verifying Playback models and preparing the live demo and manual lab...", flush=True)
         from operations import LiveOperations
 
         server.sim = Simulation()

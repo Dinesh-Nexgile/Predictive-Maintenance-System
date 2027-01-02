@@ -23,7 +23,7 @@ The browser interface is built in Angular. FastAPI checks role and group access 
 
 | Screen | Best use during the demo | How it behaves |
 | --- | --- | --- |
-| **Live monitoring** | Show a unit changing over time, a warning appearing, and repair verification. | Follows a separate 40-unit local simulator. The main app scores the incoming readings independently. Live alerts, jobs, and history stay in memory. A simulator restart clears the live run. Live jobs use the live simulation clock. |
+| **Live monitoring** | Compare a healthy unit, gradual wear, recurring wear, and repair verification. | Follows a separate 40-unit local simulator with ten units per category. The main app scores incoming readings independently. Live alerts, jobs, and history stay in memory. A simulator restart clears the live run. Live jobs use the live simulation clock. |
 | **Playback** | Inspect equipment, model results, and the repair workflow using a prepared dataset. | Loads or resumes a synthetic dataset. The page shows simulation settings, processed results, anomaly, remaining life, maintenance action, and repair evidence. Records feed the regular Schedule, Readiness, and Decision history pages. |
 | **Supervised playback** | Show the complete approval-to-report workflow with a repeatable guided story. | An authorized planner starts a prepared single-domain journey and supplies separate technician sign-in and consent. The guided run uses the normal business checks, creates demo records, and can pause when review is needed. |
 
@@ -67,10 +67,10 @@ This saved state is suitable for a read-only presentation. Open **A-04**, select
 
 ### Optional live sequence
 
-1. As Planner in [Live monitoring](http://127.0.0.1:19895/pm/live), filter to **Factory → Ready for demo** and pick one healthy CNC spindle. Say the unit ID aloud. Select **Vibration** and start **Start fault demo** from one screen.
+1. As Planner in [Live monitoring](http://127.0.0.1:19895/pm/live), filter to **Factory**. Compare **CNC-01** (healthy reference), **CNC-02** and **CNC-08** (wear in progress), and **CNC-06** (recurring wear). To show wear beginning from healthy readings, select a sensor on **CNC-05** and choose **Start gradual wear**. Use **CNC-06** for the repeat repair sequence.
 2. Use **Speed up to 4×** if you rehearsed it. Watch for the confirmed warning, show the sensor trend and limit, then show **Estimated remaining life** and **View RUL history** when available. Explain **Forecast unavailable** by reading the displayed reason.
-3. Select **Acknowledge alert**. For a solo demo choose **Run simulated repair**. For a role handoff choose **Assign to PM Technician**. The technician opens **My jobs → Live jobs** and chooses **Start repair** and **Complete repair** on the same unit.
-4. Follow **Verifying** and the fresh-sample counter. Live waits for 72 steady readings after repair and excludes startup readings. Show **Healthy** and the verified work order when they appear. Return the speed to 1× so the next presenter starts at the normal rate. [Live operating steps](../live-simulator/README.md)
+3. Select **Planner review** and read the automatic inspection. Choose **Assign work** and set the work type, priority and due hour. In the technician account, use **My jobs → Live assignments → Open assignment** to open the work order. Rotate the inspection model and select the flagged sensor to locate it. Review its last available reading, normal range and operating limit. Start the work, then submit findings, work performed and the check result.
+4. In the planner account, open **Live monitoring → Technician reports** and select the same unit. Show the submitted findings and follow **Verifying** and the fresh-sample counter. Live waits for 72 steady readings after repair and excludes startup readings. Use **Confirm return to service** when the model recommends it. On a recurring unit, wear starts again after 36 operating hours following release. [Live operating steps](../live-simulator/README.md)
 
 If you show the standalone simulator, keep one unit selected as you move through **Equipment** for its readings, **AI monitoring** for the evidence and life range, and **Maintenance** for its simulated work order. **Roles** explains who would act in the main application. The separate **Manual lab** lets you rehearse a sensor outage or repair with its own clock and fleet.
 

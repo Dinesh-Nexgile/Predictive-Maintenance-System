@@ -1,0 +1,123 @@
+:host { display: block; min-width: 0; }
+section { display: grid; gap: 0.75rem; }
+.workflow-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem; }
+.workflow-heading { justify-content: space-between; }
+h2, h3, p { margin: 0; }
+h2 { font-size: 1.04rem; }
+h3 { font-size: 0.86rem; }
+.workflow-status { border-radius: 0.9rem; background: #eef4f9; color: #2b516c; padding: 0.24rem 0.55rem; font-size: 0.74rem; font-weight: 650; }
+.workflow-status[data-stage='ready'], .workflow-status[data-stage='released'], .workflow-decision[data-stage='ready'], .workflow-decision[data-stage='released'] { color: #1b6250; background: #e4f5ec; }
+.workflow-status[data-stage='follow_up'], .workflow-decision[data-stage='follow_up'] { color: #86490c; background: #fff2dc; }
+.workflow-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; list-style: none; margin: 0; padding: 0.52rem 0.4rem; background: #f2f7fa; border: 1px solid #e0e9f2; border-radius: 0.65rem; }
+.workflow-steps li { display: grid; align-content: start; justify-items: center; gap: 0.18rem; text-align: center; color: #4b6477; font-size: 0.74rem; }
+.workflow-step-number { display: grid; place-items: center; width: 1.42rem; height: 1.42rem; border: 1px solid #c7d9e6; border-radius: 50%; background: #fff; font-weight: 700; }
+.workflow-steps li.done .workflow-step-number { background: #e0f1e8; color: #21634a; border-color: #c1ded2; }
+.workflow-steps [aria-current='step'] { font-weight: 700; color: #075b63; }
+.workflow-steps [aria-current='step'] .workflow-step-number { background: #0b6b72; border-color: #0b6b72; color: #fff; }
+.inspection-card, .workflow-form { display: grid; gap: 0.54rem; border: 1px solid #dce8ef; border-radius: 0.65rem; background: #f8fafc; padding: 0.68rem; min-width: 0; }
+.technician-report { background: #eff8f7; border-color: #c6e1de; }
+p, .workflow-facts { font-size: 0.81rem; line-height: 1.4; overflow-wrap: anywhere; }
+.workflow-facts { display: grid; gap: 0.35rem; margin: 0; }
+.workflow-facts > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 0.5rem; }
+.workflow-facts dt { color: #4a6377; }
+.workflow-facts dd { margin: 0; font-weight: 600; }
+.workflow-facts dd small { display: block; color: #4a6377; font-size: 0.72rem; font-weight: 450; }
+.workflow-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.25rem, 1fr)); gap: 0.45rem; }
+.workflow-actions button { min-width: 0; white-space: normal; padding-inline: 0.45rem; }
+.workflow-actions .primary { grid-column: 1 / -1; }
+.workflow-decision { padding: 0.56rem 0.68rem; border-radius: 0.48rem; background: #edf5f6; color: #295666; }
+.workflow-error { padding: 0.56rem 0.68rem; border-radius: 0.48rem; background: var(--problem-background); color: var(--problem-color); }
+.workflow-form label { display: grid; gap: 0.22rem; margin: 0; font-size: 0.81rem; font-weight: 600; }
+.workflow-form label small { font-weight: 400; }
+.workflow-form input, .workflow-form select, .workflow-form textarea { margin: 0; }
+.workflow-form select, .workflow-form textarea { width: 100%; }
+.workflow-form .workflow-check { display: flex; align-items: center; gap: 0.44rem; }
+.workflow-form button.primary { margin-block-start: 0.15rem; }
+.technician-workflow .workflow-form { background: #f4f8fa; padding: 0.8rem; }
+.technician-workflow .workflow-form h3 { font-size: 0.97rem; }
+.report-notes { white-space: pre-wrap; }
+.workflow-progress { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.32rem; font-size: 0.82rem; }
+.technician-workflow .workflow-progress { align-items: center; }
+.technician-workflow .workflow-progress label { margin: 0; font-size: inherit; }
+.workflow-progress progress { grid-column: 1 / -1; width: 100%; accent-color: #0b6b72; }
+button { min-height: 34px; font-size: 0.84rem; }
+.technician-workflow { gap: 0.85rem; }
+.work-finding {
+  gap: 0.36rem;
+  padding: 0.7rem 0.78rem;
+  border-inline-start: 3px solid #528091;
+}
+.work-finding[data-condition='Limit'] { background: #fff7f4; border-inline-start-color: #a53d32; }
+.work-finding:is([data-condition='Warning'], [data-condition='Watch'], [data-condition='Review']) {
+  background: #fff9ef;
+  border-inline-start-color: #ae691a;
+}
+.work-evidence {
+  display: flex;
+  gap: 0.15rem 0.5rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin-block-start: 0.15rem;
+  color: #48627a;
+  font-size: 0.76rem;
+}
+.work-evidence strong { color: #182c42; font-size: 0.84rem; }
+.work-evidence time { inline-size: 100%; }
+.report-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.35rem; }
+.report-submitted {
+  color: #216352;
+  background: #def1e8;
+  padding: 0.14rem 0.44rem;
+  border-radius: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+.job-summary, .report-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.75rem), 1fr));
+  gap: 0.65rem;
+  margin: 0;
+}
+.job-summary {
+  border: 1px solid #dce8ef;
+  border-radius: 0.65rem;
+  padding: 0.7rem 0.78rem;
+  background: #f3f7fa;
+}
+.job-summary:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.job-summary dt, .report-summary dt { color: #4a6377; font-size: 0.73rem; }
+.job-summary dd, .report-summary dd {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.report-summary dd[data-check='passed'] { color: #1b6250; }
+.report-summary dd[data-check='failed'] { color: #913229; }
+.next-step {
+  display: grid;
+  gap: 0.28rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #c5e0e3;
+  border-inline-start: 3px solid #087f83;
+  border-radius: 0.62rem;
+  background: #edf7f8;
+  color: #184955;
+}
+.next-step h3 { font-size: 0.94rem; }
+.next-step[data-stage='follow_up'] {
+  border-color: #ead7af;
+  border-inline-start-color: #af6a17;
+  color: #77410e;
+  background: #fff5e3;
+}
+.technician-workflow .technician-report { padding: 0.78rem; }
+.technician-workflow .report-notes { border-top: 1px solid #d1e6e3; padding-top: 0.48rem; }
+.inspection-disclosure {
+  border: 1px solid #dce8ef;
+  border-radius: 0.62rem;
+  background: #f8fafc;
+}
+.inspection-disclosure summary { padding: 0.65rem 0.75rem; font-size: 0.83rem; font-weight: 650; cursor: pointer; }
+.inspection-disclosure summary:hover { color: #075b63; }
+.inspection-disclosure .inspection-card { border: 0; padding-top: 0; }

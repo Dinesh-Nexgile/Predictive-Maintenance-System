@@ -1,6 +1,6 @@
 # Live fleet simulator
 
-The local simulator supplies 40 synthetic units to the main application. Live monitoring reads the simulator over loopback. Its readings, alerts and jobs live in memory and use their own clock. Playback keeps its own database and clock. Keep this directory next to the existing backend, frontend, Python environment and approved model files.
+The local simulator supplies 40 synthetic units to Live monitoring, ten in each category. Each category has five healthy references, three gradual-wear units and two recurring-wear units. Live monitoring reads the simulator over loopback. Its readings, alerts and jobs live in memory and use their own clock. Playback keeps its own database and clock.
 
 ## Start and stop
 
@@ -11,24 +11,25 @@ Double-click **Stop Simulator.cmd** to end only this simulation. Closing the bro
 ## Present the integrated demo
 
 1. With the local [main application](http://127.0.0.1:19895/) and simulator running, sign in as **pm_planner** and open [Live monitoring](http://127.0.0.1:19895/pm/live). Check **Feed online**. If the simulator starts later, the application reconnects automatically.
-2. Open **All categories**, select **Factory**, then choose **Ready for demo** and a healthy CNC spindle. Note the unit ID. **Equipment and sensor IDs** shows the mapping. To show the source alongside the model, select the same category and unit in the [equipment simulator](http://127.0.0.1:19915/). Both pages show the same simulated hour, subject to refresh delay.
-3. Select **Vibration** and **Start fault demo** in Live monitoring, or start the drift on the simulator's Equipment screen after selecting the sensor. Use one control only. Select **Speed up to 4×** to advance the whole live fleet faster. The simulator changes measurements gradually. The main application scores the readings independently. Watch the chart, alert status, explanation, remaining-life range and **RUL history**. Wait for a confirmed warning. Some readings do not support an estimate.
-4. Select **Acknowledge alert**. For a one-person presentation, select **Run simulated repair**. The simulated crew takes six operating hours. For a two-role presentation, select **Assign to PM Technician**. In a separate browser profile sign in as **pm_technician**, find the unit under **My jobs → Live assignments**, and select **Open assignment**. Use **Start repair** and **Complete repair**. The technician's completion restarts the unit in the simulator.
-5. Watch the unit collect 72 steady readings. Startup readings do not count. Verify **Healthy** and the verified work order. Select **Return to 1×**. You can reopen the live lists from **Alerts → Live alerts** and **Schedule → Live jobs**. Leader and reviewer access is read only and scoped to assigned groups.
+2. Open **All categories** and select **Factory**. Compare **CNC-01** (healthy reference), **CNC-05** (gradual wear), and **CNC-06** (recurring wear). **Equipment and sensors** shows each unit and its normal sensor ranges.
+3. On **CNC-05**, choose a sensor and select **Start gradual wear**. This launches a single wear event. The unit stays healthy until you start it. Select **Speed up to 4×** to advance the fleet faster. Watch the sensor trend, alert status, and remaining-life estimate when one is available.
+4. Open **Planner review** to see the automatic sensor inspection. Review the observed reading, the recent steady samples and any suspected fault. Keep watching, request another check, or choose **Assign work** and set the work type, priority and due hour.
+5. In a second browser profile sign in as **pm_technician**. Open **My jobs → Live assignments → Open assignment** to see the selected unit's work order. Rotate the inspection model, select a sensor to see its trend, and start the inspection or repair. Submit the finding, describe the work, and record the check result. A failed or incomplete check holds the unit for planner follow-up.
+6. Return to the planner account and open **Live monitoring → Technician reports**. Select the same unit to see the submitted findings and review its verification or follow-up status. The model needs a fresh window of 72 steady readings. When it recommends return to service, select **Confirm return to service**. Select **Return to 1×** if the demo was sped up. Leader and reviewer access is read only and scoped to assigned groups.
 
-To show a stopped unit immediately, open **Critical** in the equipment list. In a fresh simulator run, **CNC-06** reaches its measured limit during the preloaded hours and stays stopped until a repair begins. The planner can start a simulated repair or assign the work to a technician.
+To show recurrence, repair **CNC-06** and confirm return to service. It then runs for 36 operating hours before gradual wear starts again. The next confirmed finding opens a new planner review. The healthy reference receives no scheduled wear.
 
 The API starts one background connector when an authorized user first visits Live monitoring. It follows the source session and sequence number at `/api/stream`, validates measurements using the application reading rules and runs the registered models locally. It can replay up to 192 buffered packets after a gap. A new simulator session discards the previous in-memory run. Commands include the session, unit, incident and service cycle. The source rejects stale requests. A manually triggered fault waits for an explicit service decision at the limit. Only the standalone **Manual lab** uses a different fleet.
 
-Each of the 40 units has a stable asset ID and component ID. The 90 sensor IDs derive from unit, profile and signal code. AIR units use Aircraft, CNC uses Factory, SEA uses Vessels, and LND units 01–05 and 06–10 use Fleet North and Fleet South respectively. These identities are separate from Playback fixture assets. Live jobs do not book parts or crew in the Playback schedule. Restarting the simulator clears live jobs, alerts and history.
+Each unit has a stable asset ID and component ID. Sensor IDs derive from unit, profile and signal code. AIR units use Aircraft, CNC uses Factory, SEA uses Vessels, and LND units 01–05 and 06–10 use Fleet North and Fleet South respectively. These identities are separate from Playback fixture assets. Live jobs do not book parts or crew in the Playback schedule. Restarting the simulator clears live jobs, alerts and history.
 
 ## Follow one unit across three screens
 
-Open the [Equipment simulator](http://127.0.0.1:19915/). The simulator uses the main application's theme, IBM Plex Sans and equipment artwork directly from the local frontend. The live feed and model checks run automatically for all 40 units, even when you switch pages. At normal speed one second represents one simulated operating hour. The first 148 hours are preloaded.
+Open the [Equipment simulator](http://127.0.0.1:19915/). The simulator uses the main application's theme, IBM Plex Sans and equipment artwork directly from the local frontend. The live feed and model checks run automatically for all 40 units, even when you switch pages. At normal speed one second represents one simulated operating hour. The first 260 hours are preloaded so the units start with different amounts of wear.
 
 1. **Equipment** shows what the machine is reporting. Choose **Alerts** in the fleet directory and select a unit with a warning. On a phone, tap **Change unit** to open the directory. Select a sensor marker on the image or a sensor card to highlight its recent readings. On phones, the table shows the selected sensor.
 2. Select **AI monitoring** above the equipment details to follow the same unit. **Degradation** shows the sensor history and operating limit. **RUL history** shows how the estimated remaining useful life changed. Gaps can mean the model withheld an estimate or a new service cycle began. Open **Why this result?** to see the readings behind the latest model check.
-3. Select **Maintenance** above the unit details. You play the PM Planner. For an open warning, select **Review alert**, then **Acknowledge alert** and **Create work order**. Confirm the repair. A simulated technician completes the six-hour service. The model then checks for recovery after 72 steady readings, usually about 80–100 seconds. Follow the handoff in **Maintenance progress** and the events in **Activity**.
+3. Select **Maintenance** above the unit details to follow the inspection, planner decision, and technician handoff. Use the review link to open the selected unit in the main application where signed-in planners and technicians record their decisions.
 
 Open **Roles** in the header for the role guide. The unit stays selected across all three screens until you choose another. The clock, readings and events use simulated hours.
 
@@ -36,7 +37,7 @@ The standalone page explains the main application's roles. It does not sign user
 
 The local equipment generator publishes a new [40-unit telemetry packet](http://127.0.0.1:19915/api/telemetry) each second. The monitor consumes the same packets in memory. [Unit details](http://127.0.0.1:19915/api/monitor/LND-05) include independent model results and work history. The standalone monitor runs alongside the generator. The main app runs a second, independent assessment of the same readings. No physical sensors or external API credentials are involved.
 
-New wear scenarios start at staggered intervals with varying duty cycles. If an asset reaches its measured limit, it stops. A simulated crew handles unattended background faults after 45 simulated hours stopped. Controlled faults and technician assignments wait for explicit action. Healthy units receive routine service at 1,450 operating hours. All jobs and alerts are local to this demonstration. Sensor locations on the equipment images are illustrative.
+If an asset reaches its measured limit, it stops and waits for the planner. Live findings, assignments and reports belong to the current simulation session. Sensor locations on the equipment images are illustrative.
 
 ## Manual lab
 
@@ -52,14 +53,14 @@ Use [Manual lab](http://127.0.0.1:19915/lab) for repeatable tests. Its reset but
 
 Each unit has an independent random stream, load cycle, wear history, sensor window, and detection state. In the manual lab, a tick adds two simulated operating hours every five seconds by default. The lab clock starts on the first lab data request at simulated hour 136.
 
-| Units | Demo equipment | Playback profile | Sensor channels |
+| Live category | Start gradual wear | Early and progressing wear | Advanced and recurring wear |
 | --- | --- | --- | --- |
-| AIR-01 to AIR-10 | Turbofan engine | A03 Engine condition demonstrator | Heat index, deviation index |
-| SEA-01 to SEA-10 | Seawater pump | N01 Auxiliary circulation pump | Pressure, vibration |
-| LND-01 to LND-10 | Coolant pump | L01 Cooling pump | Vibration, pressure, temperature |
-| CNC-01 to CNC-10 | CNC spindle | M01 Spindle bearing | Vibration, temperature |
+| Aircraft | AIR-04 | AIR-02, AIR-05 | AIR-07, AIR-09 |
+| Marine | SEA-07 | SEA-03, SEA-08 | SEA-02, SEA-05 |
+| Land vehicles | LND-07 | LND-03, LND-08 | LND-05, LND-09 |
+| Factory | CNC-05 | CNC-02, CNC-08 | CNC-06, CNC-09 |
 
-The equipment names illustrate the application. A03 and N01 stand in for the turbine and seawater pump. These synthetic demo profiles have no validation for physical equipment.
+The remaining five units in each category are healthy references. Each component keeps its existing signals, normal bands, and limits. Live monitoring switches to those readings and to the selected unit's remaining-life history. In a fresh run, compare AIR-07 avionics deviation with CNC-06 spindle vibration for two different forecast examples.
 
 The simulator loads the existing model bundle under `.artifacts/unified-playback/models` using the repository's verified loader and independently pinned file hashes. It uses the Playback feature matrix, classifier, novelty detector, checkpoint confirmation logic, life estimator, and calibrated bounds. The fault setting and simulated wear duration are excluded from the estimator inputs. The production of live readings uses no external hardware or credentials. The integration keeps live actions separate from Playback.
 

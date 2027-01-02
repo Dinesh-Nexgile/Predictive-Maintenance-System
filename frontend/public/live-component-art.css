@@ -1,0 +1,20 @@
+/* The additional live components use a 4 by 3 sheet of the catalogue's rendered models. */
+.live-component:not(.rendered):is(
+  [data-profile='A02'], [data-profile='A04'], [data-profile='A05'], [data-profile='N02'],
+  [data-profile='N03'], [data-profile='N04'], [data-profile='L02'], [data-profile='L03'],
+  [data-profile='L04'], [data-profile='M02'], [data-profile='M04'], [data-profile='M05']
+) {
+  background-image: url('/live-components.webp');
+  background-repeat: no-repeat;
+  background-size: 400% 300%;
+  background-position: var(--component-column) var(--component-row);
+}
+
+.live-component:is([data-profile='A02'], [data-profile='N03'], [data-profile='L04']) { --component-column: 0%; }
+.live-component:is([data-profile='A04'], [data-profile='N04'], [data-profile='M02']) { --component-column: 33.3333%; }
+.live-component:is([data-profile='A05'], [data-profile='L02'], [data-profile='M04']) { --component-column: 66.6667%; }
+.live-component:is([data-profile='N02'], [data-profile='L03'], [data-profile='M05']) { --component-column: 100%; }
+
+.live-component:is([data-profile='A02'], [data-profile='A04'], [data-profile='A05'], [data-profile='N02']) { --component-row: 0%; }
+.live-component:is([data-profile='N03'], [data-profile='N04'], [data-profile='L02'], [data-profile='L03']) { --component-row: 50%; }
+.live-component:is([data-profile='L04'], [data-profile='M02'], [data-profile='M04'], [data-profile='M05']) { --component-row: 100%; }

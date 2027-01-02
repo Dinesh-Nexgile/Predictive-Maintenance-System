@@ -2,19 +2,24 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiClient } from '../core/api';
 import type { Types } from '../core/session';
+import { liveDeadline } from './live-time';
 
 type Fleet = Types['LiveStatus'];
-type Assignment = { key: string; name: string; task: string; status: string };
-const activeStatuses = new Set(['Assigned', 'In service', 'Returning', 'Verifying']);
+type Assignment = { key: string; name: string; task: string; status: string; priority: string; deadline: string };
+const activeStages = new Set<Types['LiveCase']['stage']>(['assigned', 'working', 'verifying', 'follow_up', 'ready']);
 
 function assignment(fleet: Fleet, key: string): Assignment | null {
   const detail = fleet.detail;
   const unit = fleet.units?.find(row => row.key === key);
-  if (!fleet.technician || detail?.key !== key || !unit?.job || !activeStatuses.has(unit.job)) return null;
-
-  // Manual repairs have a work order without a scheduled completion hour.
-  if (unit.job !== 'Assigned' && (!detail.order || detail.due !== null)) return null;
-  return { key, name: unit.name, task: detail.task, status: unit.job };
+  const workflow = detail?.workflow;
+  if (!fleet.technician || detail?.key !== key || !unit?.job || !workflow?.assignment || !activeStages.has(workflow.stage)) return null;
+  return {
+    key, name: unit.name, status: unit.job,
+    task: workflow.assignment.task === 'inspection' ? 'Inspect equipment' : detail.task,
+    priority: workflow.assignment.priority,
+    deadline: workflow.due_at != null && (workflow.stage === 'assigned' || workflow.stage === 'working')
+      ? liveDeadline(workflow.due_at, fleet.hour) : '',
+  };
 }
 
 @Component({
@@ -63,12 +68,12 @@ function assignment(fleet: Fleet, key: string): Assignment | null {
               <div class="assignment-equipment">
                 <strong>{{ row.key }} · {{ row.name }}</strong>
                 <small>{{ row.task }}</small>
+                <small>{{ row.priority }} priority @if (row.deadline) { · {{ row.deadline }} }</small>
               </div>
               <span class="tag" [class.warning]="row.status === 'Assigned'">{{ row.status }}</span>
               <a
                 class="secondary"
-                routerLink="/pm/live"
-                [queryParams]="{view: 'jobs', unit: row.key}"
+                [routerLink]="['/pm/jobs/live', row.key]"
                 [attr.aria-label]="'Open assignment for ' + row.key"
               >Open assignment</a>
             </li>
@@ -96,7 +101,7 @@ export class LiveAssignmentsComponent {
           this.status.set('reconnecting');
           return;
         }
-        const candidates = (fleet.units ?? []).filter(unit => unit.job && activeStatuses.has(unit.job));
+        const candidates = (fleet.units ?? []).filter(unit => unit.workflow && activeStages.has(unit.workflow));
         const assignments = await Promise.all(candidates.map(async ({ key }) => {
           const view = fleet.detail?.key === key ? fleet
             : await this.api.get('/api/v1/pm/live', { ...options, query: { unit: key } });

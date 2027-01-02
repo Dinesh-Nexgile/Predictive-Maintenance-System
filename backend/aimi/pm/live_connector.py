@@ -161,6 +161,7 @@ class LiveFleet:
                 continue
             w = self.work[key]
             order = w["order"]
+            workflow = w.get("workflow")
             units.append(
                 {
                     "key": key,
@@ -168,7 +169,9 @@ class LiveFleet:
                     "profile": u.code,
                     "status": u.status,
                     "life": u.life,
-                    "job": w["manual"] or (order["status"] if order else None),
+                    "job": w["manual"] if workflow else (order["status"] if order else None),
+                    "workflow": workflow["stage"] if workflow else None,
+                    "scenario": w.get("scenario"),
                     "ack": w["ack"],
                     "controlled": w["controlled"] is not None,
                     "can_inject": w["canInject"] and u.status == "Healthy",
@@ -230,6 +233,7 @@ class LiveFleet:
                 "due": (work["order"] or {}).get("due"),
                 "order": (work["order"] or {}).get("id"),
                 "started": (work["controlled"] or {}).get("since"),
+                "workflow": work.get("workflow"),
                 "events": [
                     {"hour": e["hour"], "message": e["message"]} for e in list(u.events)[:5]
                 ],

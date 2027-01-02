@@ -101,7 +101,10 @@ def test_seed_repeat_admin_creation_and_hashes(env):
     seed_accounts(path, path.parent / "accounts.txt")
     assert not (path.parent / "accounts.txt").exists()
     assert scalar(path, "SELECT count(*) FROM core_audit_event") == before
-    assert session.get(ME).status_code == 200
+    view = session.get(ME).json()
+    assert view["account_created_at"] == auth.iso(scalar(path, "SELECT created_at FROM core_user WHERE username=?", ADMIN))
+    assert view["signed_in_at"] == auth.iso(row.created_at)
+    assert view["groups"] == []
     credentials["second_admin"] = secrets.token_urlsafe(24)
     create_admin(path, "second_admin", credentials["second_admin"])
     assert signed(env, "second_admin").get(USERS).status_code == 200
@@ -338,9 +341,12 @@ def test_grants_revoke_mixed_scopes_and_session_invalidation(env):
     )
     problem(reviewer.get(ME), 401, "SESSION_EXPIRED")
     reviewer = signed(env, REVIEWER)
-    scopes = reviewer.get(ME).json()["scopes"]
+    view = reviewer.get(ME).json()
+    scopes = view["scopes"]
     assert set(scopes["pm.asset.read"]) == {north, south}
     assert scopes["pm.action.approve"] == [north]
+    assert {group["id"] for group in view["groups"]} == {north, south}
+    assert {group["code"] for group in view["groups"]} == {"FLEET-NORTH", "FLEET-SOUTH"}
     with db.connect(path) as c:
         uid = user["id"]
         permissions.require_run(c, uid, [north])

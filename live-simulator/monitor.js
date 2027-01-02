@@ -22,6 +22,8 @@ const icon = (k) =>
   '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' +
   paths[k] +
   '"/></svg>';
+const componentArt = (u) =>
+  `<span class="photo live-component ${u.profile}" data-profile="${u.profile}" aria-hidden="true"></span>`;
 document
   .querySelectorAll("[data-icon]")
   .forEach((e) => (e.innerHTML = icon(e.dataset.icon)));
@@ -130,14 +132,18 @@ function renderList() {
   const alerts = units.filter(isAlert);
   const work = units.filter(servicing);
   const query = $("search").value.toLowerCase().trim();
+  const scenarioLabels = { baseline: "Healthy reference", gradual: "Gradual wear", recurring: "Recurring wear" };
+  const scenarioOrder = Object.keys(scenarioLabels);
   const rows = (filter === "alert" ? alerts : filter === "work" ? work : units)
     .filter((u) =>
       (u.id + " " + u.name + " " + u.category).toLowerCase().includes(query),
     )
-    .sort(
-      (a, b) =>
-        priority[a.status] - priority[b.status] || a.id.localeCompare(b.id),
-    );
+    .sort((a, b) => {
+      if (filter === "all" && a.scenario && b.scenario) {
+        return a.category.localeCompare(b.category) || scenarioOrder.indexOf(a.scenario) - scenarioOrder.indexOf(b.scenario);
+      }
+      return priority[a.status] - priority[b.status] || a.id.localeCompare(b.id);
+    });
   $("fleetCount").textContent = rows.length + " of " + data.units.length;
   $("alertTotal").textContent = alerts.length;
   $("workTotal").textContent = work.length;
@@ -147,8 +153,8 @@ function renderList() {
     rows
       .map(
         (u) => `<button data-unit="${u.id}" class="unit" aria-pressed="${selected === u.id}">
-          <span class="thumb"><span class="photo ${u.profile}"></span></span>
-          <span class="idlabel"><b>${u.id}</b><small>${u.name}</small></span>
+          <span class="thumb">${componentArt(u)}</span>
+          <span class="idlabel"><b>${u.id}</b><small>${u.name}</small>${u.scenario ? `<small>${scenarioLabels[u.scenario]}</small>` : ""}</span>
           ${tag(u.status)}
         </button>`,
       )
@@ -198,14 +204,7 @@ function sensorStatus(u, i) {
 }
 function machine(u) {
   $("liveFault").hidden = !data.canInject || channel > 1;
-  set(
-    $("machine"),
-    '<span class="photo ' +
-      u.profile +
-      '" role="img" aria-label="' +
-      u.name +
-      '"></span>',
-  );
+  set($("machine"), componentArt(u));
   const stopped = u.status === "Limit";
   const label = stopped
     ? "Stopped at limit"
@@ -215,7 +214,7 @@ function machine(u) {
         ? "Starting up"
         : u.load + " load";
   set($("operating"), icon("pulse") + label);
-  const pins = assets[u.profile].map(([x, y], j) => {
+  const pins = (assets[u.profile] ?? []).map(([x, y], j) => {
     const color = colors[sensorStatus(u, j)],
       r = j === channel ? 15 : 11;
     return (
@@ -357,13 +356,16 @@ function monitoring(u) {
 function task(u) {
   const m = u.maintenance,
     ev = u.analysis.evidence;
+  if (u.workflow?.stage === "ready" || u.workflow?.stage === "released" || u.workflow?.stage === "follow_up") {
+    return {owner: "PM Planner", title: data.manual, text: u.workflow.decision};
+  }
   if (data.manual) return {
     owner: "PM Technician",
     title: data.manual + " · " + m.task,
-    text: "Follow this assignment in the main application under My jobs → Live jobs.",
+    text: "Follow this assignment in the main application under My jobs → Live assignments.",
   };
   if (data.controlled && u.status === "Limit")
-    return {owner: "PM Planner", title: m.inspection, text: "Controlled demo stopped at the limit. Approve service to resume."};
+    return {owner: "PM Planner", title: m.inspection, text: "The unit stopped at the limit. Review the inspection and assign work in Live monitoring."};
   if (u.status === "Service")
     return {
       owner: "PM Technician · Simulated",
@@ -386,10 +388,7 @@ function task(u) {
     return {
       owner: "PM Planner",
       title: m.inspection,
-      text:
-        "The unit is stopped. Simulated service starts in " +
-        m.autoServiceIn +
-        " h if no one intervenes.",
+      text: "The unit is stopped. Review the automatic inspection in Live monitoring.",
     };
   if (u.ack)
     return {
@@ -605,8 +604,11 @@ function condition(u) {
     s = u.signals[u.sensor],
     order = u.order;
   if (data.manual) {
-    title = "PM Technician · " + data.manual;
-    description = "Complete this job from the Live jobs view in the main application.";
+    title = data.manual;
+    description = u.workflow?.decision || "Follow the job in the main application.";
+    if (u.workflow?.stage === "verifying" || u.workflow?.stage === "ready") {
+      content = "<div><small>Fresh steady readings · " + u.samples + ' / 72</small><progress max="72" value="' + u.samples + '"></progress></div>';
+    }
   } else if (u.status === "Service") {
     title = order.id + " · In service";
     description =
@@ -643,7 +645,7 @@ function condition(u) {
   } else if (isAlert(u)) {
     mode = "alert";
     primary = true;
-    action = u.ack ? "Create work order" : "Review alert";
+    action = "Review inspection";
     if (u.status === "Limit") {
       title = cap(s.name) + " limit reached";
       description =
@@ -652,8 +654,7 @@ function condition(u) {
         " " +
         s.unit +
         ". Live readings are suspended.";
-      content =
-        data.controlled ? "<small>Waiting for service approval.</small>" : "<small>Automatic service follows if the alert is left open.</small>";
+      content = "<small>Waiting for the planner's decision in Live monitoring.</small>";
     } else {
       title =
         u.status === "Review"
@@ -1134,7 +1135,7 @@ function showDetails() {
   } else if (dialogMode === "api") {
     title = "Incoming telemetry";
     body =
-      "<p>Local equipment feed · 40 simulated devices. Each sample represents one operating hour.</p><pre>" +
+      `<p>Local equipment feed · ${data.units.length} simulated devices. Each sample represents one operating hour.</p><pre>` +
       JSON.stringify(
         { receivedAt: data.stamp, sequence: data.hour, ...packet },
         null,
@@ -1144,7 +1145,7 @@ function showDetails() {
       icon("link") +
       "</a>";
   } else {
-    const current = u.raw[u.sensor] ?? u.previous[u.sensor];
+    const current = u.raw[u.sensor] ?? u.previous?.[u.sensor] ?? null;
     title = u.id + " · " + u.name;
     body =
       tag(u.status) +
@@ -1170,23 +1171,9 @@ function showDetails() {
           ) +
           forecastTrend(u);
       else if (u.status !== "Limit") body += "<p>" + u.reason + "</p>";
-      if (!u.ack) {
-        body +=
-          "<h3>Review the alert</h3><p>Acknowledging records your review. Monitoring continues while the unit is running.</p>";
-        cmd = "ack";
-        label = "Acknowledge alert";
-      } else {
-        body +=
-          "<h3>Confirm corrective service</h3>" +
-          pair("Proposed task", u.maintenance.task) +
-          pair(
-            "Assigned to",
-            "Simulated " + u.maintenance.skill.toLowerCase(),
-          ) +
-          "<p>As Planner, confirm this work after reviewing the inspection. The simulator handles the Technician step and restarts the unit after six operating hours. Verification requires 72 fresh steady readings.</p>";
-        cmd = "repair";
-        label = "Create work order & start service";
-      }
+      body += '<p>Review the finding and assign work in the main application.</p>' +
+        '<a href="http://127.0.0.1:19895/pm/live?unit=' + encodeURIComponent(u.id) +
+        '" target="_blank" rel="noopener">Open Live monitoring</a>';
     } else {
       body += "<h3>Latest readings</h3>";
       for (const [j, signal] of u.signals.entries())
@@ -1303,9 +1290,7 @@ function showPage() {
 }
 function formatRow(u) {
   return (
-    '<span class="thumb"><span class="photo ' +
-    u.profile +
-    '"></span></span><span class="idlabel"><strong>' +
+    '<span class="thumb">' + componentArt(u) + '</span><span class="idlabel"><strong>' +
     u.id +
     " · " +
     u.name +
@@ -1428,46 +1413,26 @@ function aiSummary(u) {
   );
 }
 function progressSteps(u) {
-  const job = u.order,
-    active = isAlert(u),
-    service = u.status === "Service",
-    verify = u.status === "Learning";
-  const complete = !active && job?.status === "Verified";
-  const started = service || verify || complete;
+  const workflow = u.workflow;
+  const stage = workflow?.stage;
+  const assigned = Boolean(workflow?.assignment);
+  const complete = stage === "released";
+  const review = ["review", "watching", "recheck", "follow_up"].includes(stage);
   const steps = [
     [
-      "PM Planner",
-      active
-        ? u.ack
-          ? "Alert acknowledged. Decide whether to start work."
-          : "Review the alert and decide whether to approve service."
-        : started
-          ? job.automatic
-            ? "The simulator scheduled automatic service."
-            : "Work approved and assigned."
-          : "No open alert.",
-      active ? "current" : started ? "done" : "",
+      "Sensor inspection",
+      workflow ? "The model prepared a finding from the readings." : "Monitoring for a finding.",
+      workflow ? "done" : "current",
     ],
     [
-      data.manual ? "PM Technician" : "PM Technician · Simulated",
-      data.manual ? data.manual + " · Main application" : service
-        ? job.id +
-          " in progress · " +
-          Math.max(0, job.due - data.hour) +
-          " h remaining"
-        : verify || complete
-          ? job.id + " completed. Unit restarted."
-          : "Carries out the work once approved.",
-      service ? "current" : verify || complete ? "done" : "",
+      "Planner decision",
+      review ? "Open Live monitoring to review the finding." : assigned ? "Work assigned to PM Technician." : "Waiting for a finding.",
+      review ? "current" : assigned ? "done" : "",
     ],
     [
-      "AI verification",
-      verify
-        ? u.samples + " of 72 steady readings received."
-        : complete
-          ? "Recovery verified using fresh readings."
-          : "Checks fresh readings after the repair.",
-      verify ? "current" : complete ? "done" : "",
+      "Technician and verification",
+      workflow?.decision || "The technician reports findings in the main application.",
+      complete ? "done" : assigned && !review ? "current" : "",
     ],
   ];
   set(
@@ -1523,7 +1488,7 @@ function render() {
   $("meta").textContent =
     u.category +
     " · " +
-    titles[u.profile] +
+    (titles[u.profile] ?? u.component) +
     " · " +
     fmt(u.usage) +
     " h since service" + (data.controlled ? " · Controlled fault" : "");
@@ -1623,9 +1588,7 @@ async function read(command, incident) {
       $("detail").close();
       dialogMode = "";
       toast(
-        command === "ack"
-          ? "Alert acknowledged for " + key
-          : command === "repair" ? d.selected.order.id + " created for " + key : "Controlled drift started for " + key,
+        "Controlled drift started for " + key,
       );
     }
     render();

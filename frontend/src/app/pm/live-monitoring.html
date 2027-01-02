@@ -1,10 +1,20 @@
-<header class="page-header">
-  <h1>{{ startView === 'jobs' ? 'Live jobs' : 'Live monitoring' }}</h1>
+<ng-template #refreshStatus>
+  <span class="refresh-status" role="status">
+    @if (refreshFeedback(); as feedback) {
+      @if ('at' in feedback) {
+        <span class="refresh-confirmation">Refreshed <time [attr.datetime]="feedback.at">{{ feedback.at | date:'HH:mm:ss':'+0530' }} IST</time></span>
+      } @else {
+        <span class="refresh-problem">{{ feedback.message }}</span>
+      }
+    }
+  </span>
+</ng-template>
+<header class="page-header" [class.planner-header]="!technicianWork">
+  <h1>{{ technicianWork ? 'Technician work order' : startView === 'jobs' ? 'Live jobs' : 'Live monitoring' }}</h1>
   <div class="page-header-actions">
     @if (data(); as f) {
       @if (f.status === 'online') {
-        <span class="stamp">{{ f.at | date: 'dd MMM yyyy, HH:mm' : '+0530' }} IST · Hour {{ f.hour }}</span>
-        @if (f.clock_control) {
+        @if (f.clock_control && !technicianWork) {
           <button
             type="button"
             class="outline"
@@ -16,20 +26,138 @@
         }
       }
     }
-    <button type="button" class="outline" (click)="refresh()" [disabled]="busy()">Refresh</button>
+    @if (technicianWork) { <a class="secondary" routerLink="/pm/jobs">Back to My jobs</a> }
+    <button type="button" class="outline refresh-live" (click)="refreshManually()"
+      [disabled]="busy() || refreshing() || assignmentUnavailable()" [attr.aria-busy]="refreshing()">
+      {{ refreshing() ? 'Refreshing…' : 'Refresh' }}
+    </button>
   </div>
 </header>
-@if (data()?.status === 'online' && selected() && unit()) {
+@if (assignmentUnavailable() || (technicianWork && data()?.status === 'online' && !assignmentAvailable())) {
+  <section class="tile empty" role="status">
+    <h2>Assignment unavailable</h2>
+    <p>Open a live assignment from My jobs to view its equipment and record your work.</p>
+  </section>
+} @else if (data()?.status === 'online' && selected() && unit()) {
   @let f = data()!; @let d = selected()!; @let u = unit()!;
-  <div class="strip">
+  @let demoAvailable = !technicianWork && f.planner && (u.can_inject || u.controlled);
+  @let wideAnalysis = !technicianWork && !d.workflow && !demoAvailable;
+  <ng-template #maintenancePanel>
+    @if (d.workflow; as workflow) {
+      <app-live-workflow
+        class="tile action"
+        [unitKey]="u.key"
+        [workflow]="workflow"
+        [clock]="f.hour"
+        [recordedAt]="f.at"
+        [samples]="d.samples"
+        [check]="d.check"
+        [inspectionSensor]="d.signals[faultSensorIndex()] ?? null"
+        [order]="d.order"
+        [planner]="f.planner && !technicianWork"
+        [technician]="f.technician"
+        [workPage]="technicianWork"
+        [assignable]="f.assignable"
+        [disabled]="busy() || detached() || stale()"
+        [error]="error()"
+        [note]="note()"
+        (decide)="submitDecision($event)"
+      />
+    }
+  </ng-template>
+  <ng-template #recentActivityPanel>
+    @let events = activity();
+    <section class="tile events" aria-labelledby="live-activity-title">
+      <h2 id="live-activity-title">Recent activity</h2>
+      @if (events.length) {
+        <ol class="activity-timeline" role="list">
+          @for (event of events; track $index) {
+            @let occurred = recordedTime(f, event.hour);
+            <li [attr.data-tone]="event.tone">
+              <span class="activity-marker"><app-glyph [path]="event.icon" /></span>
+              <div class="activity-description">
+                <strong>{{ event.title }}</strong>
+                @if (event.detail) { <small>{{ event.detail }}</small> }
+              </div>
+              @if (occurred <= packetTime()) {
+                <time class="activity-time" [attr.datetime]="occurred | date:'yyyy-MM-ddTHH:mm:ssZZZZZ':'+0530'">{{ occurred | date:'d MMM yyyy, HH:mm':'+0530' }}</time>
+              } @else {
+                <span class="activity-time">{{ event.hour === f.hour ? 'Latest operating hour' : (f.hour - event.hour | number) + ' operating h earlier' }}</span>
+              }
+            </li>
+          }
+        </ol>
+      } @else {
+        <p>No alerts or maintenance events recorded for {{ u.key }}.</p>
+      }
+    </section>
+  </ng-template>
+  <ng-template #relatedEquipmentPanel>
+    @if (relatedEquipment().length) {
+      <section class="tile related-equipment" aria-labelledby="live-related-title">
+        <h2 id="live-related-title">Related equipment</h2>
+        <div class="related-list">
+          @for (peer of relatedEquipment(); track peer.key) {
+            <button type="button" class="related-unit" [disabled]="busy() || detached()"
+              [attr.aria-label]="'View ' + peer.key + ' · ' + peer.name" (click)="openRelatedEquipment(peer.key)">
+              <span class="machine live-component" [attr.data-profile]="peer.profile" aria-hidden="true"></span>
+              <span class="related-label">
+                <strong>{{ peer.key }} · {{ peer.name }}</strong>
+                @if (peer.scenario) { <small>{{ scenarioLabels[peer.scenario] }}</small> }
+              </span>
+              <app-glyph path="M5 12h14m-6-6 6 6-6 6" />
+            </button>
+          }
+        </div>
+      </section>
+    }
+  </ng-template>
+  <ng-template #equipmentDetailsPanel>
+      <div class="mapping-body">
+        <section class="mapping-group">
+          <h3>Equipment</h3>
+          <dl class="mapping-rows">
+            <div class="mapping-row"><dt>Unit</dt><dd>{{ u.key }}</dd></div>
+            <div class="mapping-row"><dt>Component</dt><dd>{{ u.name }}</dd></div>
+            <div class="mapping-row"><dt>Service cycle</dt><dd>{{ u.cycle + 1 }}</dd></div>
+          </dl>
+        </section>
+        <section class="mapping-group mapping-sensors">
+          <div class="mapping-heading">
+            <h3>Sensors</h3>
+            <span aria-hidden="true">Normal range</span>
+          </div>
+          <dl class="mapping-rows">
+            @for (sensor of d.signals; track sensor.id) {
+              <div class="mapping-row">
+                <dt>{{ sensor.name | titlecase }}</dt>
+                <dd><span class="sr-only">Normal range </span>{{ sensor.low | number: '1.0-2' }}–{{ sensor.high | number: '1.0-2' }} {{ sensor.unit }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+        @if (u.scenario; as scenario) {
+          <section class="mapping-group">
+            <h3>{{ scenarioLabels[scenario] }}</h3>
+            <p>{{ scenario === 'gradual' && u.can_inject ? 'This unit is healthy and ready to start the gradual wear demo.' : scenarioDescriptions[scenario] }}</p>
+          </section>
+        }
+      </div>
+  </ng-template>
+  <div class="strip" [class.planner-strip]="!technicianWork">
     <b [class.off]="detached() || stale()"
       ><i></i>{{ detached() ? 'Reconnecting' : stale() ? 'Waiting for feed' : 'Feed online' }}</b
     >
-    <span>{{ counts().all }} units · {{ counts().alerts }} alerts · {{ counts().jobs }} open jobs</span>
-    <span>Synthetic data · 1 second = {{ f.speed }} operating {{ f.speed === 1 ? 'hour' : 'hours' }}</span>
-    <span>Last packet {{ f.received | date: 'HH:mm:ss' : '+0530' }} IST</span>
+    @if (!technicianWork) {
+      <span>{{ counts().all }} units · {{ counts().alerts }} alerts · {{ counts().jobs }} open jobs</span>
+      <span class="strip-clock">Synthetic data · 1 s = {{ f.speed }} operating {{ f.speed === 1 ? 'hour' : 'hours' }}</span>
+    }
+    <ng-container *ngTemplateOutlet="refreshStatus" />
+    <span class="strip-packet">Last packet <time [attr.datetime]="f.received">{{ f.received | date:'HH:mm:ss':'+0530' }} IST</time></span>
   </div>
-  <div class="workspace-grid" [class.pending]="detached()">
+  <div class="workspace-grid" [class.work-view]="technicianWork" [class.wide-analysis]="wideAnalysis" [attr.aria-busy]="busy() || detached()">
+    @if (!technicianWork) {
+    <div class="equipment-rail">
     <section class="tile roster" aria-labelledby="live-roster-title">
       <div class="roster-controls">
         <h2 id="live-roster-title">
@@ -53,65 +181,112 @@
           [value]="query()"
           (input)="query.set($any($event.target).value); matchSelection()"
         />
-        <div class="tabs roster-filters" aria-label="Show equipment" role="group">
+        <div class="tabs roster-filters" aria-label="Equipment status" role="group">
           <button type="button" [attr.aria-pressed]="filter() === 'all'" (click)="view('all')">All</button>
           <button type="button" [attr.aria-pressed]="filter() === 'alerts'" (click)="view('alerts')">Alerts</button>
           <button type="button" class="critical-filter" [attr.aria-pressed]="filter() === 'critical'" (click)="view('critical')">
             Critical <span [class.has-critical]="counts().critical > 0">{{ counts().critical }}</span>
           </button>
           <button type="button" [attr.aria-pressed]="filter() === 'jobs'" (click)="view('jobs')">Jobs</button>
-          @if (f.planner) {
+        </div>
+        @if (f.planner) {
+          <div class="tabs roster-filters planner-filters" aria-label="Planner equipment filters" role="group">
+            <button type="button" class="report-filter" [attr.aria-pressed]="filter() === 'reports'" (click)="view('reports')">
+              Technician reports <span>{{ counts().reports }}</span>
+            </button>
+            <button type="button" class="ready-filter" [attr.aria-pressed]="filter() === 'review'" (click)="view('review')">
+              Planner review <span>{{ counts().review }}</span>
+            </button>
             <button type="button" class="ready-filter" [attr.aria-pressed]="filter() === 'ready'" (click)="view('ready')">
               Ready for demo
             </button>
-          }
-        </div>
+          </div>
+        }
       </div>
       @if (list().length) {
-        <div class="roster-list">
+        <div class="roster-list" #rosterList>
           @for (row of list(); track row.key) {
             <button
               type="button"
               class="unit"
+              [attr.data-unit]="row.key"
               (click)="choose(row.key)"
               [disabled]="busy()"
               [attr.aria-pressed]="u.key === row.key"
             >
-              <span class="machine" [attr.data-profile]="row.profile" aria-hidden="true"></span>
+              <span class="machine live-component" [attr.data-profile]="row.profile" aria-hidden="true"></span>
               <span class="unit-copy">
                 <span class="unit-heading">
                   <strong>{{ row.key }}</strong>
-                  <small class="state unit-status" [attr.data-status]="filter() === 'jobs' ? null : row.status">
-                    {{ filter() === 'jobs' ? row.job : row.status }}
+                  <small class="state unit-status" [attr.data-status]="filter() === 'jobs' || filter() === 'reports' ? null : row.status">
+                    {{ filter() === 'jobs' || filter() === 'reports' ? row.job : unitStatus(row) }}
                   </small>
                 </span>
                 <small class="unit-name">{{ row.name }}</small>
+                @if (row.scenario) { <small class="unit-scenario">{{ scenarioLabels[row.scenario] }}</small> }
               </span>
             </button>
           }
         </div>
       }
     </section>
-    @if (!list().length) {
+      @if (list().length && u.key.startsWith(category())) {
+          <ng-container *ngTemplateOutlet="recentActivityPanel" />
+      }
+    </div>
+    }
+    @if (!technicianWork && !list().length) {
       <section class="tile empty no-match">
-        <h2>{{ filter() === 'critical' ? 'No matching critical equipment' : 'No matching equipment' }}</h2>
-        <p>Change the category, search or status to see matching units.</p>
+        @if (filter() === 'reports') {
+          <h2>No matching technician reports</h2>
+          <p>Submitted findings appear here with their verification or follow-up status.</p>
+        } @else {
+          <h2>{{ filter() === 'critical' ? 'No matching critical equipment' : 'No matching equipment' }}</h2>
+          <p>Change the category, search or status to see matching units.</p>
+        }
         <button type="button" (click)="category.set(''); query.set(''); view('all')">Clear filters</button>
       </section>
-    } @else if (u.key.startsWith(category())) {
+    } @else if (technicianWork || u.key.startsWith(category())) {
       <div class="centre">
-        <section class="tile readings">
+        <section class="tile readings" aria-labelledby="live-equipment-title">
           <div class="title">
-            <h2>{{ u.key }} · {{ u.name }}</h2>
-            <b class="state" [attr.data-status]="u.status">{{ u.status }}</b>
+            <h2 id="live-equipment-title" #equipmentTitle tabindex="-1">{{ technicianWork ? 'Equipment inspection' : u.key + ' · ' + u.name }}</h2>
+            @if (!technicianWork) {
+            <div class="equipment-actions">
+              <b class="state" [attr.data-status]="u.status">{{ unitStatus(u) }}</b>
+              @if (d.workflow || demoAvailable) {
+                <button class="quiet maintenance-link" type="button" (click)="showMaintenance()">
+                  {{ d.workflow ? 'View maintenance' : 'Gradual wear controls' }} <span aria-hidden="true">↓</span>
+                </button>
+              }
+            </div>
+            }
           </div>
-          <p class="muted">
-            {{ d.group }} · {{ d.load | titlecase }} · {{ u.usage }} operating hours since service
-          </p>
+          @if (technicianWork) {
+            <p class="muted">{{ u.key }} · {{ u.name }}</p>
+          } @else {
+            <div class="equipment-meta">
+              <p>{{ d.group }} · {{ d.load | titlecase }} · {{ u.usage | number }} operating h since service</p>
+              @if (u.scenario) {
+                <span class="scenario-tag" [attr.data-scenario]="u.scenario">{{ scenarioLabels[u.scenario] }}</span>
+              }
+              <button type="button" class="equipment-details-trigger" aria-haspopup="dialog" (click)="equipmentDetails.showModal()">
+                <app-glyph path="M3 5h18v14H3zM7 10h3m-3 4h3m4-4h3m-3 4h3" />
+                Equipment &amp; sensors
+              </button>
+            </div>
+            <dialog #equipmentDetails class="equipment-details-dialog" aria-labelledby="equipment-details-title">
+              <div class="mapping-header">
+                <h2 id="equipment-details-title">Equipment and sensors</h2>
+                <button type="button" (click)="equipmentDetails.close()" autofocus>Close</button>
+              </div>
+              <ng-container *ngTemplateOutlet="equipmentDetailsPanel" />
+            </dialog>
+          }
           @let conditions = machineReadings();
           <div class="sensors">
-            <div class="photo" [class.resting]="!running()">
-              <div class="machine" [attr.data-profile]="u.profile" [class.rendered]="machine.ready()">
+            <div class="photo" [class.resting]="!running()" [class.inspection-model]="technicianWork && modelView() === 'inspection'">
+              <div class="machine live-component" [attr.data-profile]="u.profile" [class.rendered]="machine.ready()">
                 <canvas
                   [appLiveMachine]="u.profile"
                   [unitKey]="u.key"
@@ -121,53 +296,62 @@
                   [tone]="tone()"
                   [readings]="conditions"
                   [effectCanvas]="effectCanvas"
+                  [inspectionView]="technicianWork && modelView() === 'inspection'"
+                  [interactive]="technicianWork"
+                  [viewTurn]="technicianWork ? modelTurn() : 0"
+                  [focusSignal]="technicianWork ? (d.signals[index()]?.code ?? null) : null"
+                  [selectedPart]="inspectedPart()"
+                  (partSelected)="inspectPart($event)"
                   #machine="liveMachine"
-                  role="img"
-                  [attr.aria-label]="u.name + ' · ' + operation()"
+                  [attr.role]="technicianWork && machine.ready() ? 'button' : 'img'"
+                  [attr.tabindex]="technicianWork && machine.ready() ? 0 : null"
+                  [attr.aria-label]="technicianWork && machine.ready() ? 'Inspect 3D model of ' + u.name : u.name + ' · ' + operation()"
+                  [attr.aria-describedby]="technicianWork && machine.ready() ? 'live-model-hint' : null"
                 ></canvas>
                 <canvas #effectCanvas class="machine-effects" aria-hidden="true"></canvas>
                 @for (s of d.signals; track s.id; let i = $index) {
                   @let point = machine.positions()[s.code];
-                  @let label =
-                    (s.name | titlecase) +
-                    ' · ' +
-                    (s.value === null ? 'No reading' : (s.value | number: '1.1-2') + ' ' + s.unit);
-                  <button
-                    type="button"
-                    class="probe"
-                    [attr.data-signal]="traces()[i].state"
-                    [attr.title]="label"
-                    [attr.aria-label]="'Show ' + s.name + ' trend'"
-                    [attr.aria-pressed]="index() === i && !lifetime()"
-                    [style.left.%]="100 * (point ? point[0] : pins[u.profile][i][0] / 768)"
-                    [style.top.%]="100 * (point ? point[1] : pins[u.profile][i][1] / 512)"
-                    (click)="channel.set(i); lifetime.set(false)"
-                  >
-                    @if (moving() && s.value !== null) {
-                      @for (tick of [f.hour]; track tick) {
-                        <i aria-hidden="true" class="pulse"></i>
-                      }
-                    }
-                    <span>{{ s.code }}</span>
-                  </button>
+                  @let pin = pins[u.profile]?.[i];
+                  @if (point || pin) {
+                    @let label =
+                      (s.name | titlecase) +
+                      ' · ' +
+                      (s.value === null ? 'No reading' : (s.value | number: '1.1-2') + ' ' + s.unit);
+                    <button
+                      type="button"
+                      class="probe"
+                      [attr.data-signal]="signalStates()[i]"
+                      [attr.title]="label"
+                      [attr.aria-label]="technicianWork ? 'Locate ' + s.name + ' sensor' : 'Show ' + s.name + ' trend'"
+                      [attr.aria-pressed]="index() === i && (technicianWork || !lifetime())"
+                      [style.left.%]="point ? 100 * point[0] : pin![0] / 7.68"
+                      [style.top.%]="point ? 100 * point[1] : pin![1] / 5.12"
+                      (click)="selectSensor(i)"
+                    >
+                      <span>{{ s.code }}</span>
+                    </button>
+                  }
                 }
               </div>
               <span class="operation" title="Illustrative motion responds to the readings and simulated load">
                 <i></i>{{ operation() }}
               </span>
-              @if (running() && machine.ready()) {
+              @if (technicianWork && inspectedPart(); as part) {
+                <span class="model-selection" aria-hidden="true"><i></i>{{ part.name }}</span>
+              }
+              @if (running() && machine.ready() && (!technicianWork || modelView() === 'operating')) {
                 <div class="machine-key">
                   @if (conditions.heat !== null) {
                     <span class="heat-key" title="Illustrative warmth follows the heat or temperature reading">Heat</span>
                   }
-                  @if (conditions.pressure !== null) {
+                  @if (conditions.pressure !== null && machine.hasPressureEffect()) {
                     <span class="flow-key" title="Illustrative outlet pulses follow the pressure reading">Pressure</span>
                   } @else if (u.profile === 'A03') {
                     <span class="flow-key" title="Illustrative airflow follows simulated load">Airflow</span>
                   }
                 </div>
               }
-              @if (running()) {
+              @if (running() && machine.canAnimate() && (!technicianWork || modelView() === 'operating')) {
                 @let control = paused() ? 'Resume animation' : 'Pause animation';
                 <button
                   type="button"
@@ -182,39 +366,123 @@
                 </button>
               }
             </div>
-            <div class="signal-list">
-              @for (s of d.signals; track s.id) {
-                @let trace = traces()[$index];
-                <button
-                  class="reading"
-                  [attr.data-signal]="trace.state"
-                  [attr.aria-pressed]="index() === $index && !lifetime()"
-                  (click)="channel.set($index); lifetime.set(false)"
-                >
-                  <small
-                    ><b class="signal-code" aria-hidden="true">{{ s.code }}</b
-                    >{{ s.name | titlecase }}</small
-                  >
-                  <span class="value"
-                    ><strong>{{ s.value === null ? '—' : (s.value | number: '1.1-2') }}</strong>
-                    {{ s.unit }}</span
-                  >
-                  <svg class="trace" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
-                    <path [attr.d]="trace.line" vector-effect="non-scaling-stroke"></path>
-                    @if (trace.end !== null && s.value !== null) {
-                      <circle cx="97" [attr.cy]="trace.end" r="2.6"></circle>
-                      @if (moving()) {
-                        @for (tick of [f.hour]; track tick) {
-                          <circle class="pulse" cx="97" [attr.cy]="trace.end" r="3"></circle>
-                        }
+            @if (technicianWork) {
+              @let part = inspectedPart();
+              @let linked = inspectedSensor();
+              <div class="model-tools">
+                <div class="tabs" role="group" aria-label="Equipment view">
+                  <button type="button" [attr.aria-pressed]="modelView() === 'inspection'" (click)="modelView.set('inspection')">Inspection view</button>
+                  <button type="button" [attr.aria-pressed]="modelView() === 'operating'" (click)="modelView.set('operating')">Operating view</button>
+                </div>
+                @if (machine.ready()) {
+                  <div class="model-navigation">
+                    <div class="tabs model-rotation" role="group" aria-label="Rotate equipment">
+                      <button type="button" aria-label="Rotate model left" title="Rotate left" (click)="rotateModel(-1)">
+                        <app-glyph path="M3 12a9 9 0 1 1 2.5 6.2M3 5v7h7" />
+                      </button>
+                      <button type="button" (click)="modelTurn.set(0); machine.resetCamera()">Reset view</button>
+                      <button type="button" aria-label="Rotate model right" title="Rotate right" (click)="rotateModel(1)">
+                        <app-glyph path="M21 12a9 9 0 1 0-2.5 6.2M21 5v7h-7" />
+                      </button>
+                    </div>
+                    <div class="tabs model-zoom" role="group" aria-label="Model zoom">
+                      <button type="button" aria-label="Zoom out" [disabled]="machine.zoom() <= 1" (click)="machine.adjustZoom(-0.2)">
+                        <app-glyph path="M4 12h16" />
+                      </button>
+                      <span>{{ machine.zoom() * 100 | number: '1.0-0' }}%</span>
+                      <button type="button" aria-label="Zoom in" [disabled]="machine.zoom() >= 1.6" (click)="machine.adjustZoom(0.2)">
+                        <app-glyph path="M4 12h16M12 4v16" />
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+              @if (machine.ready() && machine.parts().length) {
+                <section class="part-inspector" aria-label="Model part inspector">
+                  <div class="part-picker">
+                    <div class="part-picker-heading">
+                      <label for="live-model-part">Model part</label>
+                      @if (part) { <button type="button" class="quiet" (click)="inspectPart(null)">Clear selection</button> }
+                    </div>
+                    <select id="live-model-part" #partPicker [value]="part?.name ?? ''" (change)="machine.choosePart(partPicker.value)">
+                      <option value="">Choose a part</option>
+                      @for (option of machine.parts(); track option.name) {
+                        <option [value]="option.name">{{ option.name }}</option>
                       }
+                    </select>
+                    <p id="live-model-hint">
+                      Drag to rotate and select a part.
+                      <span class="sr-only">Use the arrow keys to rotate and Enter to select a part.</span>
+                    </p>
+                  </div>
+                  @if (part) {
+                    <div class="part-reading" [attr.data-signal]="linked?.tone ?? 'idle'">
+                      @if (linked) {
+                        <small>Linked {{ linked.sensor.name }} sensor</small>
+                        @if (linked.reading.value !== null) {
+                          <span class="part-value"><strong>{{ linked.reading.value | number: '1.1-2' }}</strong> {{ linked.sensor.unit }}</span>
+                        }
+                        <small>
+                          {{ linked.reading.source }}
+                          @if (linked.reading.hour !== null && linked.reading.hour < f.hour) { · {{ recordedTime(f, linked.reading.hour) | date:'d MMM yyyy':'+0530' }} }
+                          @if (linked.reading.label) { · {{ linked.reading.label }} }
+                        </small>
+                      } @else {
+                        <strong>{{ part.name }}</strong>
+                        <small>No sensor linked to this part.</small>
+                      }
+                    </div>
+                  }
+                </section>
+              }
+              <div class="sensor-guide">
+                <h3 id="work-sensor-title">Sensor readings</h3>
+                <p>Choose a sensor to locate it on the 3D model.</p>
+              </div>
+            }
+            <div class="signal-list" [attr.role]="technicianWork ? 'group' : null"
+              [attr.aria-labelledby]="technicianWork ? 'work-sensor-title' : null">
+              @for (s of d.signals; track s.id) {
+                @let reading = sensorReadings()[$index];
+                <button
+                  type="button"
+                  class="reading"
+                  [attr.data-signal]="signalStates()[$index]"
+                  [attr.data-condition]="technicianWork ? reading.condition : null"
+                  [attr.aria-pressed]="index() === $index && (technicianWork || !lifetime())"
+                  (click)="selectSensor($index)"
+                >
+                  <span class="reading-heading">
+                    <small><b class="signal-code" aria-hidden="true">{{ s.code }}</b>{{ s.name | titlecase }}</small>
+                    @if (technicianWork && $index === faultSensorIndex()) {
+                      <span class="flagged-sensor">Flagged at inspection</span>
                     }
-                  </svg>
+                  </span>
+                  @if (reading.value !== null) {
+                    <span class="value"><strong>{{ reading.value | number: '1.1-2' }}</strong> {{ s.unit }}</span>
+                  }
+                  @if (technicianWork || s.value === null) {
+                    <small class="reading-source">
+                      <span>{{ reading.source }}</span>
+                      @if (reading.hour !== null && reading.hour < f.hour) {
+                        <span>{{ recordedTime(f, reading.hour) | date:(technicianWork ? 'd MMM yyyy, HH:mm' : 'd MMM yyyy'):'+0530' }}</span>
+                      } @else if (technicianWork && reading.value !== null) {
+                        <time [attr.datetime]="f.received">{{ f.received | date:'HH:mm:ss':'+0530' }} IST</time>
+                      }
+                    </small>
+                  }
+                  @if (technicianWork) {
+                    @if (reading.label) { <small class="reading-condition">{{ reading.label }}</small> }
+                    <small class="reading-range">Normal {{ s.low | number: '1.0-2' }}–{{ s.high | number: '1.0-2' }} {{ s.unit }}</small>
+                    <small class="reading-range">{{ s.limit < s.low ? 'Lower limit' : 'Upper limit' }} {{ s.limit | number: '1.0-2' }} {{ s.unit }}</small>
+                  }
                 </button>
               }
             </div>
           </div>
         </section>
+        @if (!technicianWork) {
+        <div class="analysis-stack">
         <section
           class="tile chart"
           #liveTrend
@@ -222,30 +490,119 @@
           aria-label="Equipment trend chart"
         >
           <div class="title">
-            <div class="tabs">
+            <div class="tabs" role="group" aria-label="Trend view">
               <button [attr.aria-pressed]="!lifetime()" (click)="lifetime.set(false)">Degradation</button>
               <button [attr.aria-pressed]="lifetime()" (click)="lifetime.set(true)">RUL history</button>
             </div>
-            <div class="tabs">
+            <div class="tabs" role="group" aria-label="Time window">
               @for (h of [24, 72, 144]; track h) {
                 <button [attr.aria-pressed]="span() === h" (click)="span.set(h)">{{ h }} h</button>
               }
             </div>
           </div>
           @if (graph(); as trend) {
-            <app-live-trend [data]="trend" />
+            <app-live-trend [data]="trend" [class.compact]="wideAnalysis" />
           } @else {
-            <p class="empty">
-              {{
-                lifetime()
-                  ? 'No remaining-life estimate for this service cycle in the selected period.'
-                  : 'Waiting for measurements in this period.'
-              }}
-            </p>
+            <div class="trend-evidence">
+              @if (lifetime()) {
+                @let estimate = lastEstimate();
+                <h2>Remaining useful life</h2>
+                @if (estimate?.[2]; as range) {
+                  <p>No estimate in this window. Latest estimate for this service cycle:</p>
+                  <dl class="evidence-facts">
+                    <div><dt>Estimated remaining life</dt><dd>{{ range[1] | number: '1.0-1' }} operating h</dd></div>
+                    <div><dt>Estimated range</dt><dd>{{ range[0] | number: '1.0-1' }}–{{ range[2] | number: '1.0-1' }} h</dd></div>
+                    <div><dt>Recorded on</dt><dd>{{ recordedTime(f, estimate![0]) | date:'d MMM yyyy':'+0530' }}</dd></div>
+                  </dl>
+                  @if (span() < 144 && f.hour - estimate![0] < 144) {
+                    <button type="button" (click)="span.set(144)">Show last 144 h</button>
+                  }
+                } @else if (d.workflow?.stage === 'verifying') {
+                  <p>The model is collecting fresh steady readings during the verification run.</p>
+                  <div class="evidence-progress">
+                    <label for="trend-verification">Fresh steady readings</label><b>{{ d.samples }} / {{ baselineSamples }}</b>
+                    <progress id="trend-verification" [max]="baselineSamples" [value]="d.samples"></progress>
+                  </div>
+                } @else {
+                  <p>{{ d.reason || (operation() === 'Held for follow-up' ? 'The unit is held for follow-up and is not producing new estimates.' : 'No estimate has been recorded for this service cycle.') }}</p>
+                  @if (u.status === 'Healthy') {
+                    <p>Remaining useful life estimates require steady readings and a supported fault pattern.</p>
+                  }
+                  <button type="button" (click)="lifetime.set(false)">View sensor readings</button>
+                }
+              } @else if (rangeEvidence(); as evidence) {
+                <h2>{{ evidence.sensor.name | titlecase }} trend</h2>
+                @if (evidence.reading.value === null) {
+                  <p>No readings available. The sensor’s operating range is shown below.</p>
+                } @else {
+                  <p>No readings in this window. The marker shows the last available reading.</p>
+                }
+                <div class="evidence-track" aria-hidden="true" [attr.data-condition]="evidence.condition">
+                  <span class="evidence-band" [style.left.%]="evidence.normalStart" [style.width.%]="evidence.normalWidth"></span>
+                  <span class="evidence-limit" [style.left.%]="evidence.limitPosition"></span>
+                  @if (evidence.reading.value !== null) {
+                    <span class="evidence-marker" [style.left.%]="evidence.observedPosition"></span>
+                  }
+                </div>
+                <dl class="evidence-facts">
+                  <div [attr.data-condition]="evidence.condition">
+                    <dt><i class="reading-dot" aria-hidden="true"></i>Last reading</dt>
+                    @if (evidence.reading.value !== null) {
+                      <dd>{{ evidence.reading.value | number: '1.0-2' }} {{ evidence.sensor.unit }}</dd>
+                      @if (evidence.reading.hour !== null && evidence.reading.hour < f.hour) {
+                        <dd><small>{{ evidence.label }} · {{ recordedTime(f, evidence.reading.hour) | date:'d MMM yyyy':'+0530' }}</small></dd>
+                      }
+                    } @else {
+                      <dd class="unavailable">Unavailable</dd>
+                    }
+                  </div>
+                  <div><dt><i class="range-band" aria-hidden="true"></i>Normal range</dt><dd>{{ evidence.sensor.low | number: '1.0-2' }}–{{ evidence.sensor.high | number: '1.0-2' }} {{ evidence.sensor.unit }}</dd></div>
+                  <div><dt><i class="limit-dash" aria-hidden="true"></i>{{ evidence.sensor.limit < evidence.sensor.low ? 'Lower limit' : 'Upper limit' }}</dt><dd>{{ evidence.sensor.limit | number: '1.0-2' }} {{ evidence.sensor.unit }}</dd></div>
+                </dl>
+                @if (span() < 144 && evidence.reading.source === 'Last measured' && evidence.reading.hour !== null && f.hour - evidence.reading.hour < 144) {
+                  <button type="button" (click)="span.set(144)">Show last 144 h</button>
+                }
+              }
+            </div>
           }
         </section>
+          <ng-container *ngTemplateOutlet="relatedEquipmentPanel" />
+        </div>
+        }
       </div>
       <div class="side">
+        @if (technicianWork) {
+          <ng-container *ngTemplateOutlet="maintenancePanel" />
+        } @else if (d.workflow || demoAvailable) {
+          <div class="maintenance-controls" #maintenanceControls tabindex="-1">
+            <ng-container *ngTemplateOutlet="maintenancePanel" />
+            @if (demoAvailable) {
+              <section class="tile demo">
+                <h2>{{ u.scenario === 'gradual' ? 'Gradual wear demo' : 'Controlled fault' }}</h2>
+                @if (u.controlled) {
+                  <p>Drift simulation is active on {{ u.key }}. The model checks the readings independently.</p>
+                } @else {
+                  <p>Choose a sensor on {{ u.key }} to simulate gradual wear.</p>
+                  <div class="tabs">
+                    @for (s of d.signals.slice(0, 2); track s.id) {
+                      <button
+                        [attr.aria-pressed]="selection() === ($first ? 'primary' : 'alternate')"
+                        (click)="selection.set($first ? 'primary' : 'alternate')"
+                      >
+                        {{ s.name | titlecase }}
+                      </button>
+                    }
+                  </div>
+                  <button [disabled]="busy() || detached()" (click)="act(selection())">
+                    {{ u.scenario === 'gradual' ? 'Start gradual wear' : 'Start fault demo' }}
+                  </button>
+                }
+              </section>
+            }
+          </div>
+        }
+        @if (!technicianWork) {
+        <div class="monitoring-summary">
         <section class="tile insight" aria-labelledby="live-ai-title">
           @let waiting = detached() || stale() || u.status === 'Offline';
           @let pausedCheck = u.status === 'Service' || u.status === 'Limit';
@@ -288,10 +645,19 @@
                 <p>Checking fresh readings after repair.</p>
               }
               @if (evidence !== null && checkedAt !== null) {
-                <small>{{ waiting ? 'Checked at hour ' + checkedAt : f.hour === checkedAt ? 'Just checked' : 'Checked ' + (f.hour - checkedAt) + ' h ago' }}</small>
+                @if (checkedAt === f.hour) {
+                  <small>Last check · Current packet</small>
+                } @else if (pausedCheck && recordedTime(f, checkedAt) <= packetTime()) {
+                  <small>Last check · {{ recordedTime(f, checkedAt) | date:'d MMM yyyy':'+0530' }}</small>
+                } @else {
+                  <small>Last check · {{ f.hour - checkedAt | number }} operating h earlier</small>
+                }
               }
             </div>
           </div>
+          @if (evidence !== null) {
+            <p class="insight-context">AI checks steady {{ d.signals[d.sensor].name }} readings against the expected range for the operating load.</p>
+          }
           @if (evidence === null && collecting && u.status !== 'Offline') {
             <div class="baseline">
               <label for="live-baseline">Steady samples</label>
@@ -323,226 +689,33 @@
           @if (evidence !== null || u.life) {
             <div class="insight-actions">
               @if (evidence !== null) {
-                <button type="button" (click)="showEvidence(liveTrend, d.sensor)">
+                <button type="button" (click)="showEvidence(d.sensor)">
                   View sensor trend <span aria-hidden="true">→</span>
                 </button>
               }
               @if (u.life) {
-                <button type="button" (click)="showEvidence(liveTrend, d.sensor, true)">
+                <button type="button" (click)="showEvidence(d.sensor, true)">
                   View RUL history <span aria-hidden="true">→</span>
                 </button>
               }
             </div>
           }
         </section>
-        <section class="tile action" aria-labelledby="live-maintenance-title">
-          @let step = maintenanceStep();
-          <div class="title">
-            <h2 id="live-maintenance-title">Maintenance</h2>
-            @if (step !== null) {
-              <span class="maintenance-status" [class.recovered]="u.job === 'Verified'">
-                {{ u.job || 'In service' }}
-              </span>
-            } @else if (alert()) {
-              <span class="maintenance-status review">{{ u.ack ? 'Acknowledged' : 'Review required' }}</span>
-            }
-          </div>
-          @if (step !== null) {
-            <div class="maintenance-flow">
-              @if (d.order && u.job !== 'Assigned') {
-                <strong class="maintenance-order">{{ d.order }}</strong>
-              }
-              <ol class="maintenance-steps" role="list" aria-label="Maintenance stages">
-                @for (stage of maintenanceStages; track stage; let index = $index) {
-                  <li [class.complete]="index < step" [attr.aria-current]="index === step ? 'step' : null">
-                    <span class="step-marker" aria-hidden="true">
-                      @if (index < step) {
-                        <app-glyph path="m5 12 4 4L19 6" />
-                      } @else {
-                        {{ index + 1 }}
-                      }
-                    </span>
-                    <span>{{ stage }}@if (index < step) { <span class="sr-only"> completed</span> }</span>
-                  </li>
-                }
-              </ol>
-            </div>
-          }
-          @if (u.job === 'Assigned') {
-            <div class="maintenance-fact">
-              <span>Assigned to</span><strong>PM Technician</strong>
-            </div>
-            <div class="maintenance-fact">
-              <span>Recommended work</span><strong>{{ d.task }}</strong>
-            </div>
-            @if (f.technician) {
-              <button class="primary" (click)="act('start')" [disabled]="busy() || detached()">
-                Start repair
-              </button>
-            }
-          } @else if (u.status === 'Service' || u.job === 'Returning') {
-            @if (u.job === 'Returning') {
-              <div class="maintenance-fact"><span>Equipment</span><strong>Restarting</strong></div>
-            } @else if (d.due !== null) {
-              <div class="maintenance-fact">
-                <span>Simulated repair</span>
-                <strong>{{ d.due > f.hour ? d.due - f.hour : 0 }} h left</strong>
-              </div>
-            } @else {
-              <div class="maintenance-fact"><span>Equipment</span><strong>Isolated for repair</strong></div>
-              @if (f.technician) {
-                <button class="primary" (click)="act('complete')" [disabled]="busy() || detached()">
-                  Complete repair
-                </button>
-              }
-            }
-          } @else if (alert()) {
-            <div class="maintenance-recommendation">
-              <app-glyph path="M3 5h18v14H3zM7 10h3m-3 4h3m4-4h3m-3 4h3" />
-              <div>
-                <small>Recommended work</small>
-                <strong>{{ d.task }}</strong>
-                <p>{{ d.check }}</p>
-              </div>
-            </div>
-            @if (f.planner) {
-              @if (!u.ack) {
-                <button class="primary" [disabled]="busy() || detached()" (click)="act('ack')">
-                  Acknowledge alert
-                </button>
-              } @else {
-                <button class="primary" [disabled]="busy() || detached()" (click)="act('repair')">
-                  Run simulated repair
-                </button>
-                @if (f.assignable) {
-                  <button [disabled]="busy() || detached()" (click)="act('assign')">
-                    Assign to PM Technician
-                  </button>
-                }
-              }
-            } @else {
-              <small>Waiting for PM Planner review</small>
-            }
-          } @else if (u.job === 'Verifying') {
-            <div class="repair-verification">
-              <label for="live-repair-samples">Steady readings</label>
-              <strong>{{ d.samples }} / {{ baselineSamples }}</strong>
-              <progress id="live-repair-samples" [max]="baselineSamples" [value]="d.samples"></progress>
-            </div>
-          } @else if (step === null) {
-            <div class="maintenance-fact"><span>Work orders</span><strong>No open work</strong></div>
-          }
-        </section>
-        @if (f.planner && (u.can_inject || u.controlled)) {
-          <section class="tile demo">
-            <h2>Controlled fault</h2>
-            @if (u.controlled) {
-              <p>
-                Drift started {{ f.hour - d.started! }} h ago on {{ u.key }}. The model checks the readings
-                independently.
-              </p>
-            } @else {
-              <p>Choose a sensor on {{ u.key }} to simulate gradual wear.</p>
-              <div class="tabs">
-                @for (s of d.signals.slice(0, 2); track s.id) {
-                  <button
-                    [attr.aria-pressed]="selection() === ($first ? 'primary' : 'alternate')"
-                    (click)="selection.set($first ? 'primary' : 'alternate')"
-                  >
-                    {{ s.name | titlecase }}
-                  </button>
-                }
-              </div>
-              <button [disabled]="busy() || detached()" (click)="act(selection())">Start fault demo</button>
-            }
-          </section>
-        }
-        @if (error()) {
+        @if (!d.workflow && error()) {
           <p class="feedback red" role="alert">{{ error() }}</p>
         }
-        @if (note()) {
+        @if (!d.workflow && note()) {
           <p class="feedback" role="status">{{ note() }}</p>
         }
-        @let events = activity();
-        @if (events.length) {
-          <section class="tile events" aria-labelledby="live-activity-title">
-            <h2 id="live-activity-title">Recent activity</h2>
-            <ol class="activity-timeline" role="list">
-              @for (event of events; track $index) {
-                @let elapsed = f.hour - event.hour;
-                <li [attr.data-tone]="event.tone">
-                  <span class="activity-marker"><app-glyph [path]="event.icon" /></span>
-                  <div class="activity-description">
-                    <strong>{{ event.title }}</strong>
-                    @if (event.detail) { <small>{{ event.detail }}</small> }
-                  </div>
-                  <time [attr.datetime]="'PT' + elapsed + 'H'">{{ elapsed ? elapsed + ' h ago' : 'Now' }}</time>
-                </li>
-              }
-            </ol>
-          </section>
+        </div>
         }
       </div>
-      <details
-        class="tile mapping"
-        #identifiersPanel
-        [open]="identifiersOpen()"
-        (toggle)="identifiersOpen.set(identifiersPanel.open)"
-      >
-        <summary class="compact-disclosure mapping-toggle">
-          <span class="mapping-icon">
-            <app-glyph path="M3 5h18v14H3zM7 10h3m-3 4h3m4-4h3m-3 4h3" />
-          </span>
-          Equipment and sensor IDs
-        </summary>
-        <div class="mapping-body">
-          <dl class="mapping-context">
-            <div><dt>Profile</dt><dd>{{ u.profile }}</dd></div>
-            <div><dt>Service cycle</dt><dd>{{ u.cycle + 1 }}</dd></div>
-          </dl>
-          @for (group of identifiers(); track group.name) {
-            <section class="mapping-group">
-              <h3>{{ group.name }}</h3>
-              <dl class="mapping-rows">
-                @for (entry of group.rows; track entry.id) {
-                  @let label = (entry.name | titlecase) + (entry.code ? ' sensor ID' : ' ID');
-                  @let copied = idCopy()?.id === entry.id && idCopy()?.copied;
-                  <div class="mapping-row">
-                    <dt>
-                      @if (entry.code) {
-                        <span class="mapping-sensor-code">{{ entry.code }}</span>
-                      }
-                      {{ entry.name | titlecase }}
-                    </dt>
-                    <dd>
-                      <code>{{ entry.id }}</code>
-                      <button
-                        type="button"
-                        class="mapping-copy"
-                        [class.copied]="copied"
-                        [attr.aria-label]="'Copy ' + label"
-                        [attr.title]="copied ? 'Copied' : 'Copy ' + label"
-                        (click)="copyIdentifier(entry.id, label)"
-                      >
-                        <app-glyph [path]="copied ? 'm5 12 4 4L19 6' : 'M9 9h12v12H9zM15 6V3H3v12h3'" />
-                      </button>
-                    </dd>
-                  </div>
-                }
-              </dl>
-            </section>
-          }
-          @let copy = idCopy();
-          <p class="mapping-copy-status" [class.sr-only]="!copy || copy.copied" role="status">
-            @if (copy) {
-              {{ copy.copied ? copy.label + ' copied.' : 'Clipboard unavailable. Select the ID to copy it.' }}
-            }
-          </p>
-        </div>
-      </details>
     }
   </div>
 } @else {
+  @if (refreshFeedback()) {
+    <div class="strip"><ng-container *ngTemplateOutlet="refreshStatus" /></div>
+  }
   <section class="tile empty" role="status">
     @switch (data()?.status) {
       @case ('offline') {

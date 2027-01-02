@@ -27,9 +27,14 @@ const catalogue = {
 
 export type EquipmentModel = (typeof catalogue)[keyof typeof catalogue] | 'sensor';
 
+export function profileModel(profile: string | null | undefined): EquipmentModel | undefined {
+  const code = profile?.trim().toUpperCase() ?? '';
+  return Object.hasOwn(catalogue, code) ? catalogue[code as keyof typeof catalogue] : undefined;
+}
+
 export function equipmentModel(part: Pick<ComponentView, 'profile' | 'name' | 'domain'>): EquipmentModel {
-  const code = part.profile?.trim().toUpperCase() ?? '';
-  if (Object.hasOwn(catalogue, code)) return catalogue[code as keyof typeof catalogue];
+  const known = profileModel(part.profile);
+  if (known) return known;
   const name = part.name.toLowerCase();
   if (/pump/.test(name)) {
     if (/seawater|circulation/.test(name) || part.domain === 'marine') return 'circulation-pump';

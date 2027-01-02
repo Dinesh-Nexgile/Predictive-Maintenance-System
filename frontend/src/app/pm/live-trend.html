@@ -9,16 +9,68 @@
       <strong>{{ point.value | number: '1.0-2' }}</strong>
       <span>{{ sensor ? sensor.unit : 'operating hours' }}</span>
     </div>
-    <small>{{ sensor ? 'Latest reading' : 'Latest estimate' }}@if (point.hour < series.hour) { · {{ series.hour - point.hour }} h ago }</small>
-  </div>
-  @if (difference !== null) {
-    <div class="change">
-      <small>Change in view</small>
-      <strong>{{ difference > 0 ? '+' : '' }}{{ difference | number: '1.0-2' }} {{ sensor?.unit ?? 'h' }}</strong>
+    <div class="metric-details">
+      <small>{{ sensor ? 'Latest reading' : 'Latest estimate' }}</small>
+      @if (sensor) {
+        <span class="metric-condition">{{ statusLabel() }}</span>
+      }
     </div>
-  }
+  </div>
+  <dl class="trend-reference">
+    @if (sensor) {
+      <div class="reference normal">
+        <dt><i class="band-swatch" aria-hidden="true"></i>Normal range</dt>
+        <dd>{{ sensor.low | number: '1.0-2' }}–{{ sensor.high | number: '1.0-2' }} <small>{{ sensor.unit }}</small></dd>
+      </div>
+      <div class="reference limit">
+        <dt><i class="limit-swatch" aria-hidden="true"></i>{{ sensor.limit < sensor.low ? 'Lower limit' : 'Upper limit' }}</dt>
+        <dd>{{ sensor.limit | number: '1.0-2' }} <small>{{ sensor.unit }}</small></dd>
+      </div>
+    } @else {
+      @if (point.range; as range) {
+        <div class="reference range">
+          <dt><i class="range-swatch" aria-hidden="true"></i>Latest estimated range</dt>
+          <dd>{{ range[0] | number: '1.0-2' }}–{{ range[1] | number: '1.0-2' }} <small>h</small></dd>
+        </div>
+      }
+      @if (difference !== null) {
+        <div class="reference change">
+          <dt>Change in view</dt>
+          <dd>{{ difference > 0 ? '+' : '' }}{{ difference | number: '1.0-2' }} <small>h</small></dd>
+        </div>
+      }
+    }
+  </dl>
 </div>
+<div class="trend-body">
 <div class="trend-frame" [class.life]="!sensor">
+  <div class="plot-toolbar">
+    <div class="trend-key">
+      @if (sensor) {
+        <span><i class="line-swatch" aria-hidden="true"></i>In range</span>
+        <span><i class="line-swatch outside" aria-hidden="true"></i>Outside range</span>
+        <span><i class="line-swatch critical" aria-hidden="true"></i>Limit reached</span>
+      } @else {
+        <span><i class="line-swatch" aria-hidden="true"></i>Life estimate</span>
+        @if (hasRanges()) {
+          <span><i class="range-swatch" aria-hidden="true"></i>Estimated range</span>
+        }
+      }
+    </div>
+    @if (sensor) {
+      <div class="scale-controls">
+        @if (limitPosition(); as position) {
+          <button type="button" class="limit-caption" (click)="fullScale.set(true)">
+            <span aria-hidden="true">{{ position === 'Limit below chart' ? '↓' : '↑' }}</span> {{ position }} · Show limit
+          </button>
+        }
+        <div class="plot-scales" role="group" aria-label="Vertical scale">
+          <button type="button" [attr.aria-pressed]="!fullScale()" (click)="fullScale.set(false)">Detail</button>
+          <button type="button" [attr.aria-pressed]="fullScale()" (click)="fullScale.set(true)">Full scale</button>
+        </div>
+      </div>
+    }
+  </div>
   <div
     #plot
     class="plot"
@@ -27,16 +79,46 @@
     [attr.aria-label]="sensor ? sensor.name + ' against the operating limit' : 'Remaining life estimates over time'"
     aria-describedby="live-trend-controls"
     (keydown)="inspect($event)"
-    (blur)="clearInspection()"
-    (pointermove)="announcement() && clearInspection()"
+    (pointerleave)="clearPointer()"
   ></div>
-  <div class="trend-key">
-    <span><i class="line-swatch" aria-hidden="true"></i>{{ sensor ? 'Sensor reading' : 'Life estimate' }}</span>
-    @if (sensor) {
-      <span><i class="band-swatch" aria-hidden="true"></i>Normal {{ sensor.low }}–{{ sensor.high }}</span>
-      <span><i class="limit-swatch" aria-hidden="true"></i>Limit {{ sensor.limit }}</span>
+  <div class="plot-time-basis">Operating hours before the latest packet</div>
+  @let reading = plotReading();
+  <div class="plot-readout" [attr.data-condition]="reading.condition">
+    <span class="readout-time"><b>{{ reading.title }}</b> <span>{{ reading.time }}</span></span>
+    @if (reading.value !== null) {
+      <strong>{{ reading.value | number: '1.0-2' }} <small>{{ sensor?.unit ?? 'operating h' }}</small></strong>
+    }
+    @if (reading.status) { <span class="readout-status">{{ reading.status }}</span> }
+    @if (reading.range; as range) {
+      <span class="readout-status">Estimated range {{ range[0] | number:'1.0-2' }}–{{ range[1] | number:'1.0-2' }} h</span>
     }
   </div>
 </div>
-<span class="sr-only" id="live-trend-controls">Use the left and right arrow keys to inspect points.</span>
+<div class="trend-tools">
+  @let summary = windowSummary();
+  <h3>Window summary</h3>
+  <dl class="window-facts">
+    @if (sensor) {
+      <div><dt>Readings</dt><dd>{{ summary.total | number }}</dd></div>
+      <div><dt>Outside normal range</dt><dd>{{ summary.outside | number }} <small>of {{ summary.total | number }}</small></dd></div>
+      <div><dt>Reached limit</dt><dd>{{ summary.atLimit | number }}</dd></div>
+      <div><dt>Low to high</dt><dd>{{ summary.min | number:'1.0-2' }}–{{ summary.max | number:'1.0-2' }} <small>{{ sensor.unit }}</small></dd></div>
+    } @else {
+      <div><dt>Estimates</dt><dd>{{ summary.total | number }}</dd></div>
+      <div><dt>Low to high</dt><dd>{{ summary.min | number:'1.0-2' }}–{{ summary.max | number:'1.0-2' }} <small>h</small></dd></div>
+    }
+  </dl>
+  @if (sensor) {
+    <p>Shading marks the normal range. <span class="scale-help">Full scale includes the operating limit.</span></p>
+  } @else {
+    <p>Estimates show operating hours remaining. When shown, the shaded range reflects model uncertainty.</p>
+  }
+  <div class="sample-navigation" role="group" aria-label="Inspect chart samples">
+    <button type="button" (click)="step(-1)" [disabled]="!canStepBack()" aria-label="Earlier sample" title="Earlier sample">←<span class="step-label"> Earlier</span></button>
+    <button type="button" (click)="step(1)" [disabled]="!canStepForward()" aria-label="Later sample" title="Later sample"><span class="step-label">Later </span>→</button>
+    <button type="button" (click)="clearInspection()" [disabled]="!pinned()" aria-label="Show latest sample">Latest</button>
+  </div>
+</div>
+</div>
+<span class="sr-only" id="live-trend-controls">Use the left and right arrow keys to inspect points. Press Escape to return to the latest sample.</span>
 <span class="sr-only" role="status">{{ announcement() }}</span>

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Browser, Page } from '@playwright/test';
+import { Browser, Page, type Route } from '@playwright/test';
 import { test, expect, signIn, signInApi, signOut, layout, accessibility } from './fixture';
 
 const link = (page: Page, name: string) =>
@@ -7,43 +7,62 @@ const link = (page: Page, name: string) =>
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' });
 
-test('a live assignment appears in My jobs and opens the assigned repair', async ({ page }) => {
+test('a live assignment hands the technician report back to the planner on the same unit', async ({ page, browser, baseURL }) => {
   await signInApi(page.request, 'pm_technician');
   const session = randomUUID();
   const assigned = 'CNC-01';
   const automatic = 'CNC-02';
   const outOfScope = 'SEA-03';
-  let job: string | null = null;
+  let stage: 'assigned' | 'working' | 'verifying' | 'ready' | 'released' | null = null;
   let hour = 148;
-  await page.route(/\/api\/v1\/pm\/live(\?|$)/, route => {
+  const liveView = /\/api\/v1\/pm\/live(\?|$)/;
+  const report = { finding: 'confirmed', notes: 'Replaced a worn spindle bearing.', repaired: true, check: 'passed' };
+  const serveLive = (route: Route, planner: boolean) => {
     const unit = new URL(route.request().url()).searchParams.get('unit') ?? automatic;
-    const inService = unit === automatic || (unit === assigned && job === 'In service');
+    const inService = unit === automatic || (unit === assigned && stage === 'working');
+    const reported = stage === 'verifying' || stage === 'ready' || stage === 'released';
+    const job = stage && { assigned: 'Assigned', working: 'In service', verifying: 'Verifying',
+      ready: 'Awaiting planner release', released: 'Released' }[stage];
     const units = [assigned, automatic, outOfScope].map(key => ({
       key, profile: key === outOfScope ? 'N01' : 'M01', name: key === outOfScope ? 'Seawater pump' : 'CNC spindle',
       usage: 150, cycle: 0, incident: 1,
-      status: key === automatic || (key === assigned && job === 'In service') ? 'Service' : 'Warning',
+      status: key === automatic || (key === assigned && stage === 'working') ? 'Service'
+        : key === assigned && reported ? 'Healthy' : 'Warning',
       job: key === automatic ? 'In service' : key === outOfScope ? 'Assigned' : job,
+      workflow: key === automatic ? null : key === outOfScope ? 'assigned' : stage,
     }));
     return route.fulfill({ json: {
       status: 'online', hour: hour++, received: new Date().toISOString(), speed: 1, at: Date.now(),
-      session, technician: unit !== outOfScope, planner: false, units,
+      session, technician: !planner && unit !== outOfScope, planner, units,
       detail: {
         key: unit, group: unit === outOfScope ? 'VESSELS' : 'FACTORY', load: inService ? 'maintenance' : 'low load',
-        sensor: 0, samples: 72, last: null, check_at: null, outside: null, history: [], predictions: [], events: [],
+        sensor: 0, samples: stage === 'verifying' ? 16 : 72, last: null, check_at: null, outside: null,
+        history: [[147, 2.6, 35]], predictions: [], events: [],
         message: 'Vibration rising', task: 'Inspect spindle bearing', check: 'Review vibration',
-        order: inService ? 'WO-1042' : null, due: unit === automatic ? hour + 6 : null,
+        order: unit === assigned && stage ? 'WO-1042' : null, due: unit === automatic ? hour + 6 : null,
+        workflow: unit === assigned && stage ? {
+          stage,
+          inspection: {
+            condition: 'Warning', signal: 'vibration', unit: 'mm/s', value: 2.6, observed_at: 147,
+            assessed_at: 147, fresh: true, outside: 3, other_channels: [], suspected_fault: 'Bearing wear',
+          },
+          assignment: { task: 'repair', priority: 'high', due_in: 24 }, due_at: 172,
+          report: reported ? report : null,
+        } : null,
         signals: [
-          { id: 'v', name: 'vibration', code: 'V', value: 2.6, unit: 'mm/s', low: 0.5, high: 2, limit: 6 },
+          { id: 'v', name: 'vibration', code: 'V', value: inService ? null : 2.6, unit: 'mm/s', low: 0.5, high: 2, limit: 6 },
           { id: 't', name: 'temperature', code: 'T', value: 35, unit: '°C', low: 25, high: 45, limit: 70 },
         ],
       },
     } });
-  });
+  };
+  await page.route(liveView, route => serveLive(route, false));
   await page.route('**/api/v1/pm/live/work', route => {
+    const command = stage === 'assigned' ? 'start' : 'complete';
     expect(route.request().postDataJSON()).toEqual({
-      session, id: assigned, cycle: 0, incident: 1, command: 'start',
+      session, id: assigned, cycle: 0, incident: 1, command, ...(command === 'complete' ? { report } : {}),
     });
-    job = 'In service';
+    stage = command === 'start' ? 'working' : 'verifying';
     return route.fulfill({ json: { accepted: true } });
   });
 
@@ -51,18 +70,99 @@ test('a live assignment appears in My jobs and opens the assigned repair', async
   const live = page.getByRole('region', { name: 'Live assignments' });
   const link = live.getByRole('link', { name: `Open assignment for ${assigned}` });
   await expect(live.getByText('Live jobs appear here when the planner assigns them to you.')).toBeVisible();
-  job = 'Assigned';
+  stage = 'assigned';
   await expect(link).toBeVisible();
   await expect(live.getByRole('listitem')).toHaveCount(1);
   await expect(live.getByText('Inspect spindle bearing')).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Live monitoring' })).toHaveCount(0);
   await link.click();
-  await expect(page.getByRole('heading', { name: 'CNC-01 · CNC spindle' })).toBeVisible();
+  await expect(page).toHaveURL(`/pm/jobs/live/${assigned}`);
+  await expect(page.getByRole('heading', { name: 'Technician work order' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Equipment inspection' })).toBeVisible();
+  const inspection = page.getByRole('region', { name: 'Equipment inspection' });
+  await expect(inspection.getByRole('paragraph').filter({ hasText: 'CNC-01 · CNC spindle' })).toBeVisible();
+  await expect(page.getByLabel('Equipment category')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Equipment trend chart' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'AI monitoring' })).toHaveCount(0);
+  const readings = inspection.getByRole('group', { name: 'Sensor readings' });
+  await expect(readings.getByText('Flagged at inspection')).toBeVisible();
+  await expect(readings.getByText('Upper limit 6 mm/s')).toBeVisible();
+  const workOrder = page.getByRole('region', { name: 'Evaluate and repair' });
+  await expect(workOrder.getByText('Bearing wear is suspected.')).toBeVisible();
+  await expect(button(page, 'Inspection view')).toHaveAttribute('aria-pressed', 'true');
+  const model = inspection.getByRole('button', { name: 'Inspect 3D model of CNC spindle' });
+  await expect(model).toBeVisible();
+  const inspector = inspection.getByRole('region', { name: 'Model part inspector' });
+  await inspector.getByLabel('Model part').selectOption('Bearing housing');
+  await expect(inspector.getByText('Linked temperature sensor')).toBeVisible();
+  await expect(inspector.getByText('35.0 °C')).toBeVisible();
+  await expect(inspection.getByRole('button', { name: 'Locate temperature sensor' })).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'Zoom in').click();
+  await expect(inspection.getByRole('group', { name: 'Model zoom' }).getByText('120%')).toBeVisible();
+  await button(page, 'Reset view').click();
+  await expect(inspection.getByRole('group', { name: 'Model zoom' }).getByText('100%')).toBeVisible();
+  await model.press('Escape');
+  await expect(inspector.getByLabel('Model part')).toHaveValue('');
+  await button(page, 'Operating view').click();
+  await expect(button(page, 'Operating view')).toHaveAttribute('aria-pressed', 'true');
+  const plannerContext = await browser.newContext({ baseURL });
+  await signInApi(plannerContext.request, 'pm_planner');
+  const planner = await plannerContext.newPage();
+  let manuallyRefreshedUnit: string | null = null;
+  await planner.route(liveView, route => {
+    if (!route.request().headers()['x-background-refresh'])
+      manuallyRefreshedUnit = new URL(route.request().url()).searchParams.get('unit');
+    return serveLive(route, true);
+  });
+  await planner.route('**/api/v1/pm/live/plan', route => {
+    expect(route.request().postDataJSON()).toEqual({ session, id: assigned, cycle: 0, incident: 1, command: 'release' });
+    stage = 'released';
+    return route.fulfill({ json: { accepted: true } });
+  });
+  await planner.goto('/pm/live?view=alerts');
+  const plannerUnit = planner.getByRole('heading', { name: 'CNC-01 · CNC spindle' });
+  await planner.getByRole('button', { name: /^CNC-01\b/ }).click();
+  await expect(plannerUnit).toBeVisible();
+  await expect(button(planner, 'Degradation')).toBeVisible();
+  await expect(button(planner, 'RUL history')).toBeVisible();
+  await expect(planner.getByRole('heading', { name: 'AI monitoring' })).toBeVisible();
+  await button(planner, 'Refresh').click();
+  await expect(planner.getByText(/^Refreshed /)).toBeVisible();
+  expect(manuallyRefreshedUnit).toBe(assigned);
+  await expect(plannerUnit).toBeVisible();
+
   await button(page, 'Start repair').click();
-  await expect(button(page, 'Complete repair')).toBeVisible();
-  await page.getByRole('link', { name: 'My jobs', exact: true }).click();
+  await expect(page.getByText('Last measured', { exact: true })).toBeVisible();
+  await page.getByLabel('What did you find?').selectOption(report.finding);
+  await page.getByLabel('Findings and work performed').fill(report.notes);
+  await page.getByLabel('Repair completed').check();
+  await page.getByLabel('Check result').selectOption(report.check);
+  await button(page, 'Send technician report').click();
+  await expect(page.getByRole('heading', { name: 'Technician report' })).toBeVisible();
+  await expect(page.getByText(report.notes, { exact: true })).toBeVisible();
+  await expect(workOrder.getByText('Submitted', { exact: true })).toBeVisible();
+  await expect(workOrder.getByText('Verification run in progress')).toBeVisible();
+  await expect(workOrder.getByText('16 / 72')).toBeVisible();
+  const workflow = planner.getByRole('region', { name: 'Maintenance workflow' });
+  await expect(workflow.getByText(report.notes, { exact: true })).toBeVisible();
+  await expect(plannerUnit).toBeVisible();
+  await expect(workflow.getByText('WO-1042', { exact: true })).toBeVisible();
+  await expect(workflow.getByText('16 / 72')).toBeVisible();
+  await expect(button(planner, 'Confirm return to service')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Back to My jobs', exact: true }).click();
   await expect(link).toBeVisible();
-  await expect(live.getByText('In service', { exact: true })).toBeVisible();
+  await expect(live.getByText('Verifying', { exact: true })).toBeVisible();
+
+  await planner.goto('/pm/live');
+  const reports = button(planner, /Technician reports 1/);
+  await reports.click();
+  await expect(reports).toHaveAttribute('aria-pressed', 'true');
+  await expect(plannerUnit).toBeVisible();
+  await expect(workflow.getByText(report.notes, { exact: true })).toBeVisible();
+  stage = 'ready';
+  await button(planner, 'Confirm return to service').click();
+  await expect(workflow.getByText('Returned to service', { exact: true })).toBeVisible();
+  await expect(workflow.getByText(report.notes, { exact: true })).toBeVisible();
+  await plannerContext.close();
 });
 
 test('a completed job returns to the full schedule from the calendar and job details', async ({ page }) => {

@@ -1,6 +1,7 @@
 import {
   ACESFilmicToneMapping,
   AmbientLight,
+  Box3,
   Color,
   DataTexture,
   DirectionalLight,
@@ -115,7 +116,7 @@ export function mechanism(canvas: HTMLCanvasElement, model: EquipmentModel, show
   }
   const base = parts.map(mesh => mesh.material as MeshStandardMaterial);
   const colors:Record<string,number> = {
-    normal:0x27e68b,healthy:0x27e68b,critical:0xff5050,warning:0xffc524,service:0xff761b,neutral:0xaabaca
+    normal:0x27e68b,healthy:0x27e68b,critical:0xff5050,warning:0xffc524,service:0xff761b,neutral:0xaabaca,inspection:0x34d1c6
   };
   const highlight = new MeshStandardMaterial({roughness:.34,metalness:.36,emissiveIntensity:.36,side:indicator.side});
   let selection: string | undefined;
@@ -126,12 +127,25 @@ export function mechanism(canvas: HTMLCanvasElement, model: EquipmentModel, show
   scene.add(key, rim, new AmbientLight(0xd8f4ff, 0.6), body);
   let aspect = 1,
     lastView = '';
+  const rotating = !!(shaft.children.length || rotors.length);
+  const project = (x: number, y: number, z: number) => {
+    const point = new Vector3(x, y, z).project(camera);
+    return [(1 + point.x) / 2, (1 - point.y) / 2];
+  };
 
   return {
     labels,
-    project(x: number, y: number, z: number) {
-      const point = new Vector3(x, y, z).project(camera);
-      return [(1 + point.x) / 2, (1 - point.y) / 2];
+    project,
+    signalPositions() {
+      const points: Record<string, number[]> = {};
+      const box = new Box3();
+      const center = new Vector3();
+      for (const [mesh, part] of targets) {
+        if (!part.signal || part.signal in points) continue;
+        box.setFromObject(mesh).getCenter(center);
+        points[part.signal] = project(center.x, center.y, center.z);
+      }
+      return points;
     },
     pick(x:number,y:number) {
       ray.setFromCamera(new Vector2(2*x-1,1-2*y),camera);
@@ -139,7 +153,8 @@ export function mechanism(canvas: HTMLCanvasElement, model: EquipmentModel, show
       return hit ? targets.get(hit.object as Mesh) : undefined;
     },
     home: { yaw, tilt },
-    animated: !!renderer && !!(shaft.children.length || rotors.length),
+    rotating,
+    animated: !!renderer && rotating,
     heat(level: number) {
       for (const [material, tinted] of heated) {
         tinted.color.copy(material.color).lerp(warm, 0.5 * level ** 2);
@@ -154,7 +169,7 @@ export function mechanism(canvas: HTMLCanvasElement, model: EquipmentModel, show
       lastView = '';
     },
     render(yaw: number, tilt: number, spin: number, spread: number, tone: string,
-        selected?: ModelPart, signalTone='neutral') {
+        selected?: ModelPart, signalTone='neutral', zoom=1) {
       camera.position.set(-Math.sin(yaw) * 12, Math.sin(tilt) * 12, Math.cos(yaw) * 12);
       camera.lookAt(0, 0, 0);
       shaft.rotation.x = spin;
@@ -170,9 +185,10 @@ export function mechanism(canvas: HTMLCanvasElement, model: EquipmentModel, show
       highlight.emissive.copy(highlight.color);
       indicator.color.set(colors[tone] ?? 0x20edda);
       indicator.emissive.copy(indicator.color);
-      const view = [yaw, tilt, spread].join('/');
+      const view = [yaw, tilt, spread, zoom].join('/');
       if (view !== lastView || fallback) body.updateMatrixWorld();
       if (view !== lastView) {
+        camera.zoom = zoom;
         fit(camera, parts, aspect);
         lastView = view;
       }

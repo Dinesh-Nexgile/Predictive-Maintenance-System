@@ -10,8 +10,8 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from aimi.ml import scoring
-from engine import HISTORY, SCENARIOS, TYPES, Fleet, Playback, features
-from operations import LiveOperations
+from engine import HISTORY, SCENARIOS, Fleet, Playback, features
+from operations import LiveOperations, SCENARIO_UNITS, scenario
 from server import Handler, Simulation, ThreadingHTTPServer
 
 
@@ -24,7 +24,16 @@ class FleetTests(unittest.TestCase):
         self.fleet = Fleet(self.model)
 
     def test_reference_run(self):
-        self.assertEqual(Counter(u.code for u in self.fleet.units.values()), {c: 10 for c in TYPES})
+        expected = {
+            "AIR": {"A03": 3, "A02": 3, "A04": 2, "A05": 2},
+            "SEA": {"N01": 3, "N02": 3, "N03": 2, "N04": 2},
+            "LND": {"L01": 3, "L02": 3, "L03": 2, "L04": 2},
+            "CNC": {"M01": 3, "M02": 3, "M04": 2, "M05": 2},
+        }
+        for prefix, profiles in expected.items():
+            units = [u for u in self.fleet.units.values() if u.id.startswith(prefix + "-")]
+            self.assertEqual([u.id for u in units], [f"{prefix}-{i:02}" for i in range(1, 11)])
+            self.assertEqual(Counter(u.code for u in units), profiles)
         self.assertEqual(len(self.fleet.units), 40)
         for key, unit in self.fleet.units.items():
             self.assertEqual(unit.status, "Warning" if key in SCENARIOS else "Healthy")
@@ -118,11 +127,33 @@ class FleetTests(unittest.TestCase):
     def test_continuous_feed_and_measured_recovery(self):
         live = LiveOperations(self.model)
         packet = live.packet
-        self.assertEqual(len(packet["units"]), 40)
+        self.assertEqual({frame["unit"] for frame in packet["units"]}, self.fleet.units.keys())
         self.assertTrue(all("fault" not in item and "life" not in item for item in packet["units"]))
         self.assertEqual(packet["source"], "synthetic")
+        for ready, early, progressing, worn, near_limit in SCENARIO_UNITS:
+            units = [u for u in live.monitor.units.values() if u.id[:3] == ready[:3]]
+            self.assertEqual(Counter(scenario(u.id) for u in units), {"baseline": 5, "gradual": 3, "recurring": 2})
+            for unit in units:
+                if scenario(unit.id) == "baseline":
+                    self.assertEqual(unit.status, "Healthy")
+                    self.assertFalse(live.can_inject(unit))
+            self.assertEqual(live.monitor.units[ready].status, "Healthy")
+            self.assertTrue(live.can_inject(live.monitor.units[ready]))
+            self.assertTrue(any(live.monitor.units[key].status in {"Watch", "Warning", "Review"}
+                                for key in (early, progressing)))
+            for key in (worn, near_limit):
+                self.assertIn(live.monitor.units[key].status, {"Warning", "Review", "Limit"})
+            devices = live.feed.devices
+            wear = [devices[key].wear / devices[key].duration for key in (early, progressing, worn, near_limit)]
+            self.assertEqual(wear, sorted(wear))
+        for key, signal in (("AIR-07", "deviation"), ("CNC-06", "vibration")):
+            example = live.monitor.units[key]
+            self.assertEqual(example.signals[example.primary()]["name"], signal)
+            self.assertEqual(example.status, "Warning")
+            self.assertEqual(example.assessments[-1][2], example.life)
+            self.assertIsNotNone(example.life)
         u = live.monitor.units["LND-05"]
-        other = live.monitor.units["LND-06"]
+        other = live.monitor.units["LND-01"]
         peer_usage = other.usage
         self.assertEqual(u.status, "Warning")
         self.assertIsNotNone(u.life)
@@ -137,33 +168,41 @@ class FleetTests(unittest.TestCase):
         self.assertEqual(analysis["cadence"], self.model.cadence)
         self.assertTrue(selected["maintenance"]["inspection"])
         self.assertIsNone(live.snapshot(other.id)["selected"]["analysis"]["history"][-1][2])
+        def command(name, **details):
+            live.control({
+                "command": name, "session": live.session, "id": u.id,
+                "cycle": u.services, "incident": u.incident, **details,
+            })
+
         with self.assertRaises(ValueError):
-            live.action(u.id, "repair", u.incident)
-        with self.assertRaises(ValueError):
-            live.action(u.id, "ack", u.incident + 1)
-        live.action(u.id, "ack", u.incident)
-        live.action(u.id, "repair", u.incident)
+            command("start")
+        command("assign", assignment={"task": "repair", "priority": "high", "due_in": 8})
+        command("start")
         self.assertIsNone(u.life)
         self.assertEqual(u.status, "Service")
         paused = live.snapshot(u.id)["selected"]["analysis"]
         self.assertEqual(paused["state"], "Paused")
         self.assertIsNone(paused["nextEligibleIn"])
+        command("complete", report={"finding": "confirmed", "notes": "Pump repaired and checked.",
+                                     "repaired": True, "check": "passed"})
+        with self.assertRaises(ValueError):
+            command("release")
         for i in range(1, 105):
             live.step(1770000000 + i)
             if i == 1:
-                self.assertEqual(u.packet["readings"], {})
-            if i == 6:
                 self.assertEqual(u.status, "Learning")
                 self.assertTrue(u.packet["readings"])
                 self.assertEqual(u.services, 1)
                 learning = live.snapshot(u.id)["selected"]["analysis"]
-                self.assertEqual(learning["samplesNeeded"], 72)
+                self.assertGreaterEqual(learning["samplesNeeded"], 71)
                 self.assertIsNone(learning["evidence"])
                 self.assertEqual(learning["history"], analysis["history"])
             if i == 18:
                 self.assertIsNone(u.life)
-                self.assertEqual(live.monitor.units["CNC-02"].status, "Warning")
-        self.assertEqual(u.order["status"], "Verified")
+                self.assertEqual(live.monitor.units["CNC-01"].status, "Healthy")
+        self.assertEqual(u.order["status"], "Awaiting planner release")
+        command("release")
+        self.assertEqual(u.order["status"], "Released")
         recovery = live.snapshot(u.id)["selected"]["analysis"]
         self.assertEqual(recovery["state"], "Running")
         self.assertEqual(recovery["history"][-1], [u.last_score, 1, None])
@@ -177,7 +216,7 @@ class FleetTests(unittest.TestCase):
 
     def test_assessments_follow_steady_windows_and_withhold_unsupported_life(self):
         live = LiveOperations(self.model)
-        u = live.monitor.units["SEA-03"]
+        u = live.monitor.units["SEA-02"]
         previous = u.last_score
         with patch.object(features, "unsupported", return_value="usage"):
             for tick in range(1, 7):

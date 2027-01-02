@@ -5,38 +5,73 @@
     <button type="button" appPageRefresh>Refresh</button>
   </header>
   <section class="panel identity" aria-labelledby="user-name">
-    <div class="account-person">
-      <span class="avatar" aria-hidden="true">{{ session.initials() }}</span>
-      <div>
-        <div class="name">
-          <h2 id="user-name">{{ user.display_name }}</h2>
-          <span class="state" [class.offline]="user.status === 'disabled'">{{ user.status }}</span>
+    <div class="identity-heading">
+      <div class="account-person">
+        <span class="avatar" aria-hidden="true">{{ session.initials() }}</span>
+        <div>
+          <div class="name">
+            <h2 id="user-name">{{ user.display_name }}</h2>
+            <span class="state" [class.offline]="user.status === 'disabled'">{{ user.status }}</span>
+          </div>
+          <span class="handle">&#64;{{ user.username }}</span>
         </div>
-        <span class="handle">&#64;{{ user.username }}</span>
+      </div>
+      <div class="roles">
+        <h3>Assigned roles</h3>
+        <div class="chips">
+          @for (role of roles(); track role) {
+            <span class="role-chip">{{ role }}</span>
+          } @empty {
+            <span>No roles assigned. Contact an administrator for access.</span>
+          }
+        </div>
       </div>
     </div>
-    <div class="roles">
-      <h3>Assigned roles</h3>
-      <div class="chips">
-        @for (role of roles(); track role) {
-          <span class="tag">{{ role.replaceAll('_', ' ') }}</span>
-        } @empty {
-          <span>No roles assigned. Contact an administrator for access.</span>
-        }
+    <dl class="identity-facts">
+      @if (account.account_created_at; as created) {
+        <div>
+          <dt>Account created</dt>
+          <dd><time [attr.datetime]="created">{{ created | date:'d MMM yyyy':'+0530' }}</time></dd>
+        </div>
+      }
+      @if (account.signed_in_at; as signedIn) {
+        <div>
+          <dt>Signed in at</dt>
+          <dd><time [attr.datetime]="signedIn">{{ signedIn | date:'d MMM yyyy, HH:mm':'+0530' }} IST</time></dd>
+        </div>
+      }
+      <div>
+        <dt>Permissions granted</dt>
+        <dd>{{ permissions().length }}</dd>
       </div>
-    </div>
+    </dl>
   </section>
 
   <div class="account-grid">
     <section class="panel" aria-labelledby="account-access">
-      <h2 id="account-access">
-        <app-glyph path="M9.5 10.5 18 2h4v5h-3v3h-3v2l-2.5 2.5a6 6 0 1 1-4-4ZM7 17h.01" />
-        Account access
-      </h2>
-      <dl class="account-info">
-        <div><dt>Access scope</dt><dd>{{ scope() }}</dd></div>
-        <div><dt>Permissions</dt><dd>{{ permissions().length }} granted</dd></div>
-      </dl>
+      <div class="panel-heading">
+        <h2 id="account-access">
+          <app-glyph path="M9.5 10.5 18 2h4v5h-3v3h-3v2l-2.5 2.5a6 6 0 1 1-4-4ZM7 17h.01" />
+          Account access
+        </h2>
+        <span class="access-scope">{{ scope() }}</span>
+      </div>
+      @if (equipmentGroups().length) {
+        <div class="equipment-access">
+          <h3 id="account-groups">Equipment groups</h3>
+          <ul class="group-list" aria-labelledby="account-groups" role="list">
+            @for (group of equipmentGroups(); track group.id) {
+              <li>
+                <app-glyph path="M3 7l9-4 9 4-9 4-9-4zm0 5 9 4 9-4m-18 5 9 4 9-4" />
+                <div>
+                  <strong>{{ group.name }}</strong>
+                  @if (group.roles.length) { <small>{{ group.roles.join(' · ') }}</small> }
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+      }
       @if (permissions().length) {
         <details>
           <summary>View permissions</summary>
@@ -44,9 +79,7 @@
             @for (permission of permissions(); track permission.code) {
               <li>
                 <span [title]="permission.code">{{ permission.name }}</span>
-                @if (permission.scope && permission.scope !== scope()) {
-                  <small>{{ permission.scope }}</small>
-                }
+                <small>{{ permission.scope }}</small>
               </li>
             }
           </ul>
@@ -56,6 +89,10 @@
 
     <section class="panel" aria-labelledby="account-security">
       <h2 id="account-security"><app-glyph path="M12 2 3 6v6q0 6 9 10 9-4 9-10V6zM8 12l3 3 5-6" />Security</h2>
+      <div class="session-time">
+        <app-glyph path="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zm0-15v5l3 2" />
+        <div><small>Time until sign-out</small><strong>{{ remaining() }}</strong></div>
+      </div>
       <dl class="account-info">
         <div>
           <dt>Session expires</dt>

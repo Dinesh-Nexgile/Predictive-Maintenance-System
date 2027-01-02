@@ -9,6 +9,7 @@ import {
   PipeTransform,
 } from '@angular/core';
 import type { Problem } from '../core/api';
+import { DatePipe } from '@angular/common';
 import { AbstractControl } from '@angular/forms';
 
 export const SITE_ZONE = 'Asia/Kolkata';
@@ -59,10 +60,19 @@ export class QuantityPipe implements PipeTransform {
 @Component({
   selector: 'app-clock',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SiteDatePipe],
+  imports: [DatePipe, SiteDatePipe],
   template: `<div class="feed" [class.with-current-time]="showCurrentTime()">
     @if (showCurrentTime()) {
-      <strong class="current-time">Current time · <time [attr.datetime]="currentTime()">{{ currentTime() | siteDate }}</time></strong>
+      @if (compact()) {
+        <div class="compact-clock">
+          <span>Current time</span>
+          <time [attr.datetime]="currentTime()" [attr.title]="currentTime() | siteDate">
+            <span class="clock-date">{{ currentTime() | date:'d MMM yyyy':'+0530' }} · </span>{{ currentTime() | date:'HH:mm:ss':'+0530' }} IST
+          </time>
+        </div>
+      } @else {
+        <strong class="current-time">Current time · <time [attr.datetime]="currentTime()">{{ currentTime() | siteDate }}</time></strong>
+      }
     }
     @if (clock(); as scenarioTime) {
       <span>Synthetic time · <time [attr.datetime]="scenarioTime">{{ scenarioTime | siteDate }}</time></span>
@@ -74,11 +84,16 @@ export class QuantityPipe implements PipeTransform {
   styles: `
     .with-current-time { display: grid; gap: 0.1rem; font-variant-numeric: tabular-nums; }
     .current-time { color: var(--ink); font-weight: var(--text-semibold); }
+    .compact-clock { display: grid; gap: 0.1rem; color: var(--slate); text-align: end; white-space: nowrap; font-size: 0.69rem; line-height: 1.18; }
+    .compact-clock time { color: var(--ink); font-size: 0.78rem; font-weight: var(--text-semibold); }
+    @media (width < 640px) { .clock-date { display: none; } }
+    @media (width < 400px) { .compact-clock time { font-size: 0.7rem; } }
   `,
 })
 export class ClockComponent {
   readonly clock = input<string | null>(null);
   readonly showCurrentTime = input(false);
+  readonly compact = input(false);
   readonly currentTime = signal(new Date().toISOString());
 
   constructor() {

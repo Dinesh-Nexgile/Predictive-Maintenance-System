@@ -26,7 +26,12 @@ const pages: Record<string, Route['loadComponent']> = {
   'playback/supervised': () => import('./playback').then((m) => m.PlaybackPageComponent),
   models: () => import('./models').then((m) => m.ModelPageComponent),
 };
-export const pmRoutes: Routes = [{ path: 'playback/visualization', redirectTo: 'playback', pathMatch: 'full' }, ...[
+export const pmRoutes: Routes = [{ path: 'playback/visualization', redirectTo: 'playback', pathMatch: 'full' }, {
+  path: 'jobs/live/:unit',
+  data: { title: 'Technician work order', permission: 'pm.job.execute', technicianWork: true },
+  canActivate: [signedIn],
+  loadComponent: pages['live'],
+}, ...[
   ['dashboard', 'Dashboard'],
   ['live', 'Live monitoring'],
   ['categories', 'Categories'],

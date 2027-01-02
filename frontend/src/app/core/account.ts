@@ -336,6 +336,18 @@ const permissionNames: Record<string, string> = {
   'pm.schedule.confirm': 'Confirm maintenance schedules',
 };
 
+const roleNames: Record<string, string> = {
+  PLATFORM_ADMIN: 'Platform administrator',
+  SECURITY_AUDITOR: 'Security auditor',
+  PM_PLANNER: 'PM Planner',
+  PM_TECHNICIAN: 'PM Technician',
+  PM_LEADER: 'PM Leader',
+  PM_REVIEWER: 'PM Reviewer',
+  INGEST_SERVICE: 'Telemetry ingest service',
+};
+
+const roleName = (code: string) => roleNames[code] ?? code.replaceAll('_', ' ');
+
 @Component({
   selector: 'app-account',
   imports: [DatePipe, GlyphComponent, PageRefreshDirective, PasswordFormComponent],
@@ -345,22 +357,39 @@ const permissionNames: Record<string, string> = {
 export class AccountPageComponent {
   readonly passwordOpen = signal(false);
   readonly session = inject(SessionStore);
-  readonly roles = computed(() => [...new Set(this.session.user()?.assignments.map(role => role.role_code))]);
+  readonly roles = computed(() => [...new Set(this.session.user()?.assignments.map(role => role.role_code))].map(roleName));
+  private readonly groupIds = computed(() => new Set(Object.values(this.session.current()?.scopes ?? {}).flat()));
+  private readonly namedGroups = computed(() => new Map(this.session.current()?.groups?.map(group => [group.id, group.name])));
+  readonly equipmentGroups = computed(() => {
+    const assignments = this.session.user()?.assignments ?? [];
+    return [...this.namedGroups()].filter(([id]) => this.groupIds().has(id)).map(([id, name]) => ({
+      id, name,
+      roles: [...new Set(assignments.filter(role => role.asset_group_id === id).map(role => roleName(role.role_code)))],
+    }));
+  });
   readonly permissions = computed(() => {
     const account = this.session.current();
     if (!account) return [];
     return account.permissions.map(code => {
-      const groups = account.scopes[code];
-      const scope = groups && (groups.length ? this.groupLabel(groups.length) : 'Global');
+      const groups = account.scopes[code] ?? [];
+      const names = groups.map(id => this.namedGroups().get(id)).filter(name => name !== undefined);
+      const scope = !groups.length ? 'Global' : groups.length === this.groupIds().size
+        ? 'All assigned groups' : names.length === groups.length ? names.join(', ') : this.groupLabel(groups.length);
       return { code, name: permissionNames[code] ?? code, scope };
     }).sort((a, b) => a.name.localeCompare(b.name));
   });
   readonly scope = computed(() => {
-    const assignments = this.session.user()?.assignments ?? [];
-    const groups = new Set(assignments.flatMap(role => role.asset_group_id ? [role.asset_group_id] : []));
-    const global = assignments.some(role => role.asset_group_id === null);
-    if (!groups.size) return global ? 'Global' : 'No assigned scope';
-    return (global ? 'Global and ' : '') + this.groupLabel(groups.size);
+    const groups = this.groupIds().size;
+    const global = Object.values(this.session.current()?.scopes ?? {}).some(ids => !ids.length);
+    if (!groups) return global ? 'Global' : 'No assigned scope';
+    return (global ? 'Global and ' : '') + this.groupLabel(groups);
+  });
+  readonly remaining = computed(() => {
+    const seconds = this.session.remaining();
+    if (seconds < 60) return 'Less than 1 min';
+    const minutes = Math.ceil(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+    return hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
   });
   private groupLabel(count: number) {
     return count === 1 ? '1 asset group' : count + ' asset groups';
